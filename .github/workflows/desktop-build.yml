@@ -1,0 +1,119 @@
+name: Desktop build
+
+# Builds the desktop app on runners hosted by GitHub and keeps the files as artifacts of the run. It has no right
+# to publish and reads no secret: desktop-publish.yml calls it and publishes in a separate job (ALY-368 D-39).
+# A push to main that changes the desktop app builds it too: a release needs a green check on its commit.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/desktop/**"
+      - ".github/workflows/desktop-*.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version of a trial build, without v (e.g. 0.2.0)"
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-latest
+            flag: --linux
+          - platform: macos
+            runner: macos-latest
+            flag: --mac
+          - platform: windows
+            runner: windows-latest
+            flag: --win
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # Only the build of a push to main has none: it keeps the version of the file and is never published.
+          if [ -z "$VERSION" ] && [ "$GITHUB_REF" = refs/heads/main ]; then exit 0; fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the version must look like 1.2.3"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # No cache in this file: a release uses nothing that another job stored.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      # Every tool (electron, electron-builder, tsup) has the version of bun.lock.
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Set the version
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node -e 'const fs = require("node:fs"); const file = "apps/desktop/package.json"; const json = JSON.parse(fs.readFileSync(file, "utf8")); json.version = process.env.VERSION; fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");'
+
+      - name: Build frontend
+        working-directory: apps/web
+        run: bun run build:desktop
+
+      - name: Compile Electron main process
+        working-directory: apps/desktop
+        run: bun run --bun tsup src-electron/main.ts src-electron/preload.ts --format cjs --outDir dist-main --external electron --external electron-updater
+
+      - name: Copy frontend dist
+        run: cp -r apps/web/dist apps/desktop/dist
+
+      - name: Build Electron package
+        working-directory: apps/desktop
+        env:
+          PLATFORM_FLAG: ${{ matrix.flag }}
+          # No signing certificate yet: signing comes with the desktop update spec.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: bun run electron-builder "$PLATFORM_FLAG" --config electron-builder.yml --publish never
+
+      - name: Keep the files of this platform
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-${{ matrix.platform }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            apps/desktop/dist-electron/*.dmg
+            apps/desktop/dist-electron/*.zip
+            apps/desktop/dist-electron/*.AppImage
+            apps/desktop/dist-electron/*.deb
+            apps/desktop/dist-electron/*.exe
+            apps/desktop/dist-electron/*.blockmap
+            apps/desktop/dist-electron/latest*.yml

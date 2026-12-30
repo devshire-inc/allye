@@ -1,0 +1,8 @@
+# Playwright smoke flows (e2e/): local output only, never committed or uploaded. Unanchored, so the
+# same folders are ignored wherever a tool creates them (e.g. e2e/.auth/, playwright/.auth/).
+test-results/
+playwright-report/
+blob-report/
+.auth/
+# Temporary screens fixtures of e2e/support/readiness.test.ts (removed after the run).
+/e2e/support/.readiness-fixtures/

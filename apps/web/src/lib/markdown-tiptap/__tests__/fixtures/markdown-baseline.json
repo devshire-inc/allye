@@ -1,0 +1,3362 @@
+{
+  "header": {
+    "note": "Frozen output of the OLD serializer (tiptap-markdown). Written once with ALLYE_WRITE_BASELINE=1; never edited afterwards (BR-10).",
+    "generatedAtCommit": "85cbe0cd11be39d87793a417bc35ca52017acd50",
+    "tiptapMarkdown": "0.9.0",
+    "versions": {
+      "@tiptap/core": "3.19.0",
+      "@tiptap/extension-blockquote": "3.19.0",
+      "@tiptap/extension-bold": "3.19.0",
+      "@tiptap/extension-bubble-menu": "3.19.0",
+      "@tiptap/extension-bullet-list": "3.19.0",
+      "@tiptap/extension-code": "3.19.0",
+      "@tiptap/extension-code-block": "3.19.0",
+      "@tiptap/extension-document": "3.19.0",
+      "@tiptap/extension-dropcursor": "3.19.0",
+      "@tiptap/extension-floating-menu": "3.19.0",
+      "@tiptap/extension-gapcursor": "3.19.0",
+      "@tiptap/extension-hard-break": "3.19.0",
+      "@tiptap/extension-heading": "3.19.0",
+      "@tiptap/extension-highlight": "3.19.0",
+      "@tiptap/extension-horizontal-rule": "3.19.0",
+      "@tiptap/extension-image": "3.20.0",
+      "@tiptap/extension-italic": "3.19.0",
+      "@tiptap/extension-link": "3.19.0",
+      "@tiptap/extension-list": "3.19.0",
+      "@tiptap/extension-list-item": "3.19.0",
+      "@tiptap/extension-list-keymap": "3.19.0",
+      "@tiptap/extension-mention": "3.20.0",
+      "@tiptap/extension-ordered-list": "3.19.0",
+      "@tiptap/extension-paragraph": "3.19.0",
+      "@tiptap/extension-placeholder": "3.19.0",
+      "@tiptap/extension-strike": "3.19.0",
+      "@tiptap/extension-subscript": "3.19.0",
+      "@tiptap/extension-superscript": "3.19.0",
+      "@tiptap/extension-table": "3.19.0",
+      "@tiptap/extension-table-cell": "3.19.0",
+      "@tiptap/extension-table-header": "3.19.0",
+      "@tiptap/extension-table-row": "3.19.0",
+      "@tiptap/extension-task-item": "3.19.0",
+      "@tiptap/extension-task-list": "3.19.0",
+      "@tiptap/extension-text": "3.19.0",
+      "@tiptap/extension-text-align": "3.19.0",
+      "@tiptap/extension-underline": "3.19.0",
+      "@tiptap/extensions": "3.19.0",
+      "@tiptap/pm": "3.19.0",
+      "@tiptap/react": "3.19.0",
+      "@tiptap/starter-kit": "3.19.0",
+      "@tiptap/suggestion": "3.20.0",
+      "markdown-it": "14.1.0",
+      "markdown-it-task-lists": "2.1.1",
+      "marked": "17.0.1",
+      "prosemirror-markdown": "1.13.4",
+      "tiptap-markdown": "0.9.0"
+    },
+    "configurations": [
+      "v2Kb",
+      "v2Base",
+      "v1Stable",
+      "v1Stock",
+      "v1Kb",
+      "comment"
+    ],
+    "commentSubsetPrefixes": [
+      "block:",
+      "stable:",
+      "default:",
+      "raw:",
+      "anchor:",
+      "unicode:",
+      "entity:",
+      "xss-",
+      "inline:",
+      "eol:",
+      "empty:",
+      "list:",
+      "table:"
+    ],
+    "amendments": [
+      {
+        "task": "ALY-167.8",
+        "note": "Regenerated once, deliberately (ALY-167): the outputs of these cases changed because the adapter now fixes the six stored-content issues. Every other output is byte-identical to the frozen golden. The `generatedAtCommit` and versions above still describe the original freeze.",
+        "changedCases": [
+          "block:mermaid with inner fence text",
+          "corpus:agent-fence-inner-fences",
+          "entity:amp-lt",
+          "mermaid:long-fence",
+          "raw:link-policy",
+          "refdef:collapsed and shortcut image",
+          "refdef:reference image inside a sentence",
+          "table:code-span-with-escaped-pipe",
+          "table:pipe-escaped-in-text",
+          "table:with-image",
+          "xss-link:backslash-slash",
+          "xss-link:protocol-relative"
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "spec-canonical",
+      "markdown": "# Placement results\n\n## Context\n\nPlacements receive projected results from the scoring service. See the [scoring docs](https://example.com/docs) for details.\n\n## Business rules\n\n- [BR-01] A placement only receives current results.\n- [BR-02] Reprocessing keeps the previous version.\n  - [BR-03] Nested rules keep their anchors.\n\n## Acceptance criteria\n\n1. [AC-01] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.\n2. [AC-02] WHEN the score is **missing** THE SYSTEM SHALL show `n/a`.\n\n### [D-01] Postgres, no external queue\n\n- [NFR-01] p95 latency under 200ms.\n- [Q-01] Which SLA applies? [NEEDS CLARIFICATION]\n\n## Checklist\n\n- [ ] Draft reviewed\n- [x] Owner assigned\n\n## Flow\n\n```mermaid\ngraph TD\n  A[Result] --> B[Placement]\n```\n\n## Data\n\n| Field | Type |\n| --- | --- |\n| score | number |\n| version | int |\n\n```ts\n// [AC-01] inside code stays as is\nconst x = '[NEEDS CLARIFICATION]'\n```\n",
+      "outputs": {
+        "v2Kb": "# Placement results\n\n## Context\n\nPlacements receive projected results from the scoring service. See the [scoring docs](https://example.com/docs) for details.\n\n## Business rules\n\n- [BR-01] A placement only receives current results.\n- [BR-02] Reprocessing keeps the previous version.\n  - [BR-03] Nested rules keep their anchors.\n\n## Acceptance criteria\n\n1. [AC-01] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.\n2. [AC-02] WHEN the score is **missing** THE SYSTEM SHALL show `n/a`.\n\n### [D-01] Postgres, no external queue\n\n- [NFR-01] p95 latency under 200ms.\n- [Q-01] Which SLA applies? [NEEDS CLARIFICATION]\n\n## Checklist\n\n- [ ] Draft reviewed\n- [x] Owner assigned\n\n## Flow\n\n```mermaid\ngraph TD\n  A[Result] --> B[Placement]\n```\n\n## Data\n\n| Field | Type |\n| ----- | ---- |\n| score | number |\n| version | int |\n\n```ts\n// [AC-01] inside code stays as is\nconst x = '[NEEDS CLARIFICATION]'\n```\n",
+        "v2Base": "# Placement results\n\n## Context\n\nPlacements receive projected results from the scoring service. See the [scoring docs](https://example.com/docs) for details.\n\n## Business rules\n\n- [BR-01] A placement only receives current results.\n- [BR-02] Reprocessing keeps the previous version.\n  - [BR-03] Nested rules keep their anchors.\n\n## Acceptance criteria\n\n1. [AC-01] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.\n2. [AC-02] WHEN the score is **missing** THE SYSTEM SHALL show `n/a`.\n\n### [D-01] Postgres, no external queue\n\n- [NFR-01] p95 latency under 200ms.\n- [Q-01] Which SLA applies? [NEEDS CLARIFICATION]\n\n## Checklist\n\n- [ ] Draft reviewed\n- [x] Owner assigned\n\n## Flow\n\n```mermaid\ngraph TD\n  A[Result] --> B[Placement]\n```\n\n## Data\n\n| Field | Type |\n| ----- | ---- |\n| score | number |\n| version | int |\n\n```ts\n// [AC-01] inside code stays as is\nconst x = '[NEEDS CLARIFICATION]'\n```\n",
+        "v1Stable": "# Placement results\n\n## Context\n\nPlacements receive projected results from the scoring service. See the [scoring docs](https://example.com/docs) for details.\n\n## Business rules\n\n- [BR-01] A placement only receives current results.\n- [BR-02] Reprocessing keeps the previous version.\n  - [BR-03] Nested rules keep their anchors.\n\n## Acceptance criteria\n\n1. [AC-01] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.\n2. [AC-02] WHEN the score is **missing** THE SYSTEM SHALL show `n/a`.\n\n### [D-01] Postgres, no external queue\n\n- [NFR-01] p95 latency under 200ms.\n- [Q-01] Which SLA applies? [NEEDS CLARIFICATION]\n\n## Checklist\n\n- [ ] Draft reviewed\n- [x] Owner assigned\n\n## Flow\n\n```mermaid\ngraph TD\n  A[Result] --> B[Placement]\n```\n\n## Data\n\n| Field | Type |\n| --- | --- |\n| score | number |\n| version | int |\n\n```ts\n// [AC-01] inside code stays as is\nconst x = '[NEEDS CLARIFICATION]'\n```\n",
+        "v1Stock": "# Placement results\n\n## Context\n\nPlacements receive projected results from the scoring service. See the [scoring docs](https://example.com/docs) for details.\n\n## Business rules\n\n- \\[BR-01\\] A placement only receives current results.\n- \\[BR-02\\] Reprocessing keeps the previous version.\n  - \\[BR-03\\] Nested rules keep their anchors.\n\n## Acceptance criteria\n\n1. \\[AC-01\\] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.\n2. \\[AC-02\\] WHEN the score is **missing** THE SYSTEM SHALL show `n/a`.\n\n### \\[D-01\\] Postgres, no external queue\n\n- \\[NFR-01\\] p95 latency under 200ms.\n- \\[Q-01\\] Which SLA applies? \\[NEEDS CLARIFICATION\\]\n\n## Checklist\n\n- [ ] Draft reviewed\n\n- [x] Owner assigned\n\n## Flow\n\n```mermaid\ngraph TD\n  A[Result] --> B[Placement]\n```\n\n## Data\n\n| Field | Type |\n| --- | --- |\n| score | number |\n| version | int |\n\n```ts\n// [AC-01] inside code stays as is\nconst x = '[NEEDS CLARIFICATION]'\n```",
+        "v1Kb": "# Placement results\n\n## Context\n\nPlacements receive projected results from the scoring service. See the [scoring docs](https://example.com/docs) for details.\n\n## Business rules\n\n- [BR-01] A placement only receives current results.\n- [BR-02] Reprocessing keeps the previous version.\n  - [BR-03] Nested rules keep their anchors.\n\n## Acceptance criteria\n\n1. [AC-01] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.\n2. [AC-02] WHEN the score is **missing** THE SYSTEM SHALL show `n/a`.\n\n### [D-01] Postgres, no external queue\n\n- [NFR-01] p95 latency under 200ms.\n- [Q-01] Which SLA applies? [NEEDS CLARIFICATION]\n\n## Checklist\n\n- [ ] Draft reviewed\n- [x] Owner assigned\n\n## Flow\n\n```mermaid\ngraph TD\n  A[Result] --> B[Placement]\n```\n\n## Data\n\n| Field | Type |\n| ----- | ---- |\n| score | number |\n| version | int |\n\n```ts\n// [AC-01] inside code stays as is\nconst x = '[NEEDS CLARIFICATION]'\n```\n"
+      }
+    },
+    {
+      "id": "spec-noncanonical",
+      "markdown": "# Title\n\n* [AC-01] star bullets become dashes\n* [AC-02] second item\n\n+ [BR-01] plus bullets too\n\n- [AC-03] loose list item\n\n- [AC-04] with a blank line between items\n\nTrailing spaces here   \n",
+      "outputs": {
+        "v2Kb": "# Title\n\n- [AC-01] star bullets become dashes\n- [AC-02] second item\n\n\n* [BR-01] plus bullets too\n\n\n- [AC-03] loose list item\n\n- [AC-04] with a blank line between items\n\nTrailing spaces here\n",
+        "v2Base": "# Title\n\n- [AC-01] star bullets become dashes\n- [AC-02] second item\n\n\n* [BR-01] plus bullets too\n\n\n- [AC-03] loose list item\n\n- [AC-04] with a blank line between items\n\nTrailing spaces here\n",
+        "v1Stable": "# Title\n\n- [AC-01] star bullets become dashes\n- [AC-02] second item\n\n\n* [BR-01] plus bullets too\n\n\n- [AC-03] loose list item\n\n- [AC-04] with a blank line between items\n\nTrailing spaces here\n",
+        "v1Stock": "# Title\n\n- \\[AC-01\\] star bullets become dashes\n- \\[AC-02\\] second item\n\n\n- \\[BR-01\\] plus bullets too\n\n\n- \\[AC-03\\] loose list item\n\n- \\[AC-04\\] with a blank line between items\n\nTrailing spaces here",
+        "v1Kb": "# Title\n\n- [AC-01] star bullets become dashes\n- [AC-02] second item\n\n\n* [BR-01] plus bullets too\n\n\n- [AC-03] loose list item\n\n- [AC-04] with a blank line between items\n\nTrailing spaces here\n"
+      }
+    },
+    {
+      "id": "corpus:agent-plain-paragraphs",
+      "markdown": "First paragraph with **bold** and `code`.\n\nSecond paragraph.\n",
+      "outputs": {
+        "v2Kb": "First paragraph with **bold** and `code`.\n\nSecond paragraph.\n",
+        "v2Base": "First paragraph with **bold** and `code`.\n\nSecond paragraph.\n",
+        "v1Stable": "First paragraph with **bold** and `code`.\n\nSecond paragraph.\n",
+        "v1Stock": "First paragraph with **bold** and `code`.\n\nSecond paragraph.",
+        "v1Kb": "First paragraph with **bold** and `code`.\n\nSecond paragraph.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-atx-headings",
+      "markdown": "# Title\n\n## Section one\n\nText.\n\n### Sub section\n\nMore text.\n\n## Section two\n\nEnd.\n",
+      "outputs": {
+        "v2Kb": "# Title\n\n## Section one\n\nText.\n\n### Sub section\n\nMore text.\n\n## Section two\n\nEnd.\n",
+        "v2Base": "# Title\n\n## Section one\n\nText.\n\n### Sub section\n\nMore text.\n\n## Section two\n\nEnd.\n",
+        "v1Stable": "# Title\n\n## Section one\n\nText.\n\n### Sub section\n\nMore text.\n\n## Section two\n\nEnd.\n",
+        "v1Stock": "# Title\n\n## Section one\n\nText.\n\n### Sub section\n\nMore text.\n\n## Section two\n\nEnd.",
+        "v1Kb": "# Title\n\n## Section one\n\nText.\n\n### Sub section\n\nMore text.\n\n## Section two\n\nEnd.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-bullets",
+      "markdown": "- one\n- two\n- three\n",
+      "outputs": {
+        "v2Kb": "- one\n- two\n- three\n",
+        "v2Base": "- one\n- two\n- three\n",
+        "v1Stable": "- one\n- two\n- three\n",
+        "v1Stock": "- one\n- two\n- three",
+        "v1Kb": "- one\n- two\n- three\n"
+      }
+    },
+    {
+      "id": "corpus:agent-numbered",
+      "markdown": "1. first\n2. second\n3. third\n",
+      "outputs": {
+        "v2Kb": "1. first\n2. second\n3. third\n",
+        "v2Base": "1. first\n2. second\n3. third\n",
+        "v1Stable": "1. first\n2. second\n3. third\n",
+        "v1Stock": "1. first\n2. second\n3. third",
+        "v1Kb": "1. first\n2. second\n3. third\n"
+      }
+    },
+    {
+      "id": "corpus:agent-nested-lists",
+      "markdown": "- parent\n  - child a\n  - child b\n    - grandchild\n- sibling\n\n1. step\n   1. sub step\n   2. other sub step\n2. next\n",
+      "outputs": {
+        "v2Kb": "- parent\n  - child a\n  - child b\n    - grandchild\n- sibling\n\n1. step\n   1. sub step\n   2. other sub step\n2. next\n",
+        "v2Base": "- parent\n  - child a\n  - child b\n    - grandchild\n- sibling\n\n1. step\n   1. sub step\n   2. other sub step\n2. next\n",
+        "v1Stable": "- parent\n  - child a\n  - child b\n    - grandchild\n- sibling\n\n1. step\n   1. sub step\n   2. other sub step\n2. next\n",
+        "v1Stock": "- parent\n  - child a\n  - child b\n    - grandchild\n- sibling\n\n1. step\n   1. sub step\n   2. other sub step\n2. next",
+        "v1Kb": "- parent\n  - child a\n  - child b\n    - grandchild\n- sibling\n\n1. step\n   1. sub step\n   2. other sub step\n2. next\n"
+      }
+    },
+    {
+      "id": "corpus:agent-task-list",
+      "markdown": "- [ ] open item\n- [x] done item\n",
+      "outputs": {
+        "v2Kb": "- [ ] open item\n- [x] done item\n",
+        "v2Base": "- [ ] open item\n- [x] done item\n",
+        "v1Stable": "- [ ] open item\n- [x] done item\n",
+        "v1Stock": "- [ ] open item\n\n- [x] done item",
+        "v1Kb": "- [ ] open item\n- [x] done item\n"
+      }
+    },
+    {
+      "id": "corpus:agent-fenced-code",
+      "markdown": "```ts\nconst x: number = 1;\nconsole.log(x);\n```\n\nAfter the fence.\n",
+      "outputs": {
+        "v2Kb": "```ts\nconst x: number = 1;\nconsole.log(x);\n```\n\nAfter the fence.\n",
+        "v2Base": "```ts\nconst x: number = 1;\nconsole.log(x);\n```\n\nAfter the fence.\n",
+        "v1Stable": "```ts\nconst x: number = 1;\nconsole.log(x);\n```\n\nAfter the fence.\n",
+        "v1Stock": "```ts\nconst x: number = 1;\nconsole.log(x);\n```\n\nAfter the fence.",
+        "v1Kb": "```ts\nconst x: number = 1;\nconsole.log(x);\n```\n\nAfter the fence.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-fence-inner-fences",
+      "markdown": "````markdown\nExample:\n\n```js\nlet a = 1;\n```\n\nEnd of example.\n````\n\nTail.\n",
+      "outputs": {
+        "v2Kb": "````markdown\nExample:\n\n```js\nlet a = 1;\n```\n\nEnd of example.\n````\n\nTail.\n",
+        "v2Base": "````markdown\nExample:\n\n```js\nlet a = 1;\n```\n\nEnd of example.\n````\n\nTail.\n",
+        "v1Stable": "````markdown\nExample:\n\n```js\nlet a = 1;\n```\n\nEnd of example.\n````\n\nTail.\n",
+        "v1Stock": "````markdown\nExample:\n\n```js\nlet a = 1;\n```\n\nEnd of example.\n````\n\nTail.",
+        "v1Kb": "````markdown\nExample:\n\n```js\nlet a = 1;\n```\n\nEnd of example.\n````\n\nTail.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-tilde-fence",
+      "markdown": "~~~sh\nnpm run build\n~~~\n",
+      "outputs": {
+        "v2Kb": "~~~sh\nnpm run build\n~~~\n",
+        "v2Base": "~~~sh\nnpm run build\n~~~\n",
+        "v1Stable": "```sh\nnpm run build\n```\n",
+        "v1Stock": "```sh\nnpm run build\n```",
+        "v1Kb": "~~~sh\nnpm run build\n~~~\n"
+      }
+    },
+    {
+      "id": "corpus:agent-table",
+      "markdown": "| Name | Value |\n| ---- | ----- |\n| a | 1 |\n| b | 2 |\n",
+      "outputs": {
+        "v2Kb": "| Name | Value |\n| ---- | ----- |\n| a | 1 |\n| b | 2 |\n",
+        "v2Base": "| Name | Value |\n| ---- | ----- |\n| a | 1 |\n| b | 2 |\n",
+        "v1Stable": "| Name | Value |\n| --- | --- |\n| a | 1 |\n| b | 2 |\n",
+        "v1Stock": "| Name | Value |\n| --- | --- |\n| a | 1 |\n| b | 2 |\n",
+        "v1Kb": "| Name | Value |\n| ---- | ----- |\n| a | 1 |\n| b | 2 |\n"
+      }
+    },
+    {
+      "id": "corpus:agent-table-alignment",
+      "markdown": "| Left | Center | Right |\n| :--- | :----: | ----: |\n| a | b | c |\n",
+      "outputs": {
+        "v2Kb": "| Left | Center | Right |\n| :--- | :----: | ----: |\n| a | b | c |\n",
+        "v2Base": "| Left | Center | Right |\n| :--- | :----: | ----: |\n| a | b | c |\n",
+        "v1Stable": "| Left | Center | Right |\n| --- | --- | --- |\n| a | b | c |\n",
+        "v1Stock": "| Left | Center | Right |\n| --- | --- | --- |\n| a | b | c |\n",
+        "v1Kb": "| Left | Center | Right |\n| :--- | :----: | ----: |\n| a | b | c |\n"
+      }
+    },
+    {
+      "id": "corpus:agent-blockquote",
+      "markdown": "> Quoted line one.\n> Quoted line two.\n\nOutside.\n",
+      "outputs": {
+        "v2Kb": "> Quoted line one.\n> Quoted line two.\n\nOutside.\n",
+        "v2Base": "> Quoted line one.\n> Quoted line two.\n\nOutside.\n",
+        "v1Stable": "> Quoted line one. Quoted line two.\n\nOutside.\n",
+        "v1Stock": "> Quoted line one. Quoted line two.\n\nOutside.",
+        "v1Kb": "> Quoted line one.\n> Quoted line two.\n\nOutside.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-hr",
+      "markdown": "Above.\n\n***\n\nBelow.\n",
+      "outputs": {
+        "v2Kb": "Above.\n\n***\n\nBelow.\n",
+        "v2Base": "Above.\n\n***\n\nBelow.\n",
+        "v1Stable": "Above.\n\n---\n\nBelow.\n",
+        "v1Stock": "Above.\n\n---\n\nBelow.",
+        "v1Kb": "Above.\n\n***\n\nBelow.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-inline-link",
+      "markdown": "See [the docs](https://example.com/docs) and [mail us](mailto:team@example.com).\n",
+      "outputs": {
+        "v2Kb": "See [the docs](https://example.com/docs) and [mail us](mailto:team@example.com).\n",
+        "v2Base": "See [the docs](https://example.com/docs) and [mail us](mailto:team@example.com).\n",
+        "v1Stable": "See [the docs](https://example.com/docs) and [mail us](mailto:team@example.com).\n",
+        "v1Stock": "See [the docs](https://example.com/docs) and [mail us](mailto:team@example.com).",
+        "v1Kb": "See [the docs](https://example.com/docs) and [mail us](mailto:team@example.com).\n"
+      }
+    },
+    {
+      "id": "corpus:agent-kb-page-link",
+      "markdown": "Read [the deploy guide](kb-page:k7Xp3mQ9ab) and [a heading](kb-page:k7Xp3mQ9ab#rollback).\n",
+      "outputs": {
+        "v2Kb": "Read [the deploy guide](kb-page:k7Xp3mQ9ab) and [a heading](kb-page:k7Xp3mQ9ab#rollback).\n",
+        "v2Base": "Read [the deploy guide](kb-page:k7Xp3mQ9ab) and [a heading](kb-page:k7Xp3mQ9ab#rollback).\n",
+        "v1Stable": "Read [the deploy guide](kb-page:k7Xp3mQ9ab) and [a heading](kb-page:k7Xp3mQ9ab#rollback).\n",
+        "v1Stock": "Read [the deploy guide](kb-page:k7Xp3mQ9ab) and [a heading](kb-page:k7Xp3mQ9ab#rollback).",
+        "v1Kb": "Read [the deploy guide](kb-page:k7Xp3mQ9ab) and [a heading](kb-page:k7Xp3mQ9ab#rollback).\n"
+      }
+    },
+    {
+      "id": "corpus:agent-kb-attachment-image",
+      "markdown": "![Architecture](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+      "outputs": {
+        "v2Kb": "![Architecture](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v2Base": "![Architecture](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v1Stable": "![Architecture](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v1Stock": "![Architecture](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)",
+        "v1Kb": "![Architecture](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n"
+      }
+    },
+    {
+      "id": "corpus:agent-spec-mention",
+      "markdown": "Tracked in @ALY-42 and implemented by @ALY-42.4.\n",
+      "outputs": {
+        "v2Kb": "Tracked in @ALY-42 and implemented by @ALY-42.4.\n",
+        "v2Base": "Tracked in @ALY-42 and implemented by @ALY-42.4.\n",
+        "v1Stable": "Tracked in @ALY-42 and implemented by @ALY-42.4.\n",
+        "v1Stock": "Tracked in @ALY-42 and implemented by @ALY-42.4.",
+        "v1Kb": "Tracked in @ALY-42 and implemented by @ALY-42.4.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-reference-definitions",
+      "markdown": "See [the guide][guide] and [the spec][spec].\n\n[guide]: https://example.com/guide\n[spec]: https://example.com/spec \"Spec title\"\n",
+      "outputs": {
+        "v2Kb": "See [the guide][guide] and [the spec][spec].\n\n[guide]: https://example.com/guide\n[spec]: https://example.com/spec \"Spec title\"\n",
+        "v2Base": "See [the guide][guide] and [the spec][spec].\n\n[guide]: https://example.com/guide\n[spec]: https://example.com/spec \"Spec title\"\n",
+        "v1Stable": "See [the guide](https://example.com/guide) and [the spec](https://example.com/spec \"Spec title\").\n",
+        "v1Stock": "See [the guide](https://example.com/guide) and [the spec](https://example.com/spec \"Spec title\").",
+        "v1Kb": "See [the guide][guide] and [the spec][spec].\n\n[guide]: https://example.com/guide\n[spec]: https://example.com/spec \"Spec title\"\n"
+      }
+    },
+    {
+      "id": "corpus:agent-front-matter",
+      "markdown": "---\ntitle: Runbook\ntags: [ops, deploy]\n---\n\n# Runbook\n\nSteps follow.\n",
+      "outputs": {
+        "v2Kb": "---\ntitle: Runbook\ntags: [ops, deploy]\n---\n\n# Runbook\n\nSteps follow.\n",
+        "v2Base": "---\ntitle: Runbook\ntags: [ops, deploy]\n---\n\n# Runbook\n\nSteps follow.\n",
+        "v1Stable": "---\n\n## title: Runbook tags: \\[ops, deploy\\]\n\n# Runbook\n\nSteps follow.\n",
+        "v1Stock": "---\n\n## title: Runbook tags: \\[ops, deploy\\]\n\n# Runbook\n\nSteps follow.",
+        "v1Kb": "---\ntitle: Runbook\ntags: [ops, deploy]\n---\n\n# Runbook\n\nSteps follow.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-setext-headings",
+      "markdown": "Title\n=====\n\nSection\n-------\n\nBody text.\n",
+      "outputs": {
+        "v2Kb": "Title\n=====\n\nSection\n-------\n\nBody text.\n",
+        "v2Base": "Title\n=====\n\nSection\n-------\n\nBody text.\n",
+        "v1Stable": "# Title\n\n## Section\n\nBody text.\n",
+        "v1Stock": "# Title\n\n## Section\n\nBody text.",
+        "v1Kb": "Title\n=====\n\nSection\n-------\n\nBody text.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-emoji-zwj",
+      "markdown": "Family 👨‍👩‍👧 and the flag 🏳️‍🌈.\n",
+      "outputs": {
+        "v2Kb": "Family 👨‍👩‍👧 and the flag 🏳️‍🌈.\n",
+        "v2Base": "Family 👨‍👩‍👧 and the flag 🏳️‍🌈.\n",
+        "v1Stable": "Family 👨‍👩‍👧 and the flag 🏳️‍🌈.\n",
+        "v1Stock": "Family 👨‍👩‍👧 and the flag 🏳️‍🌈.",
+        "v1Kb": "Family 👨‍👩‍👧 and the flag 🏳️‍🌈.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-pt-br",
+      "markdown": "# Guia de implantação\n\nAção, coração, não, são, pão. Configuração do ambiente: título, índice e referências.\n",
+      "outputs": {
+        "v2Kb": "# Guia de implantação\n\nAção, coração, não, são, pão. Configuração do ambiente: título, índice e referências.\n",
+        "v2Base": "# Guia de implantação\n\nAção, coração, não, são, pão. Configuração do ambiente: título, índice e referências.\n",
+        "v1Stable": "# Guia de implantação\n\nAção, coração, não, são, pão. Configuração do ambiente: título, índice e referências.\n",
+        "v1Stock": "# Guia de implantação\n\nAção, coração, não, são, pão. Configuração do ambiente: título, índice e referências.",
+        "v1Kb": "# Guia de implantação\n\nAção, coração, não, são, pão. Configuração do ambiente: título, índice e referências.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-mermaid",
+      "markdown": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+      "outputs": {
+        "v2Kb": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+        "v2Base": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+        "v1Stable": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+        "v1Stock": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```",
+        "v1Kb": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n"
+      }
+    },
+    {
+      "id": "corpus:agent-long-lines",
+      "markdown": "Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment.\n",
+      "outputs": {
+        "v2Kb": "Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment.\n",
+        "v2Base": "Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment.\n",
+        "v1Stable": "Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment.\n",
+        "v1Stock": "Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment.",
+        "v1Kb": "Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment.\n"
+      }
+    },
+    {
+      "id": "corpus:agent-empty",
+      "markdown": "",
+      "outputs": {
+        "v2Kb": "",
+        "v2Base": "",
+        "v1Stable": "",
+        "v1Stock": "",
+        "v1Kb": ""
+      }
+    },
+    {
+      "id": "corpus:editor-crlf-paragraphs",
+      "markdown": "First line.\r\n\r\nSecond paragraph.\r\n\r\n- item\r\n- item two\r\n",
+      "outputs": {
+        "v2Kb": "First line.\n\nSecond paragraph.\n\n- item\n- item two\n",
+        "v2Base": "First line.\n\nSecond paragraph.\n\n- item\n- item two\n",
+        "v1Stable": "First line.\n\nSecond paragraph.\n\n- item\n- item two\n",
+        "v1Stock": "First line.\n\nSecond paragraph.\n\n- item\n- item two",
+        "v1Kb": "First line.\n\nSecond paragraph.\n\n- item\n- item two\n"
+      }
+    },
+    {
+      "id": "corpus:editor-crlf-fence",
+      "markdown": "```js\r\nconst a = 1;\r\n```\r\n\r\nText after.\r\n",
+      "outputs": {
+        "v2Kb": "```js\nconst a = 1;\n```\n\nText after.\n",
+        "v2Base": "```js\nconst a = 1;\n```\n\nText after.\n",
+        "v1Stable": "```js\nconst a = 1;\n```\n\nText after.\n",
+        "v1Stock": "```js\nconst a = 1;\n```\n\nText after.",
+        "v1Kb": "```js\nconst a = 1;\n```\n\nText after.\n"
+      }
+    },
+    {
+      "id": "corpus:editor-star-bullets",
+      "markdown": "* one\n* two\n    * nested four-space indent\n* three\n",
+      "outputs": {
+        "v2Kb": "- one\n- two\n  - nested four-space indent\n- three\n",
+        "v2Base": "- one\n- two\n  - nested four-space indent\n- three\n",
+        "v1Stable": "- one\n- two\n  - nested four-space indent\n- three\n",
+        "v1Stock": "- one\n- two\n  - nested four-space indent\n- three",
+        "v1Kb": "- one\n- two\n  - nested four-space indent\n- three\n"
+      }
+    },
+    {
+      "id": "corpus:editor-hard-breaks",
+      "markdown": "Line one  \nLine two  \nLine three\n",
+      "outputs": {
+        "v2Kb": "Line one\\\nLine two\\\nLine three\n",
+        "v2Base": "Line one\\\nLine two\\\nLine three\n",
+        "v1Stable": "Line one\\\nLine two\\\nLine three\n",
+        "v1Stock": "Line one\\\nLine two\\\nLine three",
+        "v1Kb": "Line one\\\nLine two\\\nLine three\n"
+      }
+    },
+    {
+      "id": "corpus:editor-setext-pasted",
+      "markdown": "Heading\r\n=======\r\n\r\nSubheading\r\n----------\r\n\r\nBody.\r\n",
+      "outputs": {
+        "v2Kb": "Heading\n=======\n\nSubheading\n----------\n\nBody.\n",
+        "v2Base": "Heading\n=======\n\nSubheading\n----------\n\nBody.\n",
+        "v1Stable": "# Heading\n\n## Subheading\n\nBody.\n",
+        "v1Stock": "# Heading\n\n## Subheading\n\nBody.",
+        "v1Kb": "Heading\n=======\n\nSubheading\n----------\n\nBody.\n"
+      }
+    },
+    {
+      "id": "corpus:editor-nested-quote-list",
+      "markdown": "> * quoted item\n>   * nested quoted\n> * second\n>\n> Closing quote.\n",
+      "outputs": {
+        "v2Kb": "> - quoted item\n>   - nested quoted\n> - second\n>\n> Closing quote.\n",
+        "v2Base": "> - quoted item\n>   - nested quoted\n> - second\n>\n> Closing quote.\n",
+        "v1Stable": "> - quoted item\n>   - nested quoted\n> - second\n>\n> Closing quote.\n",
+        "v1Stock": "> - quoted item\n>   - nested quoted\n> - second\n>\n> Closing quote.",
+        "v1Kb": "> - quoted item\n>   - nested quoted\n> - second\n>\n> Closing quote.\n"
+      }
+    },
+    {
+      "id": "corpus:editor-table-with-inline",
+      "markdown": "| Key | Meaning |\n|-----|---------|\n| `a` | **bold** |\n| _b_ | [link](https://example.com) |\n",
+      "outputs": {
+        "v2Kb": "| Key | Meaning |\n| --- | ------- |\n| `a` | **bold** |\n| *b* | [link](https://example.com) |\n",
+        "v2Base": "| Key | Meaning |\n| --- | ------- |\n| `a` | **bold** |\n| *b* | [link](https://example.com) |\n",
+        "v1Stable": "| Key | Meaning |\n| --- | --- |\n| `a` | **bold** |\n| *b* | [link](https://example.com) |\n",
+        "v1Stock": "| Key | Meaning |\n| --- | --- |\n| `a` | **bold** |\n| *b* | [link](https://example.com) |\n",
+        "v1Kb": "| Key | Meaning |\n| --- | ------- |\n| `a` | **bold** |\n| *b* | [link](https://example.com) |\n"
+      }
+    },
+    {
+      "id": "corpus:editor-ordered-start",
+      "markdown": "3. third\n4. fourth\n5. fifth\n",
+      "outputs": {
+        "v2Kb": "3. third\n4. fourth\n5. fifth\n",
+        "v2Base": "3. third\n4. fourth\n5. fifth\n",
+        "v1Stable": "3. third\n4. fourth\n5. fifth\n",
+        "v1Stock": "3. third\n4. fourth\n5. fifth",
+        "v1Kb": "3. third\n4. fourth\n5. fifth\n"
+      }
+    },
+    {
+      "id": "corpus:editor-loose-list",
+      "markdown": "- one\n\n- two\n\n- three\n",
+      "outputs": {
+        "v2Kb": "- one\n\n- two\n\n- three\n",
+        "v2Base": "- one\n\n- two\n\n- three\n",
+        "v1Stable": "- one\n\n- two\n\n- three\n",
+        "v1Stock": "- one\n\n- two\n\n- three",
+        "v1Kb": "- one\n\n- two\n\n- three\n"
+      }
+    },
+    {
+      "id": "corpus:editor-reference-shortcut",
+      "markdown": "A [shortcut] and a [full][Full Ref].\n\n[shortcut]: https://example.com/a\n[Full Ref]: <https://example.com/b>\n",
+      "outputs": {
+        "v2Kb": "A [shortcut] and a [full][Full Ref].\n\n[shortcut]: https://example.com/a\n[Full Ref]: <https://example.com/b>\n",
+        "v2Base": "A [shortcut] and a [full][Full Ref].\n\n[shortcut]: https://example.com/a\n[Full Ref]: <https://example.com/b>\n",
+        "v1Stable": "A [shortcut](https://example.com/a) and a [full](https://example.com/b).\n",
+        "v1Stock": "A [shortcut](https://example.com/a) and a [full](https://example.com/b).",
+        "v1Kb": "A [shortcut] and a [full][Full Ref].\n\n[shortcut]: https://example.com/a\n[Full Ref]: <https://example.com/b>\n"
+      }
+    },
+    {
+      "id": "corpus:editor-trailing-whitespace",
+      "markdown": "Paragraph with trailing spaces.   \n\n\n\nAfter blank lines.\n",
+      "outputs": {
+        "v2Kb": "Paragraph with trailing spaces.\n\nAfter blank lines.\n",
+        "v2Base": "Paragraph with trailing spaces.\n\nAfter blank lines.\n",
+        "v1Stable": "Paragraph with trailing spaces.\n\nAfter blank lines.\n",
+        "v1Stock": "Paragraph with trailing spaces.\n\nAfter blank lines.",
+        "v1Kb": "Paragraph with trailing spaces.\n\nAfter blank lines.\n"
+      }
+    },
+    {
+      "id": "corpus:editor-emoji-and-accents",
+      "markdown": "Reunião às 10h 📅 — pauta: coração ❤️ e ação.\n",
+      "outputs": {
+        "v2Kb": "Reunião às 10h 📅 — pauta: coração ❤️ e ação.\n",
+        "v2Base": "Reunião às 10h 📅 — pauta: coração ❤️ e ação.\n",
+        "v1Stable": "Reunião às 10h 📅 — pauta: coração ❤️ e ação.\n",
+        "v1Stock": "Reunião às 10h 📅 — pauta: coração ❤️ e ação.",
+        "v1Kb": "Reunião às 10h 📅 — pauta: coração ❤️ e ação.\n"
+      }
+    },
+    {
+      "id": "corpus:editor-code-span-backticks",
+      "markdown": "Use `` `tick` `` inside and ``a ` b`` too.\n",
+      "outputs": {
+        "v2Kb": "Use `` `tick` `` inside and `` a ` b `` too.\n",
+        "v2Base": "Use `` `tick` `` inside and `` a ` b `` too.\n",
+        "v1Stable": "Use `` `tick` `` inside and `` a ` b `` too.\n",
+        "v1Stock": "Use `` `tick` `` inside and `` a ` b `` too.",
+        "v1Kb": "Use `` `tick` `` inside and `` a ` b `` too.\n"
+      }
+    },
+    {
+      "id": "corpus:editor-lone-cr",
+      "markdown": "First line.\r\rSecond paragraph after a lone CR pair.\r",
+      "outputs": {
+        "v2Kb": "First line.\n\nSecond paragraph after a lone CR pair.",
+        "v2Base": "First line.\n\nSecond paragraph after a lone CR pair.",
+        "v1Stable": "First line.\n\nSecond paragraph after a lone CR pair.\n",
+        "v1Stock": "First line.\n\nSecond paragraph after a lone CR pair.",
+        "v1Kb": "First line.\n\nSecond paragraph after a lone CR pair."
+      }
+    },
+    {
+      "id": "corpus:editor-mixed-line-endings",
+      "markdown": "# Mixed\r\n\nLF paragraph.\n\r\n- item one\r- item two\n- item three\r\n",
+      "outputs": {
+        "v2Kb": "# Mixed\n\nLF paragraph.\n\n- item one\n- item two\n- item three\n",
+        "v2Base": "# Mixed\n\nLF paragraph.\n\n- item one\n- item two\n- item three\n",
+        "v1Stable": "# Mixed\n\nLF paragraph.\n\n- item one\n- item two\n- item three\n",
+        "v1Stock": "# Mixed\n\nLF paragraph.\n\n- item one\n- item two\n- item three",
+        "v1Kb": "# Mixed\n\nLF paragraph.\n\n- item one\n- item two\n- item three\n"
+      }
+    },
+    {
+      "id": "corpus:editor-tabs",
+      "markdown": "Column\tvalue\n\n\t- tab indented item\n- item\n\t- nested by tab\n\n```\n\tindented code\tkeeps tabs\n```\n",
+      "outputs": {
+        "v2Kb": "Column value\n\n```\n- tab indented item\n```\n\n- item\n  - nested by tab\n\n```\n\tindented code\tkeeps tabs\n```\n",
+        "v2Base": "Column value\n\n```\n- tab indented item\n```\n\n- item\n  - nested by tab\n\n```\n\tindented code\tkeeps tabs\n```\n",
+        "v1Stable": "Column value\n\n```\n- tab indented item\n```\n\n- item\n  - nested by tab\n\n```\n\tindented code\tkeeps tabs\n```\n",
+        "v1Stock": "Column value\n\n```\n- tab indented item\n```\n\n- item\n  - nested by tab\n\n```\n\tindented code\tkeeps tabs\n```",
+        "v1Kb": "Column value\n\n```\n- tab indented item\n```\n\n- item\n  - nested by tab\n\n```\n\tindented code\tkeeps tabs\n```\n"
+      }
+    },
+    {
+      "id": "corpus:agent-no-trailing-newline",
+      "markdown": "# Title\n\nLast line without a newline",
+      "outputs": {
+        "v2Kb": "# Title\n\nLast line without a newline",
+        "v2Base": "# Title\n\nLast line without a newline",
+        "v1Stable": "# Title\n\nLast line without a newline\n",
+        "v1Stock": "# Title\n\nLast line without a newline",
+        "v1Kb": "# Title\n\nLast line without a newline"
+      }
+    },
+    {
+      "id": "corpus:editor-image-with-title",
+      "markdown": "![Alt text](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002 \"Caption\")\n",
+      "outputs": {
+        "v2Kb": "![Alt text](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002 \"Caption\")\n",
+        "v2Base": "![Alt text](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002 \"Caption\")\n",
+        "v1Stable": "![Alt text](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002 \"Caption\")\n",
+        "v1Stock": "![Alt text](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002 \"Caption\")",
+        "v1Kb": "![Alt text](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002 \"Caption\")\n"
+      }
+    },
+    {
+      "id": "block:paragraph",
+      "markdown": "First paragraph with **bold**, *italic* and `code`.\n\nSecond paragraph.\n",
+      "outputs": {
+        "v2Kb": "First paragraph with **bold**, *italic* and `code`.\n\nSecond paragraph.\n",
+        "v2Base": "First paragraph with **bold**, *italic* and `code`.\n\nSecond paragraph.\n",
+        "v1Stable": "First paragraph with **bold**, *italic* and `code`.\n\nSecond paragraph.\n",
+        "v1Stock": "First paragraph with **bold**, *italic* and `code`.\n\nSecond paragraph.",
+        "v1Kb": "First paragraph with **bold**, *italic* and `code`.\n\nSecond paragraph.\n",
+        "comment": "First paragraph with **bold**, *italic* and `code`.\n\nSecond paragraph."
+      }
+    },
+    {
+      "id": "block:headings",
+      "markdown": "# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n",
+      "outputs": {
+        "v2Kb": "# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n",
+        "v2Base": "# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n",
+        "v1Stable": "# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n",
+        "v1Stock": "# One\n\n## Two\n\n### Three\n\nFour\n\nFive\n\nSix",
+        "v1Kb": "# One\n\n## Two\n\n### Three\n\n#### Four\n\n##### Five\n\n###### Six\n",
+        "comment": "One\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix"
+      }
+    },
+    {
+      "id": "block:bullet list",
+      "markdown": "- one\n- two\n",
+      "outputs": {
+        "v2Kb": "- one\n- two\n",
+        "v2Base": "- one\n- two\n",
+        "v1Stable": "- one\n- two\n",
+        "v1Stock": "- one\n- two",
+        "v1Kb": "- one\n- two\n",
+        "comment": "onetwo"
+      }
+    },
+    {
+      "id": "block:ordered list",
+      "markdown": "1. first\n2. second\n",
+      "outputs": {
+        "v2Kb": "1. first\n2. second\n",
+        "v2Base": "1. first\n2. second\n",
+        "v1Stable": "1. first\n2. second\n",
+        "v1Stock": "1. first\n2. second",
+        "v1Kb": "1. first\n2. second\n",
+        "comment": "firstsecond"
+      }
+    },
+    {
+      "id": "block:task list",
+      "markdown": "- [ ] open\n- [x] done\n",
+      "outputs": {
+        "v2Kb": "- [ ] open\n- [x] done\n",
+        "v2Base": "- [ ] open\n- [x] done\n",
+        "v1Stable": "- [ ] open\n- [x] done\n",
+        "v1Stock": "- [ ] open\n\n- [x] done",
+        "v1Kb": "- [ ] open\n- [x] done\n",
+        "comment": "\\[ \\] open\\[x\\] done"
+      }
+    },
+    {
+      "id": "block:blockquote",
+      "markdown": "> quoted\n\nafter\n",
+      "outputs": {
+        "v2Kb": "> quoted\n\nafter\n",
+        "v2Base": "> quoted\n\nafter\n",
+        "v1Stable": "> quoted\n\nafter\n",
+        "v1Stock": "> quoted\n\nafter",
+        "v1Kb": "> quoted\n\nafter\n",
+        "comment": "quoted\n\nafter"
+      }
+    },
+    {
+      "id": "block:code fence",
+      "markdown": "```ts\nconst a = 1;\n```\n",
+      "outputs": {
+        "v2Kb": "```ts\nconst a = 1;\n```\n",
+        "v2Base": "```ts\nconst a = 1;\n```\n",
+        "v1Stable": "```ts\nconst a = 1;\n```\n",
+        "v1Stock": "```ts\nconst a = 1;\n```",
+        "v1Kb": "```ts\nconst a = 1;\n```\n",
+        "comment": "`const a = 1;`"
+      }
+    },
+    {
+      "id": "block:table",
+      "markdown": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "comment": "ab12"
+      }
+    },
+    {
+      "id": "block:horizontal rule",
+      "markdown": "Above.\n\n---\n\nBelow.\n",
+      "outputs": {
+        "v2Kb": "Above.\n\n---\n\nBelow.\n",
+        "v2Base": "Above.\n\n---\n\nBelow.\n",
+        "v1Stable": "Above.\n\n---\n\nBelow.\n",
+        "v1Stock": "Above.\n\n---\n\nBelow.",
+        "v1Kb": "Above.\n\n---\n\nBelow.\n",
+        "comment": "Above.\n\nBelow."
+      }
+    },
+    {
+      "id": "block:link",
+      "markdown": "See [docs](https://example.com/docs).\n",
+      "outputs": {
+        "v2Kb": "See [docs](https://example.com/docs).\n",
+        "v2Base": "See [docs](https://example.com/docs).\n",
+        "v1Stable": "See [docs](https://example.com/docs).\n",
+        "v1Stock": "See [docs](https://example.com/docs).",
+        "v1Kb": "See [docs](https://example.com/docs).\n",
+        "comment": "See [docs](https://example.com/docs)."
+      }
+    },
+    {
+      "id": "block:kb-page link",
+      "markdown": "Read [guide](kb-page:k7Xp3mQ9ab) and [section](kb-page:k7Xp3mQ9ab#rollback).\n",
+      "outputs": {
+        "v2Kb": "Read [guide](kb-page:k7Xp3mQ9ab) and [section](kb-page:k7Xp3mQ9ab#rollback).\n",
+        "v2Base": "Read [guide](kb-page:k7Xp3mQ9ab) and [section](kb-page:k7Xp3mQ9ab#rollback).\n",
+        "v1Stable": "Read [guide](kb-page:k7Xp3mQ9ab) and [section](kb-page:k7Xp3mQ9ab#rollback).\n",
+        "v1Stock": "Read [guide](kb-page:k7Xp3mQ9ab) and [section](kb-page:k7Xp3mQ9ab#rollback).",
+        "v1Kb": "Read [guide](kb-page:k7Xp3mQ9ab) and [section](kb-page:k7Xp3mQ9ab#rollback).\n",
+        "comment": "Read [guide](kb-page:k7Xp3mQ9ab) and [section](kb-page:k7Xp3mQ9ab#rollback)."
+      }
+    },
+    {
+      "id": "block:kb-attachment image",
+      "markdown": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+      "outputs": {
+        "v2Kb": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v2Base": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v1Stable": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v1Stock": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)",
+        "v1Kb": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "comment": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)"
+      }
+    },
+    {
+      "id": "block:mermaid",
+      "markdown": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+      "outputs": {
+        "v2Kb": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+        "v2Base": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+        "v1Stable": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+        "v1Stock": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```",
+        "v1Kb": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n",
+        "comment": "`graph TD`\\\n`  A[Start] --> B{Ok?}`\\\n`  B -->|yes| C[Done]`"
+      }
+    },
+    {
+      "id": "block:mermaid with inner fence text",
+      "markdown": "````mermaid\ngraph TD\n  A[\"```\"] --> B\n````\n",
+      "outputs": {
+        "v2Kb": "````mermaid\ngraph TD\n  A[\"```\"] --> B\n````\n",
+        "v2Base": "````mermaid\ngraph TD\n  A[\"```\"] --> B\n````\n",
+        "v1Stable": "````mermaid\ngraph TD\n  A[\"```\"] --> B\n````\n",
+        "v1Stock": "````mermaid\ngraph TD\n  A[\"```\"] --> B\n````",
+        "v1Kb": "````mermaid\ngraph TD\n  A[\"```\"] --> B\n````\n",
+        "comment": "`graph TD`\\\n````   A[\"```\"] --> B ````"
+      }
+    },
+    {
+      "id": "block:callout note",
+      "markdown": "> [!NOTE]\n> Remember this.\n",
+      "outputs": {
+        "v2Kb": "> [!NOTE]\n> Remember this.\n",
+        "v2Base": "> [!NOTE]\n> Remember this.\n",
+        "v1Stable": "> \\[!NOTE\\] Remember this.\n",
+        "v1Stock": "> \\[!NOTE\\] Remember this.",
+        "v1Kb": "> [!NOTE]\n> Remember this.\n",
+        "comment": "\\[!NOTE\\] Remember this."
+      }
+    },
+    {
+      "id": "block:callout multi paragraph",
+      "markdown": "> [!WARNING]\n> First paragraph.\n>\n> Second paragraph.\n",
+      "outputs": {
+        "v2Kb": "> [!WARNING]\n> First paragraph.\n>\n> Second paragraph.\n",
+        "v2Base": "> [!WARNING]\n> First paragraph.\n>\n> Second paragraph.\n",
+        "v1Stable": "> \\[!WARNING\\] First paragraph.\n>\n> Second paragraph.\n",
+        "v1Stock": "> \\[!WARNING\\] First paragraph.\n>\n> Second paragraph.",
+        "v1Kb": "> [!WARNING]\n> First paragraph.\n>\n> Second paragraph.\n",
+        "comment": "\\[!WARNING\\] First paragraph.\n\nSecond paragraph."
+      }
+    },
+    {
+      "id": "block:callout with list",
+      "markdown": "> [!TIP]\n> - one\n> - two\n",
+      "outputs": {
+        "v2Kb": "> [!TIP]\n> - one\n> - two\n",
+        "v2Base": "> [!TIP]\n> - one\n> - two\n",
+        "v1Stable": "> \\[!TIP\\]\n>\n> - one\n> - two\n",
+        "v1Stock": "> \\[!TIP\\]\n>\n> - one\n> - two",
+        "v1Kb": "> [!TIP]\n> - one\n> - two\n",
+        "comment": "\\[!TIP\\]\n\nonetwo"
+      }
+    },
+    {
+      "id": "block:callout beside quote",
+      "markdown": "> [!IMPORTANT]\n> Read first.\n\n> plain quote\n",
+      "outputs": {
+        "v2Kb": "> [!IMPORTANT]\n> Read first.\n\n> plain quote\n",
+        "v2Base": "> [!IMPORTANT]\n> Read first.\n\n> plain quote\n",
+        "v1Stable": "> \\[!IMPORTANT\\] Read first.\n\n> plain quote\n",
+        "v1Stock": "> \\[!IMPORTANT\\] Read first.\n\n> plain quote",
+        "v1Kb": "> [!IMPORTANT]\n> Read first.\n\n> plain quote\n",
+        "comment": "\\[!IMPORTANT\\] Read first.\n\nplain quote"
+      }
+    },
+    {
+      "id": "block:anchors stay unescaped",
+      "markdown": "- [AC-01] WHEN a user opens a page THE SYSTEM SHALL render it.\n- [NEEDS CLARIFICATION] who owns this?\n",
+      "outputs": {
+        "v2Kb": "- [AC-01] WHEN a user opens a page THE SYSTEM SHALL render it.\n- [NEEDS CLARIFICATION] who owns this?\n",
+        "v2Base": "- [AC-01] WHEN a user opens a page THE SYSTEM SHALL render it.\n- [NEEDS CLARIFICATION] who owns this?\n",
+        "v1Stable": "- [AC-01] WHEN a user opens a page THE SYSTEM SHALL render it.\n- [NEEDS CLARIFICATION] who owns this?\n",
+        "v1Stock": "- \\[AC-01\\] WHEN a user opens a page THE SYSTEM SHALL render it.\n- \\[NEEDS CLARIFICATION\\] who owns this?",
+        "v1Kb": "- [AC-01] WHEN a user opens a page THE SYSTEM SHALL render it.\n- [NEEDS CLARIFICATION] who owns this?\n",
+        "comment": "\\[AC-01\\] WHEN a user opens a page THE SYSTEM SHALL render it.\\[NEEDS CLARIFICATION\\] who owns this?"
+      }
+    },
+    {
+      "id": "block:adjacent bullet lists",
+      "markdown": "- a\n- b\n\n\n* c\n* d\n",
+      "outputs": {
+        "v2Kb": "- a\n- b\n\n\n* c\n* d\n",
+        "v2Base": "- a\n- b\n\n\n* c\n* d\n",
+        "v1Stable": "- a\n- b\n\n\n* c\n* d\n",
+        "v1Stock": "- a\n- b\n\n\n- c\n- d",
+        "v1Kb": "- a\n- b\n\n\n* c\n* d\n",
+        "comment": "ab\n\ncd"
+      }
+    },
+    {
+      "id": "refdef:reference links edited after load",
+      "markdown": "See [guide] and [other][x].\n\n[guide]: https://example.com/g\n[x]: https://example.com/x\n",
+      "outputs": {
+        "v2Kb": "See [guide] and [other][x].\n\n[guide]: https://example.com/g\n[x]: https://example.com/x\n",
+        "v2Base": "See [guide] and [other][x].\n\n[guide]: https://example.com/g\n[x]: https://example.com/x\n",
+        "v1Stable": "See [guide](https://example.com/g) and [other](https://example.com/x).\n",
+        "v1Stock": "See [guide](https://example.com/g) and [other](https://example.com/x).",
+        "v1Kb": "See [guide] and [other][x].\n\n[guide]: https://example.com/g\n[x]: https://example.com/x\n"
+      }
+    },
+    {
+      "id": "refdef:destination changed shape",
+      "markdown": "See [guide][g].\n\n[g]: https://example.com/g\n",
+      "outputs": {
+        "v2Kb": "See [guide][g].\n\n[g]: https://example.com/g\n",
+        "v2Base": "See [guide][g].\n\n[g]: https://example.com/g\n",
+        "v1Stable": "See [guide](https://example.com/g).\n",
+        "v1Stock": "See [guide](https://example.com/g).",
+        "v1Kb": "See [guide][g].\n\n[g]: https://example.com/g\n"
+      }
+    },
+    {
+      "id": "refdef:mid-document definitions",
+      "markdown": "Intro [a][x].\n\n[x]: https://example.com/x\n\n## Middle\n\nMore [b][y].\n\n[y]: https://example.com/y\n\nEnd.\n",
+      "outputs": {
+        "v2Kb": "Intro [a][x].\n\n[x]: https://example.com/x\n\n## Middle\n\nMore [b][y].\n\n[y]: https://example.com/y\n\nEnd.\n",
+        "v2Base": "Intro [a][x].\n\n[x]: https://example.com/x\n\n## Middle\n\nMore [b][y].\n\n[y]: https://example.com/y\n\nEnd.\n",
+        "v1Stable": "Intro [a](https://example.com/x).\n\n## Middle\n\nMore [b](https://example.com/y).\n\nEnd.\n",
+        "v1Stock": "Intro [a](https://example.com/x).\n\n## Middle\n\nMore [b](https://example.com/y).\n\nEnd.",
+        "v1Kb": "Intro [a][x].\n\n[x]: https://example.com/x\n\n## Middle\n\nMore [b][y].\n\n[y]: https://example.com/y\n\nEnd.\n"
+      }
+    },
+    {
+      "id": "refdef:next-line title",
+      "markdown": "See [a][x].\n\n[x]: https://example.com/x\n    \"Next line title\"\n",
+      "outputs": {
+        "v2Kb": "See [a][x].\n\n[x]: https://example.com/x\n    \"Next line title\"\n",
+        "v2Base": "See [a][x].\n\n[x]: https://example.com/x\n    \"Next line title\"\n",
+        "v1Stable": "See [a](https://example.com/x \"Next line title\").\n",
+        "v1Stock": "See [a](https://example.com/x \"Next line title\").",
+        "v1Kb": "See [a][x].\n\n[x]: https://example.com/x\n    \"Next line title\"\n"
+      }
+    },
+    {
+      "id": "refdef:reference image",
+      "markdown": "![Diagram][img]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n",
+      "outputs": {
+        "v2Kb": "![Diagram][img]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n",
+        "v2Base": "![Diagram][img]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n",
+        "v1Stable": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v1Stock": "![Diagram](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)",
+        "v1Kb": "![Diagram][img]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n"
+      }
+    },
+    {
+      "id": "refdef:collapsed and shortcut image",
+      "markdown": "![img][]\n\n![other]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n[other]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002\n",
+      "outputs": {
+        "v2Kb": "![img][]\n\n![other]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n[other]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002\n",
+        "v2Base": "![img][]\n\n![other]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n[other]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002\n",
+        "v1Stable": "![img](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n\n![other](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002)\n",
+        "v1Stock": "![img](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n\n![other](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002)",
+        "v1Kb": "![img][]\n\n![other]\n\n[img]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n[other]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002\n"
+      }
+    },
+    {
+      "id": "refdef:definition inside a quote",
+      "markdown": "> See [a][x].\n>\n> [x]: https://example.com/x\n",
+      "outputs": {
+        "v2Kb": "> See [a][x].\n>\n> [x]: https://example.com/x\n",
+        "v2Base": "> See [a][x].\n>\n> [x]: https://example.com/x\n",
+        "v1Stable": "> See [a](https://example.com/x).\n",
+        "v1Stock": "> See [a](https://example.com/x).",
+        "v1Kb": "> See [a][x].\n>\n> [x]: https://example.com/x\n"
+      }
+    },
+    {
+      "id": "refdef:link around a code span (inline)",
+      "markdown": "See [`code`](https://example.com/x) now.\n",
+      "outputs": {
+        "v2Kb": "See [`code`](https://example.com/x) now.\n",
+        "v2Base": "See [`code`](https://example.com/x) now.\n",
+        "v1Stable": "See `code` now.\n",
+        "v1Stock": "See `code` now.",
+        "v1Kb": "See [`code`](https://example.com/x) now.\n"
+      }
+    },
+    {
+      "id": "refdef:link around a code span (reference)",
+      "markdown": "See [`code`][x].\n\n[x]: https://example.com/x\n",
+      "outputs": {
+        "v2Kb": "See [`code`][x].\n\n[x]: https://example.com/x\n",
+        "v2Base": "See [`code`][x].\n\n[x]: https://example.com/x\n",
+        "v1Stable": "See `code`.\n",
+        "v1Stock": "See `code`.",
+        "v1Kb": "See [`code`][x].\n\n[x]: https://example.com/x\n"
+      }
+    },
+    {
+      "id": "refdef:link text mixing code and plain text",
+      "markdown": "See [a `code` b](https://example.com/x).\n",
+      "outputs": {
+        "v2Kb": "See [a `code` b](https://example.com/x).\n",
+        "v2Base": "See [a `code` b](https://example.com/x).\n",
+        "v1Stable": "See [a ](https://example.com/x)`code`[ b](https://example.com/x).\n",
+        "v1Stock": "See [a ](https://example.com/x)`code`[ b](https://example.com/x).",
+        "v1Kb": "See [a `code` b](https://example.com/x).\n"
+      }
+    },
+    {
+      "id": "refdef:code span next to a link",
+      "markdown": "Use `code` and [link](https://example.com/x).\n",
+      "outputs": {
+        "v2Kb": "Use `code` and [link](https://example.com/x).\n",
+        "v2Base": "Use `code` and [link](https://example.com/x).\n",
+        "v1Stable": "Use `code` and [link](https://example.com/x).\n",
+        "v1Stock": "Use `code` and [link](https://example.com/x).",
+        "v1Kb": "Use `code` and [link](https://example.com/x).\n"
+      }
+    },
+    {
+      "id": "refdef:multi-line title definition",
+      "markdown": "See [a][x].\n\n[x]: https://example.com/x \"multi\nline title\"\n",
+      "outputs": {
+        "v2Kb": "See [a][x].\n\n[x]: https://example.com/x \"multi\nline title\"\n",
+        "v2Base": "See [a][x].\n\n[x]: https://example.com/x \"multi\nline title\"\n",
+        "v1Stable": "See [a](https://example.com/x \"multi\nline title\").\n",
+        "v1Stock": "See [a](https://example.com/x \"multi\nline title\").",
+        "v1Kb": "See [a][x].\n\n[x]: https://example.com/x \"multi\nline title\"\n"
+      }
+    },
+    {
+      "id": "refdef:unused definition kept",
+      "markdown": "Plain text.\n\n[unused]: https://example.com/u\n",
+      "outputs": {
+        "v2Kb": "Plain text.\n\n[unused]: https://example.com/u\n",
+        "v2Base": "Plain text.\n\n[unused]: https://example.com/u\n",
+        "v1Stable": "Plain text.\n",
+        "v1Stock": "Plain text.",
+        "v1Kb": "Plain text.\n\n[unused]: https://example.com/u\n"
+      }
+    },
+    {
+      "id": "refdef:definition inside a list",
+      "markdown": "- item [a][x]\n\n  [x]: https://example.com/x\n",
+      "outputs": {
+        "v2Kb": "- item [a][x]\n\n    [x]: https://example.com/x\n",
+        "v2Base": "- item [a][x]\n\n    [x]: https://example.com/x\n",
+        "v1Stable": "- item [a](https://example.com/x)\n",
+        "v1Stock": "- item [a](https://example.com/x)",
+        "v1Kb": "- item [a][x]\n\n    [x]: https://example.com/x\n"
+      }
+    },
+    {
+      "id": "refdef:reference image inside a sentence",
+      "markdown": "Before ![alt][i] after.\n\n[i]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n",
+      "outputs": {
+        "v2Kb": "Before\n\n![alt][i]\n\nafter.\n\n[i]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n",
+        "v2Base": "Before\n\n![alt][i]\n\nafter.\n\n[i]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n",
+        "v1Stable": "Before\n\n![alt](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n\nafter.\n",
+        "v1Stock": "Before\n\n![alt](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n\nafter.",
+        "v1Kb": "Before\n\n![alt][i]\n\nafter.\n\n[i]: kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001\n"
+      }
+    },
+    {
+      "id": "refdef:duplicate labels",
+      "markdown": "See [a][x] and [b][X].\n\n[x]: https://example.com/one\n[X]: https://example.com/two\n",
+      "outputs": {
+        "v2Kb": "See [a][x] and [b][X].\n\n[x]: https://example.com/one\n[X]: https://example.com/two\n",
+        "v2Base": "See [a][x] and [b][X].\n\n[x]: https://example.com/one\n[X]: https://example.com/two\n",
+        "v1Stable": "See [a](https://example.com/one) and [b](https://example.com/one).\n",
+        "v1Stock": "See [a](https://example.com/one) and [b](https://example.com/one).",
+        "v1Kb": "See [a][x] and [b][X].\n\n[x]: https://example.com/one\n[X]: https://example.com/two\n"
+      }
+    },
+    {
+      "id": "refdef:prototype-like labels",
+      "markdown": "[__proto__] [constructor] [hasOwnProperty]\n\n[__proto__]: https://example.com/p\n[constructor]: https://example.com/c\n[hasOwnProperty]: https://example.com/h\n",
+      "outputs": {
+        "v2Kb": "[**proto**](https://example.com/p) [constructor] [hasOwnProperty]\n\n[__proto__]: https://example.com/p\n[constructor]: https://example.com/c\n[hasOwnProperty]: https://example.com/h\n",
+        "v2Base": "[**proto**](https://example.com/p) [constructor] [hasOwnProperty]\n\n[__proto__]: https://example.com/p\n[constructor]: https://example.com/c\n[hasOwnProperty]: https://example.com/h\n",
+        "v1Stable": "[**proto**](https://example.com/p) [constructor](https://example.com/c) [hasOwnProperty](https://example.com/h)\n",
+        "v1Stock": "[**proto**](https://example.com/p) [constructor](https://example.com/c) [hasOwnProperty](https://example.com/h)",
+        "v1Kb": "[**proto**](https://example.com/p) [constructor] [hasOwnProperty]\n\n[__proto__]: https://example.com/p\n[constructor]: https://example.com/c\n[hasOwnProperty]: https://example.com/h\n"
+      }
+    },
+    {
+      "id": "refdef:definition inside nested quote and list",
+      "markdown": "> - item [a][x]\n>\n>   [x]: https://example.com/x\n",
+      "outputs": {
+        "v2Kb": "> - item [a][x]\n>\n>     [x]: https://example.com/x\n",
+        "v2Base": "> - item [a][x]\n>\n>     [x]: https://example.com/x\n",
+        "v1Stable": "> - item [a](https://example.com/x)\n",
+        "v1Stock": "> - item [a](https://example.com/x)",
+        "v1Kb": "> - item [a][x]\n>\n>     [x]: https://example.com/x\n"
+      }
+    },
+    {
+      "id": "refdef:definition with angle destination",
+      "markdown": "See [a][x].\n\n[x]: <https://example.com/a b> 'single'\n",
+      "outputs": {
+        "v2Kb": "See [a][x].\n\n[x]: <https://example.com/a b> 'single'\n",
+        "v2Base": "See [a][x].\n\n[x]: <https://example.com/a b> 'single'\n",
+        "v1Stable": "See [a](https://example.com/a%20b \"single\").\n",
+        "v1Stock": "See [a](https://example.com/a%20b \"single\").",
+        "v1Kb": "See [a][x].\n\n[x]: <https://example.com/a b> 'single'\n"
+      }
+    },
+    {
+      "id": "stable:anchors",
+      "markdown": "[AC-01] one\n\n[BR-12] two\n\n[NEEDS CLARIFICATION]\n",
+      "outputs": {
+        "v2Kb": "[AC-01] one\n\n[BR-12] two\n\n[NEEDS CLARIFICATION]\n",
+        "v2Base": "[AC-01] one\n\n[BR-12] two\n\n[NEEDS CLARIFICATION]\n",
+        "v1Stable": "[AC-01] one\n\n[BR-12] two\n\n[NEEDS CLARIFICATION]\n",
+        "v1Stock": "\\[AC-01\\] one\n\n\\[BR-12\\] two\n\n\\[NEEDS CLARIFICATION\\]",
+        "v1Kb": "[AC-01] one\n\n[BR-12] two\n\n[NEEDS CLARIFICATION]\n",
+        "comment": "\\[AC-01\\] one\n\n\\[BR-12\\] two\n\n\\[NEEDS CLARIFICATION\\]"
+      }
+    },
+    {
+      "id": "stable:link-label-escape",
+      "markdown": "a \\[AC-01\\](x) b\n",
+      "outputs": {
+        "v2Kb": "a \\[AC-01\\](x) b\n",
+        "v2Base": "a \\[AC-01\\](x) b\n",
+        "v1Stable": "a \\[AC-01\\](x) b\n",
+        "v1Stock": "a \\[AC-01\\](x) b",
+        "v1Kb": "a \\[AC-01\\](x) b\n",
+        "comment": "a \\[AC-01\\](x) b"
+      }
+    },
+    {
+      "id": "stable:trailing-newlines",
+      "markdown": "hello\n\n\n",
+      "outputs": {
+        "v2Kb": "hello\n",
+        "v2Base": "hello\n",
+        "v1Stable": "hello\n",
+        "v1Stock": "hello",
+        "v1Kb": "hello\n",
+        "comment": "hello"
+      }
+    },
+    {
+      "id": "stable:tight-dash-lists",
+      "markdown": "* a\n* b\n",
+      "outputs": {
+        "v2Kb": "- a\n- b\n",
+        "v2Base": "- a\n- b\n",
+        "v1Stable": "- a\n- b\n",
+        "v1Stock": "- a\n- b",
+        "v1Kb": "- a\n- b\n",
+        "comment": "ab"
+      }
+    },
+    {
+      "id": "stable:heading-six",
+      "markdown": "###### six\n",
+      "outputs": {
+        "v2Kb": "###### six\n",
+        "v2Base": "###### six\n",
+        "v1Stable": "###### six\n",
+        "v1Stock": "six",
+        "v1Kb": "###### six\n",
+        "comment": "six"
+      }
+    },
+    {
+      "id": "stable:task-tight",
+      "markdown": "- [ ] a\n- [x] b\n",
+      "outputs": {
+        "v2Kb": "- [ ] a\n- [x] b\n",
+        "v2Base": "- [ ] a\n- [x] b\n",
+        "v1Stable": "- [ ] a\n- [x] b\n",
+        "v1Stock": "- [ ] a\n\n- [x] b",
+        "v1Kb": "- [ ] a\n- [x] b\n",
+        "comment": "\\[ \\] a\\[x\\] b"
+      }
+    },
+    {
+      "id": "stable:task-loose",
+      "markdown": "- [ ] a\n\n- [x] b\n",
+      "outputs": {
+        "v2Kb": "- [ ] a\n\n- [x] b\n",
+        "v2Base": "- [ ] a\n\n- [x] b\n",
+        "v1Stable": "- [ ] a\n\n- [x] b\n",
+        "v1Stock": "- [ ] a\n\n- [x] b",
+        "v1Kb": "- [ ] a\n\n- [x] b\n",
+        "comment": "\\[ \\] a\n\n\\[x\\] b"
+      }
+    },
+    {
+      "id": "stable:adjacent-bullet-lists",
+      "markdown": "- a\n\n\n* b\n\n\n- c\n",
+      "outputs": {
+        "v2Kb": "- a\n\n\n* b\n\n\n- c\n",
+        "v2Base": "- a\n\n\n* b\n\n\n- c\n",
+        "v1Stable": "- a\n\n\n* b\n\n\n- c\n",
+        "v1Stock": "- a\n\n\n- b\n\n\n- c",
+        "v1Kb": "- a\n\n\n* b\n\n\n- c\n",
+        "comment": "a\n\nb\n\nc"
+      }
+    },
+    {
+      "id": "stable:three-adjacent-bullet-lists",
+      "markdown": "- a\n\n\n* b\n\n\n- c\n\n\n* d\n",
+      "outputs": {
+        "v2Kb": "- a\n\n\n* b\n\n\n- c\n\n\n* d\n",
+        "v2Base": "- a\n\n\n* b\n\n\n- c\n\n\n* d\n",
+        "v1Stable": "- a\n\n\n* b\n\n\n- c\n\n\n* d\n",
+        "v1Stock": "- a\n\n\n- b\n\n\n- c\n\n\n- d",
+        "v1Kb": "- a\n\n\n* b\n\n\n- c\n\n\n* d\n",
+        "comment": "a\n\nb\n\nc\n\nd"
+      }
+    },
+    {
+      "id": "stable:marker-then-paren-or-colon",
+      "markdown": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+      "outputs": {
+        "v2Kb": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+        "v2Base": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+        "v1Stable": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+        "v1Stock": "\\[AC-01\\](x) and \\[AC-02\\]: y",
+        "v1Kb": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+        "comment": "\\[AC-01\\](x) and \\[AC-02\\]: y"
+      }
+    },
+    {
+      "id": "stable:anchors-in-code",
+      "markdown": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+      "outputs": {
+        "v2Kb": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+        "v2Base": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+        "v1Stable": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+        "v1Stock": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.",
+        "v1Kb": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+        "comment": "`- [AC-01] in code`\n\nInline `[AC-02]` code."
+      }
+    },
+    {
+      "id": "stable:anchors-in-nested-lists",
+      "markdown": "## [D-01] Decision\n\n- [BR-01] rule\n  - [BR-02] nested\n\n1. [AC-01] one\n2. [AC-02] two\n",
+      "outputs": {
+        "v2Kb": "## [D-01] Decision\n\n- [BR-01] rule\n  - [BR-02] nested\n\n1. [AC-01] one\n2. [AC-02] two\n",
+        "v2Base": "## [D-01] Decision\n\n- [BR-01] rule\n  - [BR-02] nested\n\n1. [AC-01] one\n2. [AC-02] two\n",
+        "v1Stable": "## [D-01] Decision\n\n- [BR-01] rule\n  - [BR-02] nested\n\n1. [AC-01] one\n2. [AC-02] two\n",
+        "v1Stock": "## \\[D-01\\] Decision\n\n- \\[BR-01\\] rule\n  - \\[BR-02\\] nested\n\n1. \\[AC-01\\] one\n2. \\[AC-02\\] two",
+        "v1Kb": "## [D-01] Decision\n\n- [BR-01] rule\n  - [BR-02] nested\n\n1. [AC-01] one\n2. [AC-02] two\n",
+        "comment": "\\[D-01\\] Decision\n\n\\[BR-01\\] rule\n\n\\[BR-02\\] nested\n\n\\[AC-01\\] one\\[AC-02\\] two"
+      }
+    },
+    {
+      "id": "stable:q-anchor",
+      "markdown": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+      "outputs": {
+        "v2Kb": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+        "v2Base": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+        "v1Stable": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+        "v1Stock": "- \\[Q-01\\] Which SLA? \\[NEEDS CLARIFICATION\\]",
+        "v1Kb": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+        "comment": "\\[Q-01\\] Which SLA? \\[NEEDS CLARIFICATION\\]"
+      }
+    },
+    {
+      "id": "editor-roundtrip:[NEEDS CLARIFICATION] and Q anchors",
+      "markdown": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+      "outputs": {
+        "v2Kb": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+        "v2Base": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+        "v1Stable": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n",
+        "v1Stock": "- \\[Q-01\\] Which SLA? \\[NEEDS CLARIFICATION\\]",
+        "v1Kb": "- [Q-01] Which SLA? [NEEDS CLARIFICATION]\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:mermaid fences with their info string",
+      "markdown": "```mermaid\ngraph TD\n  A[Start] --> B{Done?}\n```\n",
+      "outputs": {
+        "v2Kb": "```mermaid\ngraph TD\n  A[Start] --> B{Done?}\n```\n",
+        "v2Base": "```mermaid\ngraph TD\n  A[Start] --> B{Done?}\n```\n",
+        "v1Stable": "```mermaid\ngraph TD\n  A[Start] --> B{Done?}\n```\n",
+        "v1Stock": "```mermaid\ngraph TD\n  A[Start] --> B{Done?}\n```",
+        "v1Kb": "```mermaid\ngraph TD\n  A[Start] --> B{Done?}\n```\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:tables and tight task lists",
+      "markdown": "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] todo\n- [x] done\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] todo\n- [x] done\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] todo\n- [x] done\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] todo\n- [x] done\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] todo\n\n- [x] done",
+        "v1Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n- [ ] todo\n- [x] done\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:headings 4-6",
+      "markdown": "#### H4\n\n##### H5\n\n###### H6\n",
+      "outputs": {
+        "v2Kb": "#### H4\n\n##### H5\n\n###### H6\n",
+        "v2Base": "#### H4\n\n##### H5\n\n###### H6\n",
+        "v1Stable": "#### H4\n\n##### H5\n\n###### H6\n",
+        "v1Stock": "H4\n\nH5\n\nH6",
+        "v1Kb": "#### H4\n\n##### H5\n\n###### H6\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:links and escaped ordinary brackets",
+      "markdown": "See [docs](https://example.com) and \\[not a link\\].\n",
+      "outputs": {
+        "v2Kb": "See [docs](https://example.com) and \\[not a link\\].\n",
+        "v2Base": "See [docs](https://example.com) and \\[not a link\\].\n",
+        "v1Stable": "See [docs](https://example.com) and \\[not a link\\].\n",
+        "v1Stock": "See [docs](https://example.com) and \\[not a link\\].",
+        "v1Kb": "See [docs](https://example.com) and \\[not a link\\].\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:a marker followed by ( or : as text",
+      "markdown": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+      "outputs": {
+        "v2Kb": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+        "v2Base": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+        "v1Stable": "\\[AC-01\\](x) and \\[AC-02\\]: y\n",
+        "v1Stock": "\\[AC-01\\](x) and \\[AC-02\\]: y",
+        "v1Kb": "\\[AC-01\\](x) and \\[AC-02\\]: y\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:anchors inside code untouched",
+      "markdown": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+      "outputs": {
+        "v2Kb": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+        "v2Base": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+        "v1Stable": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n",
+        "v1Stock": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.",
+        "v1Kb": "```\n- [AC-01] in code\n```\n\nInline `[AC-02]` code.\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:a relative link and a remote image (base preset: no KB policy)",
+      "markdown": "See [the guide](/docs/guide).\n\n![diagram](https://cdn.example/diagram.png)\n",
+      "outputs": {
+        "v2Kb": "See the guide.\n\n![diagram](https://cdn.example/diagram.png)\n",
+        "v2Base": "See [the guide](/docs/guide).\n\n![diagram](https://cdn.example/diagram.png)\n",
+        "v1Stable": "See [the guide](/docs/guide).\n\n![diagram](https://cdn.example/diagram.png)\n",
+        "v1Stock": "See [the guide](/docs/guide).\n\n![diagram](https://cdn.example/diagram.png)",
+        "v1Kb": "See the guide.\n\n![diagram](https://cdn.example/diagram.png)\n"
+      }
+    },
+    {
+      "id": "editor-roundtrip:no final newline",
+      "markdown": "No final newline",
+      "outputs": {
+        "v2Kb": "No final newline",
+        "v2Base": "No final newline",
+        "v1Stable": "No final newline\n",
+        "v1Stock": "No final newline",
+        "v1Kb": "No final newline"
+      }
+    },
+    {
+      "id": "editor-roundtrip:heading without final newline",
+      "markdown": "# Title",
+      "outputs": {
+        "v2Kb": "# Title",
+        "v2Base": "# Title",
+        "v1Stable": "# Title\n",
+        "v1Stock": "# Title",
+        "v1Kb": "# Title"
+      }
+    },
+    {
+      "id": "default:plain",
+      "markdown": "Hello **world** and _you_.\n\nSecond paragraph with [a link](https://example.com).",
+      "outputs": {
+        "v2Kb": "Hello **world** and *you*.\n\nSecond paragraph with [a link](https://example.com).",
+        "v2Base": "Hello **world** and *you*.\n\nSecond paragraph with [a link](https://example.com).",
+        "v1Stable": "Hello **world** and *you*.\n\nSecond paragraph with [a link](https://example.com).\n",
+        "v1Stock": "Hello **world** and *you*.\n\nSecond paragraph with [a link](https://example.com).",
+        "v1Kb": "Hello **world** and *you*.\n\nSecond paragraph with [a link](https://example.com).",
+        "comment": "Hello **world** and *you*.\n\nSecond paragraph with [a link](https://example.com)."
+      }
+    },
+    {
+      "id": "default:anchors",
+      "markdown": "- [AC-01] escaped by default\n- [NEEDS CLARIFICATION] too",
+      "outputs": {
+        "v2Kb": "- [AC-01] escaped by default\n- [NEEDS CLARIFICATION] too",
+        "v2Base": "- [AC-01] escaped by default\n- [NEEDS CLARIFICATION] too",
+        "v1Stable": "- [AC-01] escaped by default\n- [NEEDS CLARIFICATION] too\n",
+        "v1Stock": "- \\[AC-01\\] escaped by default\n- \\[NEEDS CLARIFICATION\\] too",
+        "v1Kb": "- [AC-01] escaped by default\n- [NEEDS CLARIFICATION] too",
+        "comment": "\\[AC-01\\] escaped by default\\[NEEDS CLARIFICATION\\] too"
+      }
+    },
+    {
+      "id": "default:lists",
+      "markdown": "* one\n* two\n\n1. first\n2. second",
+      "outputs": {
+        "v2Kb": "- one\n- two\n\n1. first\n2. second",
+        "v2Base": "- one\n- two\n\n1. first\n2. second",
+        "v1Stable": "- one\n- two\n\n1. first\n2. second\n",
+        "v1Stock": "- one\n- two\n\n1. first\n2. second",
+        "v1Kb": "- one\n- two\n\n1. first\n2. second",
+        "comment": "onetwo\n\nfirstsecond"
+      }
+    },
+    {
+      "id": "default:headings",
+      "markdown": "# H1\n\n#### H4 becomes a paragraph today",
+      "outputs": {
+        "v2Kb": "# H1\n\n#### H4 becomes a paragraph today",
+        "v2Base": "# H1\n\n#### H4 becomes a paragraph today",
+        "v1Stable": "# H1\n\n#### H4 becomes a paragraph today\n",
+        "v1Stock": "# H1\n\nH4 becomes a paragraph today",
+        "v1Kb": "# H1\n\n#### H4 becomes a paragraph today",
+        "comment": "H1\n\nH4 becomes a paragraph today"
+      }
+    },
+    {
+      "id": "default:code",
+      "markdown": "```mermaid\ngraph TD\n  A --> B\n```\n\nInline `code [x]`.",
+      "outputs": {
+        "v2Kb": "```mermaid\ngraph TD\n  A --> B\n```\n\nInline `code [x]`.",
+        "v2Base": "```mermaid\ngraph TD\n  A --> B\n```\n\nInline `code [x]`.",
+        "v1Stable": "```mermaid\ngraph TD\n  A --> B\n```\n\nInline `code [x]`.\n",
+        "v1Stock": "```mermaid\ngraph TD\n  A --> B\n```\n\nInline `code [x]`.",
+        "v1Kb": "```mermaid\ngraph TD\n  A --> B\n```\n\nInline `code [x]`.",
+        "comment": "`graph TD`\\\n`  A --> B`\n\nInline `code [x]`."
+      }
+    },
+    {
+      "id": "default:table",
+      "markdown": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+        "v2Base": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+        "v1Stable": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+        "comment": "ab12"
+      }
+    },
+    {
+      "id": "default:tasks",
+      "markdown": "- [ ] todo\n- [x] done",
+      "outputs": {
+        "v2Kb": "- [ ] todo\n- [x] done",
+        "v2Base": "- [ ] todo\n- [x] done",
+        "v1Stable": "- [ ] todo\n- [x] done\n",
+        "v1Stock": "- [ ] todo\n\n- [x] done",
+        "v1Kb": "- [ ] todo\n- [x] done",
+        "comment": "\\[ \\] todo\\[x\\] done"
+      }
+    },
+    {
+      "id": "raw:inline-html",
+      "markdown": "a <b>bold</b> c\n",
+      "outputs": {
+        "v2Kb": "a &lt;b&gt;bold&lt;/b&gt; c\n",
+        "v2Base": "a &lt;b&gt;bold&lt;/b&gt; c\n",
+        "v1Stable": "a &lt;b&gt;bold&lt;/b&gt; c\n",
+        "v1Stock": "a &lt;b&gt;bold&lt;/b&gt; c",
+        "v1Kb": "a &lt;b&gt;bold&lt;/b&gt; c\n",
+        "comment": "a &lt;b&gt;bold&lt;/b&gt; c"
+      }
+    },
+    {
+      "id": "raw:link-policy",
+      "markdown": "[a](//evil.example) [b](kb-page:k7Xp3mQ9ab) [c](https://ok.example) [d](/relative) [e](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+      "outputs": {
+        "v2Kb": "a [b](kb-page:k7Xp3mQ9ab) [c](https://ok.example) d [e](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v2Base": "a [b](kb-page:k7Xp3mQ9ab) [c](https://ok.example) [d](/relative) [e](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v1Stable": "a [b](kb-page:k7Xp3mQ9ab) [c](https://ok.example) [d](/relative) [e](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "v1Stock": "a [b](kb-page:k7Xp3mQ9ab) [c](https://ok.example) [d](/relative) [e](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)",
+        "v1Kb": "a [b](kb-page:k7Xp3mQ9ab) [c](https://ok.example) d [e](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n",
+        "comment": "a [b](kb-page:k7Xp3mQ9ab) [c](https://ok.example) [d](/relative) [e](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)"
+      }
+    },
+    {
+      "id": "raw:remote-and-data-image",
+      "markdown": "before\n\n![x](https://evil.example/p.png)\n\n![d](data:image/png;base64,AAAA)\n\nafter\n",
+      "outputs": {
+        "v2Kb": "before\n\n![x](https://evil.example/p.png)\n\n![d](data:image/png;base64,AAAA)\n\nafter\n",
+        "v2Base": "before\n\n![x](https://evil.example/p.png)\n\nafter\n",
+        "v1Stable": "before\n\n![x](https://evil.example/p.png)\n\nafter\n",
+        "v1Stock": "before\n\n![x](https://evil.example/p.png)\n\nafter",
+        "v1Kb": "before\n\n![x](https://evil.example/p.png)\n\n![d](data:image/png;base64,AAAA)\n\nafter\n",
+        "comment": "before\n\n![x](https://evil.example/p.png)\n\nafter"
+      }
+    },
+    {
+      "id": "raw:block-div",
+      "markdown": "<div>\nblock html\n</div>\n\nafter\n",
+      "outputs": {
+        "v2Kb": "&lt;div&gt;\nblock html\n&lt;/div&gt;\n\nafter\n",
+        "v2Base": "&lt;div&gt;\nblock html\n&lt;/div&gt;\n\nafter\n",
+        "v1Stable": "&lt;div&gt; block html &lt;/div&gt;\n\nafter\n",
+        "v1Stock": "&lt;div&gt; block html &lt;/div&gt;\n\nafter",
+        "v1Kb": "&lt;div&gt;\nblock html\n&lt;/div&gt;\n\nafter\n",
+        "comment": "&lt;div&gt; block html &lt;/div&gt;\n\nafter"
+      }
+    },
+    {
+      "id": "raw:script-block-over-blank-lines",
+      "markdown": "<script>\nalert(1)\n\nalert(2)\n</script>\n\nafter\n",
+      "outputs": {
+        "v2Kb": "&lt;script&gt;\nalert(1)\n\nalert(2)\n&lt;/script&gt;\n\nafter\n",
+        "v2Base": "&lt;script&gt;\nalert(1)\n\nalert(2)\n&lt;/script&gt;\n\nafter\n",
+        "v1Stable": "&lt;script&gt; alert(1)\n\nalert(2) &lt;/script&gt;\n\nafter\n",
+        "v1Stock": "&lt;script&gt; alert(1)\n\nalert(2) &lt;/script&gt;\n\nafter",
+        "v1Kb": "&lt;script&gt;\nalert(1)\n\nalert(2)\n&lt;/script&gt;\n\nafter\n",
+        "comment": "&lt;script&gt; alert(1)\n\nalert(2) &lt;/script&gt;\n\nafter"
+      }
+    },
+    {
+      "id": "raw:html-comment",
+      "markdown": "before <!-- hidden --> after\n\n<!-- block\ncomment -->\n\nend\n",
+      "outputs": {
+        "v2Kb": "before &lt;!-- hidden --&gt; after\n\n&lt;!-- block\ncomment --&gt;\n\nend\n",
+        "v2Base": "before &lt;!-- hidden --&gt; after\n\n&lt;!-- block\ncomment --&gt;\n\nend\n",
+        "v1Stable": "before &lt;!-- hidden --&gt; after\n\n&lt;!-- block comment --&gt;\n\nend\n",
+        "v1Stock": "before &lt;!-- hidden --&gt; after\n\n&lt;!-- block comment --&gt;\n\nend",
+        "v1Kb": "before &lt;!-- hidden --&gt; after\n\n&lt;!-- block\ncomment --&gt;\n\nend\n",
+        "comment": "before &lt;!-- hidden --&gt; after\n\n&lt;!-- block comment --&gt;\n\nend"
+      }
+    },
+    {
+      "id": "raw:details",
+      "markdown": "<details>\n<summary>More</summary>\n\nBody\n\n</details>\n",
+      "outputs": {
+        "v2Kb": "&lt;details&gt;\n&lt;summary&gt;More&lt;/summary&gt;\n\nBody\n\n&lt;/details&gt;\n",
+        "v2Base": "&lt;details&gt;\n&lt;summary&gt;More&lt;/summary&gt;\n\nBody\n\n&lt;/details&gt;\n",
+        "v1Stable": "&lt;details&gt; &lt;summary&gt;More&lt;/summary&gt;\n\nBody\n\n&lt;/details&gt;\n",
+        "v1Stock": "&lt;details&gt; &lt;summary&gt;More&lt;/summary&gt;\n\nBody\n\n&lt;/details&gt;",
+        "v1Kb": "&lt;details&gt;\n&lt;summary&gt;More&lt;/summary&gt;\n\nBody\n\n&lt;/details&gt;\n",
+        "comment": "&lt;details&gt; &lt;summary&gt;More&lt;/summary&gt;\n\nBody\n\n&lt;/details&gt;"
+      }
+    },
+    {
+      "id": "raw:inline-html-in-link-label",
+      "markdown": "[a <b>bold</b> label](https://example.com)\n",
+      "outputs": {
+        "v2Kb": "[a &lt;b&gt;bold&lt;/b&gt; label](https://example.com)\n",
+        "v2Base": "[a &lt;b&gt;bold&lt;/b&gt; label](https://example.com)\n",
+        "v1Stable": "[a &lt;b&gt;bold&lt;/b&gt; label](https://example.com)\n",
+        "v1Stock": "[a &lt;b&gt;bold&lt;/b&gt; label](https://example.com)",
+        "v1Kb": "[a &lt;b&gt;bold&lt;/b&gt; label](https://example.com)\n",
+        "comment": "[a &lt;b&gt;bold&lt;/b&gt; label](https://example.com)"
+      }
+    },
+    {
+      "id": "raw:inline-html-in-table-cell",
+      "markdown": "| a | b |\n| --- | --- |\n| <i>x</i> | y |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| &lt;i&gt;x&lt;/i&gt; | y |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| &lt;i&gt;x&lt;/i&gt; | y |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| &lt;i&gt;x&lt;/i&gt; | y |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| &lt;i&gt;x&lt;/i&gt; | y |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| &lt;i&gt;x&lt;/i&gt; | y |\n",
+        "comment": "ab&lt;i&gt;x&lt;/i&gt;y"
+      }
+    },
+    {
+      "id": "raw:inline-html-in-heading",
+      "markdown": "## Heading with <u>html</u>\n",
+      "outputs": {
+        "v2Kb": "## Heading with &lt;u&gt;html&lt;/u&gt;\n",
+        "v2Base": "## Heading with &lt;u&gt;html&lt;/u&gt;\n",
+        "v1Stable": "## Heading with &lt;u&gt;html&lt;/u&gt;\n",
+        "v1Stock": "## Heading with &lt;u&gt;html&lt;/u&gt;",
+        "v1Kb": "## Heading with &lt;u&gt;html&lt;/u&gt;\n",
+        "comment": "Heading with &lt;u&gt;html&lt;/u&gt;"
+      }
+    },
+    {
+      "id": "raw:autolinks",
+      "markdown": "<http://example.com> and <mailto:a@example.com> and <javascript:alert(1)>\n",
+      "outputs": {
+        "v2Kb": "<http://example.com> and <mailto:a@example.com> and &lt;javascript:alert(1)&gt;\n",
+        "v2Base": "<http://example.com> and <mailto:a@example.com> and &lt;javascript:alert(1)&gt;\n",
+        "v1Stable": "<http://example.com> and <mailto:a@example.com> and &lt;javascript:alert(1)&gt;\n",
+        "v1Stock": "<http://example.com> and <mailto:a@example.com> and &lt;javascript:alert(1)&gt;",
+        "v1Kb": "<http://example.com> and <mailto:a@example.com> and &lt;javascript:alert(1)&gt;\n",
+        "comment": "<http://example.com> and <mailto:a@example.com> and &lt;javascript:alert(1)&gt;"
+      }
+    },
+    {
+      "id": "raw:bare-autolink",
+      "markdown": "Visit https://example.com/path?q=1 today.\n",
+      "outputs": {
+        "v2Kb": "Visit https://example.com/path?q=1 today.\n",
+        "v2Base": "Visit https://example.com/path?q=1 today.\n",
+        "v1Stable": "Visit https://example.com/path?q=1 today.\n",
+        "v1Stock": "Visit https://example.com/path?q=1 today.",
+        "v1Kb": "Visit https://example.com/path?q=1 today.\n",
+        "comment": "Visit https://example.com/path?q=1 today."
+      }
+    },
+    {
+      "id": "xss-link:protocol-relative",
+      "markdown": "[click](//host/x)\n",
+      "outputs": {
+        "v2Kb": "click\n",
+        "v2Base": "click\n",
+        "v1Stable": "click\n",
+        "v1Stock": "click",
+        "v1Kb": "click\n",
+        "comment": "click"
+      }
+    },
+    {
+      "id": "xss-image:protocol-relative",
+      "markdown": "![pic](//host/x)\n",
+      "outputs": {
+        "v2Kb": "![pic](//host/x)\n",
+        "v2Base": "![pic](//host/x)\n",
+        "v1Stable": "![pic](//host/x)\n",
+        "v1Stock": "![pic](//host/x)",
+        "v1Kb": "![pic](//host/x)\n",
+        "comment": "![pic](//host/x)"
+      }
+    },
+    {
+      "id": "xss-link:backslash-slash",
+      "markdown": "[click](/\\host/x)\n",
+      "outputs": {
+        "v2Kb": "click\n",
+        "v2Base": "click\n",
+        "v1Stable": "click\n",
+        "v1Stock": "click",
+        "v1Kb": "click\n",
+        "comment": "click"
+      }
+    },
+    {
+      "id": "xss-image:backslash-slash",
+      "markdown": "![pic](/\\host/x)\n",
+      "outputs": {
+        "v2Kb": "![pic](/%5Chost/x)\n",
+        "v2Base": "![pic](/%5Chost/x)\n",
+        "v1Stable": "![pic](/%5Chost/x)\n",
+        "v1Stock": "![pic](/%5Chost/x)",
+        "v1Kb": "![pic](/%5Chost/x)\n",
+        "comment": "![pic](/%5Chost/x)"
+      }
+    },
+    {
+      "id": "xss-link:double-backslash",
+      "markdown": "[click](\\\\host\\x)\n",
+      "outputs": {
+        "v2Kb": "click\n",
+        "v2Base": "[click](%5Chost%5Cx)\n",
+        "v1Stable": "[click](%5Chost%5Cx)\n",
+        "v1Stock": "[click](%5Chost%5Cx)",
+        "v1Kb": "click\n",
+        "comment": "[click](%5Chost%5Cx)"
+      }
+    },
+    {
+      "id": "xss-image:double-backslash",
+      "markdown": "![pic](\\\\host\\x)\n",
+      "outputs": {
+        "v2Kb": "![pic](%5Chost%5Cx)\n",
+        "v2Base": "![pic](%5Chost%5Cx)\n",
+        "v1Stable": "![pic](%5Chost%5Cx)\n",
+        "v1Stock": "![pic](%5Chost%5Cx)",
+        "v1Kb": "![pic](%5Chost%5Cx)\n",
+        "comment": "![pic](%5Chost%5Cx)"
+      }
+    },
+    {
+      "id": "xss-link:entity-javascript",
+      "markdown": "[click](jav&#x61;script:alert(1))\n",
+      "outputs": {
+        "v2Kb": "\\[click\\](javascript:alert(1))\n",
+        "v2Base": "\\[click\\](javascript:alert(1))\n",
+        "v1Stable": "\\[click\\](javascript:alert(1))\n",
+        "v1Stock": "\\[click\\](javascript:alert(1))",
+        "v1Kb": "\\[click\\](javascript:alert(1))\n",
+        "comment": "\\[click\\](javascript:alert(1))"
+      }
+    },
+    {
+      "id": "xss-image:entity-javascript",
+      "markdown": "![pic](jav&#x61;script:alert(1))\n",
+      "outputs": {
+        "v2Kb": "!\\[pic\\](javascript:alert(1))\n",
+        "v2Base": "!\\[pic\\](javascript:alert(1))\n",
+        "v1Stable": "!\\[pic\\](javascript:alert(1))\n",
+        "v1Stock": "!\\[pic\\](javascript:alert(1))",
+        "v1Kb": "!\\[pic\\](javascript:alert(1))\n",
+        "comment": "!\\[pic\\](javascript:alert(1))"
+      }
+    },
+    {
+      "id": "xss-link:percent-javascript",
+      "markdown": "[click](%6Aavascript:alert(1))\n",
+      "outputs": {
+        "v2Kb": "click\n",
+        "v2Base": "[click](%6Aavascript:alert\\(1\\))\n",
+        "v1Stable": "[click](%6Aavascript:alert\\(1\\))\n",
+        "v1Stock": "[click](%6Aavascript:alert\\(1\\))",
+        "v1Kb": "click\n",
+        "comment": "[click](%6Aavascript:alert\\(1\\))"
+      }
+    },
+    {
+      "id": "xss-image:percent-javascript",
+      "markdown": "![pic](%6Aavascript:alert(1))\n",
+      "outputs": {
+        "v2Kb": "!\\[pic\\](%6Aavascript:alert(1))\n",
+        "v2Base": "![pic](%6Aavascript:alert\\(1\\))\n",
+        "v1Stable": "![pic](%6Aavascript:alert\\(1\\))\n",
+        "v1Stock": "![pic](%6Aavascript:alert\\(1\\))",
+        "v1Kb": "!\\[pic\\](%6Aavascript:alert(1))\n",
+        "comment": "![pic](%6Aavascript:alert\\(1\\))"
+      }
+    },
+    {
+      "id": "xss-link:javascript",
+      "markdown": "[click](javascript:alert(1))\n",
+      "outputs": {
+        "v2Kb": "\\[click\\](javascript:alert(1))\n",
+        "v2Base": "\\[click\\](javascript:alert(1))\n",
+        "v1Stable": "\\[click\\](javascript:alert(1))\n",
+        "v1Stock": "\\[click\\](javascript:alert(1))",
+        "v1Kb": "\\[click\\](javascript:alert(1))\n",
+        "comment": "\\[click\\](javascript:alert(1))"
+      }
+    },
+    {
+      "id": "xss-image:javascript",
+      "markdown": "![pic](javascript:alert(1))\n",
+      "outputs": {
+        "v2Kb": "!\\[pic\\](javascript:alert(1))\n",
+        "v2Base": "!\\[pic\\](javascript:alert(1))\n",
+        "v1Stable": "!\\[pic\\](javascript:alert(1))\n",
+        "v1Stock": "!\\[pic\\](javascript:alert(1))",
+        "v1Kb": "!\\[pic\\](javascript:alert(1))\n",
+        "comment": "!\\[pic\\](javascript:alert(1))"
+      }
+    },
+    {
+      "id": "xss-link:data-html",
+      "markdown": "[click](data:text/html,<b>x</b>)\n",
+      "outputs": {
+        "v2Kb": "\\[click\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "v2Base": "\\[click\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "v1Stable": "\\[click\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "v1Stock": "\\[click\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)",
+        "v1Kb": "\\[click\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "comment": "\\[click\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)"
+      }
+    },
+    {
+      "id": "xss-image:data-html",
+      "markdown": "![pic](data:text/html,<b>x</b>)\n",
+      "outputs": {
+        "v2Kb": "!\\[pic\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "v2Base": "!\\[pic\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "v1Stable": "!\\[pic\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "v1Stock": "!\\[pic\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)",
+        "v1Kb": "!\\[pic\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)\n",
+        "comment": "!\\[pic\\](data:text/html,&lt;b&gt;x&lt;/b&gt;)"
+      }
+    },
+    {
+      "id": "xss-link:vbscript",
+      "markdown": "[click](vbscript:msgbox(1))\n",
+      "outputs": {
+        "v2Kb": "\\[click\\](vbscript:msgbox(1))\n",
+        "v2Base": "\\[click\\](vbscript:msgbox(1))\n",
+        "v1Stable": "\\[click\\](vbscript:msgbox(1))\n",
+        "v1Stock": "\\[click\\](vbscript:msgbox(1))",
+        "v1Kb": "\\[click\\](vbscript:msgbox(1))\n",
+        "comment": "\\[click\\](vbscript:msgbox(1))"
+      }
+    },
+    {
+      "id": "xss-image:vbscript",
+      "markdown": "![pic](vbscript:msgbox(1))\n",
+      "outputs": {
+        "v2Kb": "!\\[pic\\](vbscript:msgbox(1))\n",
+        "v2Base": "!\\[pic\\](vbscript:msgbox(1))\n",
+        "v1Stable": "!\\[pic\\](vbscript:msgbox(1))\n",
+        "v1Stock": "!\\[pic\\](vbscript:msgbox(1))",
+        "v1Kb": "!\\[pic\\](vbscript:msgbox(1))\n",
+        "comment": "!\\[pic\\](vbscript:msgbox(1))"
+      }
+    },
+    {
+      "id": "xss-link:mailto",
+      "markdown": "[click](mailto:a@example.com)\n",
+      "outputs": {
+        "v2Kb": "[click](mailto:a@example.com)\n",
+        "v2Base": "[click](mailto:a@example.com)\n",
+        "v1Stable": "[click](mailto:a@example.com)\n",
+        "v1Stock": "[click](mailto:a@example.com)",
+        "v1Kb": "[click](mailto:a@example.com)\n",
+        "comment": "[click](mailto:a@example.com)"
+      }
+    },
+    {
+      "id": "xss-image:mailto",
+      "markdown": "![pic](mailto:a@example.com)\n",
+      "outputs": {
+        "v2Kb": "![pic](mailto:a@example.com)\n",
+        "v2Base": "![pic](mailto:a@example.com)\n",
+        "v1Stable": "![pic](mailto:a@example.com)\n",
+        "v1Stock": "![pic](mailto:a@example.com)",
+        "v1Kb": "![pic](mailto:a@example.com)\n",
+        "comment": "![pic](mailto:a@example.com)"
+      }
+    },
+    {
+      "id": "xss-link:tel",
+      "markdown": "[click](tel:+5511999999999)\n",
+      "outputs": {
+        "v2Kb": "click\n",
+        "v2Base": "[click](tel:+5511999999999)\n",
+        "v1Stable": "[click](tel:+5511999999999)\n",
+        "v1Stock": "[click](tel:+5511999999999)",
+        "v1Kb": "click\n",
+        "comment": "[click](tel:+5511999999999)"
+      }
+    },
+    {
+      "id": "xss-image:tel",
+      "markdown": "![pic](tel:+5511999999999)\n",
+      "outputs": {
+        "v2Kb": "![pic](tel:+5511999999999)\n",
+        "v2Base": "![pic](tel:+5511999999999)\n",
+        "v1Stable": "![pic](tel:+5511999999999)\n",
+        "v1Stock": "![pic](tel:+5511999999999)",
+        "v1Kb": "![pic](tel:+5511999999999)\n",
+        "comment": "![pic](tel:+5511999999999)"
+      }
+    },
+    {
+      "id": "xss-link:relative",
+      "markdown": "[click](/relative/path)\n",
+      "outputs": {
+        "v2Kb": "click\n",
+        "v2Base": "[click](/relative/path)\n",
+        "v1Stable": "[click](/relative/path)\n",
+        "v1Stock": "[click](/relative/path)",
+        "v1Kb": "click\n",
+        "comment": "[click](/relative/path)"
+      }
+    },
+    {
+      "id": "xss-image:relative",
+      "markdown": "![pic](/relative/path)\n",
+      "outputs": {
+        "v2Kb": "![pic](/relative/path)\n",
+        "v2Base": "![pic](/relative/path)\n",
+        "v1Stable": "![pic](/relative/path)\n",
+        "v1Stock": "![pic](/relative/path)",
+        "v1Kb": "![pic](/relative/path)\n",
+        "comment": "![pic](/relative/path)"
+      }
+    },
+    {
+      "id": "xss-link:anchor-only",
+      "markdown": "[click](#section)\n",
+      "outputs": {
+        "v2Kb": "[click](#section)\n",
+        "v2Base": "[click](#section)\n",
+        "v1Stable": "[click](#section)\n",
+        "v1Stock": "[click](#section)",
+        "v1Kb": "[click](#section)\n",
+        "comment": "[click](#section)"
+      }
+    },
+    {
+      "id": "xss-image:anchor-only",
+      "markdown": "![pic](#section)\n",
+      "outputs": {
+        "v2Kb": "![pic](#section)\n",
+        "v2Base": "![pic](#section)\n",
+        "v1Stable": "![pic](#section)\n",
+        "v1Stock": "![pic](#section)",
+        "v1Kb": "![pic](#section)\n",
+        "comment": "![pic](#section)"
+      }
+    },
+    {
+      "id": "xss-link:kb-page-fragment",
+      "markdown": "[x](kb-page:k7Xp3mQ9ab#sec)\n",
+      "outputs": {
+        "v2Kb": "[x](kb-page:k7Xp3mQ9ab#sec)\n",
+        "v2Base": "[x](kb-page:k7Xp3mQ9ab#sec)\n",
+        "v1Stable": "[x](kb-page:k7Xp3mQ9ab#sec)\n",
+        "v1Stock": "[x](kb-page:k7Xp3mQ9ab#sec)",
+        "v1Kb": "[x](kb-page:k7Xp3mQ9ab#sec)\n",
+        "comment": "[x](kb-page:k7Xp3mQ9ab#sec)"
+      }
+    },
+    {
+      "id": "xss-image:data-png",
+      "markdown": "![x](data:image/png;base64,AAAA)\n",
+      "outputs": {
+        "v2Kb": "![x](data:image/png;base64,AAAA)\n",
+        "v2Base": "",
+        "v1Stable": "",
+        "v1Stock": "",
+        "v1Kb": "![x](data:image/png;base64,AAAA)\n",
+        "comment": null
+      }
+    },
+    {
+      "id": "xss-image:remote",
+      "markdown": "![x](https://tracker.example/p.png)\n",
+      "outputs": {
+        "v2Kb": "![x](https://tracker.example/p.png)\n",
+        "v2Base": "![x](https://tracker.example/p.png)\n",
+        "v1Stable": "![x](https://tracker.example/p.png)\n",
+        "v1Stock": "![x](https://tracker.example/p.png)",
+        "v1Kb": "![x](https://tracker.example/p.png)\n",
+        "comment": "![x](https://tracker.example/p.png)"
+      }
+    },
+    {
+      "id": "xss-link:title",
+      "markdown": "[x](https://example.com \"a title\")\n",
+      "outputs": {
+        "v2Kb": "[x](https://example.com \"a title\")\n",
+        "v2Base": "[x](https://example.com \"a title\")\n",
+        "v1Stable": "[x](https://example.com \"a title\")\n",
+        "v1Stock": "[x](https://example.com \"a title\")",
+        "v1Kb": "[x](https://example.com \"a title\")\n",
+        "comment": "[x](https://example.com \"a title\")"
+      }
+    },
+    {
+      "id": "entity:lt-script",
+      "markdown": "&lt;script&gt;alert(1)&lt;/script&gt;\n",
+      "outputs": {
+        "v2Kb": "&lt;script&gt;alert(1)&lt;/script&gt;\n",
+        "v2Base": "&lt;script&gt;alert(1)&lt;/script&gt;\n",
+        "v1Stable": "&lt;script&gt;alert(1)&lt;/script&gt;\n",
+        "v1Stock": "&lt;script&gt;alert(1)&lt;/script&gt;",
+        "v1Kb": "&lt;script&gt;alert(1)&lt;/script&gt;\n",
+        "comment": "&lt;script&gt;alert(1)&lt;/script&gt;"
+      }
+    },
+    {
+      "id": "entity:amp-lt",
+      "markdown": "&amp;lt;\n",
+      "outputs": {
+        "v2Kb": "&amp;lt;\n",
+        "v2Base": "&amp;lt;\n",
+        "v1Stable": "&amp;lt;\n",
+        "v1Stock": "&amp;lt;",
+        "v1Kb": "&amp;lt;\n",
+        "comment": "&amp;lt;"
+      }
+    },
+    {
+      "id": "entity:decimal",
+      "markdown": "&#60;b&#62;\n",
+      "outputs": {
+        "v2Kb": "&lt;b&gt;\n",
+        "v2Base": "&lt;b&gt;\n",
+        "v1Stable": "&lt;b&gt;\n",
+        "v1Stock": "&lt;b&gt;",
+        "v1Kb": "&lt;b&gt;\n",
+        "comment": "&lt;b&gt;"
+      }
+    },
+    {
+      "id": "entity:hex",
+      "markdown": "&#x3C;b&#x3E;\n",
+      "outputs": {
+        "v2Kb": "&lt;b&gt;\n",
+        "v2Base": "&lt;b&gt;\n",
+        "v1Stable": "&lt;b&gt;\n",
+        "v1Stock": "&lt;b&gt;",
+        "v1Kb": "&lt;b&gt;\n",
+        "comment": "&lt;b&gt;"
+      }
+    },
+    {
+      "id": "entity:amp",
+      "markdown": "Tom &amp; Jerry &copy; 2026\n",
+      "outputs": {
+        "v2Kb": "Tom & Jerry © 2026\n",
+        "v2Base": "Tom & Jerry © 2026\n",
+        "v1Stable": "Tom & Jerry © 2026\n",
+        "v1Stock": "Tom & Jerry © 2026",
+        "v1Kb": "Tom & Jerry © 2026\n",
+        "comment": "Tom & Jerry © 2026"
+      }
+    },
+    {
+      "id": "entity:lt-in-code",
+      "markdown": "`<script>` and\n\n```html\n<script>alert(1)</script>\n```\n",
+      "outputs": {
+        "v2Kb": "`<script>` and\n\n```html\n<script>alert(1)</script>\n```\n",
+        "v2Base": "`<script>` and\n\n```html\n<script>alert(1)</script>\n```\n",
+        "v1Stable": "`<script>` and\n\n```html\n<script>alert(1)</script>\n```\n",
+        "v1Stock": "`<script>` and\n\n```html\n<script>alert(1)</script>\n```",
+        "v1Kb": "`<script>` and\n\n```html\n<script>alert(1)</script>\n```\n",
+        "comment": "`<script>` and\n\n`<script>alert(1)</script>`"
+      }
+    },
+    {
+      "id": "entity:lt-in-front-matter",
+      "markdown": "---\ntitle: a < b\n---\n\nBody &lt; text\n",
+      "outputs": {
+        "v2Kb": "---\ntitle: a < b\n---\n\nBody &lt; text\n",
+        "v2Base": "---\ntitle: a < b\n---\n\nBody &lt; text\n",
+        "v1Stable": "---\n\n## title: a &lt; b\n\nBody &lt; text\n",
+        "v1Stock": "---\n\n## title: a &lt; b\n\nBody &lt; text",
+        "v1Kb": "---\ntitle: a < b\n---\n\nBody &lt; text\n",
+        "comment": "title: a &lt; b\n\nBody &lt; text"
+      }
+    },
+    {
+      "id": "entity:raw-lt",
+      "markdown": "1 < 2 and 3 > 2 and a<b>c\n",
+      "outputs": {
+        "v2Kb": "1 &lt; 2 and 3 &gt; 2 and a&lt;b&gt;c\n",
+        "v2Base": "1 &lt; 2 and 3 &gt; 2 and a&lt;b&gt;c\n",
+        "v1Stable": "1 &lt; 2 and 3 &gt; 2 and a&lt;b&gt;c\n",
+        "v1Stock": "1 &lt; 2 and 3 &gt; 2 and a&lt;b&gt;c",
+        "v1Kb": "1 &lt; 2 and 3 &gt; 2 and a&lt;b&gt;c\n",
+        "comment": "1 &lt; 2 and 3 &gt; 2 and a&lt;b&gt;c"
+      }
+    },
+    {
+      "id": "unicode:nbsp",
+      "markdown": "non breaking space and trailing \n",
+      "outputs": {
+        "v2Kb": "non breaking space and trailing\n",
+        "v2Base": "non breaking space and trailing\n",
+        "v1Stable": "non breaking space and trailing\n",
+        "v1Stock": "non breaking space and trailing",
+        "v1Kb": "non breaking space and trailing\n",
+        "comment": "non breaking space and trailing"
+      }
+    },
+    {
+      "id": "unicode:zwj",
+      "markdown": "family 👨‍👩‍👧 and flag 🇧🇷\n",
+      "outputs": {
+        "v2Kb": "family 👨‍👩‍👧 and flag 🇧🇷\n",
+        "v2Base": "family 👨‍👩‍👧 and flag 🇧🇷\n",
+        "v1Stable": "family 👨‍👩‍👧 and flag 🇧🇷\n",
+        "v1Stock": "family 👨‍👩‍👧 and flag 🇧🇷",
+        "v1Kb": "family 👨‍👩‍👧 and flag 🇧🇷\n",
+        "comment": "family 👨‍👩‍👧 and flag 🇧🇷"
+      }
+    },
+    {
+      "id": "unicode:rtl",
+      "markdown": "שלום עולם and مرحبا\n\n- פריט\n",
+      "outputs": {
+        "v2Kb": "שלום עולם and مرحبا\n\n- פריט\n",
+        "v2Base": "שלום עולם and مرحبا\n\n- פריט\n",
+        "v1Stable": "שלום עולם and مرحبا\n\n- פריט\n",
+        "v1Stock": "שלום עולם and مرحبا\n\n- פריט",
+        "v1Kb": "שלום עולם and مرحبا\n\n- פריט\n",
+        "comment": "שלום עולם and مرحبا\n\nפריט"
+      }
+    },
+    {
+      "id": "unicode:emoji",
+      "markdown": "Emoji 😀 ✅ 🚀 in text\n\n## 🎉 Title\n",
+      "outputs": {
+        "v2Kb": "Emoji 😀 ✅ 🚀 in text\n\n## 🎉 Title\n",
+        "v2Base": "Emoji 😀 ✅ 🚀 in text\n\n## 🎉 Title\n",
+        "v1Stable": "Emoji 😀 ✅ 🚀 in text\n\n## 🎉 Title\n",
+        "v1Stock": "Emoji 😀 ✅ 🚀 in text\n\n## 🎉 Title",
+        "v1Kb": "Emoji 😀 ✅ 🚀 in text\n\n## 🎉 Title\n",
+        "comment": "Emoji 😀 ✅ 🚀 in text\n\n🎉 Title"
+      }
+    },
+    {
+      "id": "unicode:ampersand",
+      "markdown": "A & B &amp; C\n",
+      "outputs": {
+        "v2Kb": "A & B & C\n",
+        "v2Base": "A & B & C\n",
+        "v1Stable": "A & B & C\n",
+        "v1Stock": "A & B & C",
+        "v1Kb": "A & B & C\n",
+        "comment": "A & B & C"
+      }
+    },
+    {
+      "id": "unicode:accents",
+      "markdown": "Ação e informação — café über\n",
+      "outputs": {
+        "v2Kb": "Ação e informação — café über\n",
+        "v2Base": "Ação e informação — café über\n",
+        "v1Stable": "Ação e informação — café über\n",
+        "v1Stock": "Ação e informação — café über",
+        "v1Kb": "Ação e informação — café über\n",
+        "comment": "Ação e informação — café über"
+      }
+    },
+    {
+      "id": "unicode:combining",
+      "markdown": "é and ñ\n",
+      "outputs": {
+        "v2Kb": "é and ñ\n",
+        "v2Base": "é and ñ\n",
+        "v1Stable": "é and ñ\n",
+        "v1Stock": "é and ñ",
+        "v1Kb": "é and ñ\n",
+        "comment": "é and ñ"
+      }
+    },
+    {
+      "id": "unicode:bidi-control",
+      "markdown": "left‮right‬ text\n",
+      "outputs": {
+        "v2Kb": "left‮right‬ text\n",
+        "v2Base": "left‮right‬ text\n",
+        "v1Stable": "left‮right‬ text\n",
+        "v1Stock": "left‮right‬ text",
+        "v1Kb": "left‮right‬ text\n",
+        "comment": "left‮right‬ text"
+      }
+    },
+    {
+      "id": "eol:crlf",
+      "markdown": "line one\r\n\r\nline two\r\n",
+      "outputs": {
+        "v2Kb": "line one\n\nline two\n",
+        "v2Base": "line one\n\nline two\n",
+        "v1Stable": "line one\n\nline two\n",
+        "v1Stock": "line one\n\nline two",
+        "v1Kb": "line one\n\nline two\n",
+        "comment": "line one\n\nline two"
+      }
+    },
+    {
+      "id": "eol:lone-cr",
+      "markdown": "line one\r\rline two\r",
+      "outputs": {
+        "v2Kb": "line one\n\nline two",
+        "v2Base": "line one\n\nline two",
+        "v1Stable": "line one\n\nline two\n",
+        "v1Stock": "line one\n\nline two",
+        "v1Kb": "line one\n\nline two",
+        "comment": "line one\n\nline two"
+      }
+    },
+    {
+      "id": "eol:mixed",
+      "markdown": "a\r\nb\nc\rd\n",
+      "outputs": {
+        "v2Kb": "a\nb\nc\nd\n",
+        "v2Base": "a\nb\nc\nd\n",
+        "v1Stable": "a b c d\n",
+        "v1Stock": "a b c d",
+        "v1Kb": "a\nb\nc\nd\n",
+        "comment": "a b c d"
+      }
+    },
+    {
+      "id": "eol:crlf-in-fence",
+      "markdown": "```js\r\nlet a\r\n\r\nlet b\r\n```\r\n",
+      "outputs": {
+        "v2Kb": "```js\nlet a\n\nlet b\n```\n",
+        "v2Base": "```js\nlet a\n\nlet b\n```\n",
+        "v1Stable": "```js\nlet a\n\nlet b\n```\n",
+        "v1Stock": "```js\nlet a\n\nlet b\n```",
+        "v1Kb": "```js\nlet a\n\nlet b\n```\n",
+        "comment": "`let a`\\\n\\\n`let b`"
+      }
+    },
+    {
+      "id": "bom:leading",
+      "markdown": "﻿# Title\n\nBody\n",
+      "outputs": {
+        "v2Kb": "\\# Title\n\nBody\n",
+        "v2Base": "\\# Title\n\nBody\n",
+        "v1Stable": "\\# Title\n\nBody\n",
+        "v1Stock": "\\# Title\n\nBody",
+        "v1Kb": "\\# Title\n\nBody\n"
+      }
+    },
+    {
+      "id": "bom:with-front-matter",
+      "markdown": "﻿---\ntitle: x\n---\n\nBody\n",
+      "outputs": {
+        "v2Kb": "\\---\ntitle: x\n--------\n\nBody\n",
+        "v2Base": "\\---\ntitle: x\n--------\n\nBody\n",
+        "v1Stable": "## --- title: x\n\nBody\n",
+        "v1Stock": "## --- title: x\n\nBody",
+        "v1Kb": "\\---\ntitle: x\n--------\n\nBody\n"
+      }
+    },
+    {
+      "id": "empty:document",
+      "markdown": "",
+      "outputs": {
+        "v2Kb": "",
+        "v2Base": "",
+        "v1Stable": "",
+        "v1Stock": "",
+        "v1Kb": "",
+        "comment": null
+      }
+    },
+    {
+      "id": "empty:whitespace-only",
+      "markdown": "   \t  ",
+      "outputs": {
+        "v2Kb": "",
+        "v2Base": "",
+        "v1Stable": "",
+        "v1Stock": "",
+        "v1Kb": "",
+        "comment": null
+      }
+    },
+    {
+      "id": "empty:newline-only",
+      "markdown": "\n",
+      "outputs": {
+        "v2Kb": "",
+        "v2Base": "",
+        "v1Stable": "",
+        "v1Stock": "",
+        "v1Kb": "",
+        "comment": null
+      }
+    },
+    {
+      "id": "empty:two-newlines",
+      "markdown": "\n\n",
+      "outputs": {
+        "v2Kb": "",
+        "v2Base": "",
+        "v1Stable": "",
+        "v1Stock": "",
+        "v1Kb": "",
+        "comment": null
+      }
+    },
+    {
+      "id": "empty:spaces-and-newlines",
+      "markdown": "  \n \n",
+      "outputs": {
+        "v2Kb": "",
+        "v2Base": "",
+        "v1Stable": "",
+        "v1Stock": "",
+        "v1Kb": "",
+        "comment": null
+      }
+    },
+    {
+      "id": "final-newline:none",
+      "markdown": "text",
+      "outputs": {
+        "v2Kb": "text",
+        "v2Base": "text",
+        "v1Stable": "text\n",
+        "v1Stock": "text",
+        "v1Kb": "text"
+      }
+    },
+    {
+      "id": "final-newline:one",
+      "markdown": "text\n",
+      "outputs": {
+        "v2Kb": "text\n",
+        "v2Base": "text\n",
+        "v1Stable": "text\n",
+        "v1Stock": "text",
+        "v1Kb": "text\n"
+      }
+    },
+    {
+      "id": "final-newline:many",
+      "markdown": "text\n\n\n\n",
+      "outputs": {
+        "v2Kb": "text\n",
+        "v2Base": "text\n",
+        "v1Stable": "text\n",
+        "v1Stock": "text",
+        "v1Kb": "text\n"
+      }
+    },
+    {
+      "id": "final-newline:many-after-list",
+      "markdown": "- a\n- b\n\n\n\n",
+      "outputs": {
+        "v2Kb": "- a\n- b\n",
+        "v2Base": "- a\n- b\n",
+        "v1Stable": "- a\n- b\n",
+        "v1Stock": "- a\n- b",
+        "v1Kb": "- a\n- b\n"
+      }
+    },
+    {
+      "id": "final-newline:many-after-fence",
+      "markdown": "```\ncode\n```\n\n\n",
+      "outputs": {
+        "v2Kb": "```\ncode\n```\n",
+        "v2Base": "```\ncode\n```\n",
+        "v1Stable": "```\ncode\n```\n",
+        "v1Stock": "```\ncode\n```",
+        "v1Kb": "```\ncode\n```\n"
+      }
+    },
+    {
+      "id": "frontmatter:basic",
+      "markdown": "---\ntitle: Hello\ntags: [a, b]\n---\n\n# Body\n",
+      "outputs": {
+        "v2Kb": "---\ntitle: Hello\ntags: [a, b]\n---\n\n# Body\n",
+        "v2Base": "---\ntitle: Hello\ntags: [a, b]\n---\n\n# Body\n",
+        "v1Stable": "---\n\n## title: Hello tags: \\[a, b\\]\n\n# Body\n",
+        "v1Stock": "---\n\n## title: Hello tags: \\[a, b\\]\n\n# Body",
+        "v1Kb": "---\ntitle: Hello\ntags: [a, b]\n---\n\n# Body\n"
+      }
+    },
+    {
+      "id": "frontmatter:empty",
+      "markdown": "---\n---\n\nBody\n",
+      "outputs": {
+        "v2Kb": "---\n---\n\nBody\n",
+        "v2Base": "---\n---\n\nBody\n",
+        "v1Stable": "---\n\n---\n\nBody\n",
+        "v1Stock": "---\n\n---\n\nBody",
+        "v1Kb": "---\n---\n\nBody\n"
+      }
+    },
+    {
+      "id": "frontmatter:unclosed",
+      "markdown": "---\ntitle: never closed\n\nBody text\n",
+      "outputs": {
+        "v2Kb": "---\n\ntitle: never closed\n\nBody text\n",
+        "v2Base": "---\n\ntitle: never closed\n\nBody text\n",
+        "v1Stable": "---\n\ntitle: never closed\n\nBody text\n",
+        "v1Stock": "---\n\ntitle: never closed\n\nBody text",
+        "v1Kb": "---\n\ntitle: never closed\n\nBody text\n"
+      }
+    },
+    {
+      "id": "frontmatter:dots-closer",
+      "markdown": "---\ntitle: x\n...\n\nBody\n",
+      "outputs": {
+        "v2Kb": "---\n\ntitle: x\n...\n\nBody\n",
+        "v2Base": "---\n\ntitle: x\n...\n\nBody\n",
+        "v1Stable": "---\n\ntitle: x ...\n\nBody\n",
+        "v1Stock": "---\n\ntitle: x ...\n\nBody",
+        "v1Kb": "---\n\ntitle: x\n...\n\nBody\n"
+      }
+    },
+    {
+      "id": "frontmatter:only",
+      "markdown": "---\na: b\n---\n",
+      "outputs": {
+        "v2Kb": "---\na: b\n---\n",
+        "v2Base": "---\na: b\n---\n",
+        "v1Stable": "---\n\n## a: b\n",
+        "v1Stock": "---\n\n## a: b",
+        "v1Kb": "---\na: b\n---\n"
+      }
+    },
+    {
+      "id": "frontmatter:hr-not-first",
+      "markdown": "Intro\n\n---\ntitle: x\n---\n\nBody\n",
+      "outputs": {
+        "v2Kb": "Intro\n\n---\n\ntitle: x\n--------\n\nBody\n",
+        "v2Base": "Intro\n\n---\n\ntitle: x\n--------\n\nBody\n",
+        "v1Stable": "Intro\n\n---\n\n## title: x\n\nBody\n",
+        "v1Stock": "Intro\n\n---\n\n## title: x\n\nBody",
+        "v1Kb": "Intro\n\n---\n\ntitle: x\n--------\n\nBody\n"
+      }
+    },
+    {
+      "id": "frontmatter:crlf",
+      "markdown": "---\r\ntitle: x\r\n---\r\n\r\nBody\r\n",
+      "outputs": {
+        "v2Kb": "---\ntitle: x\n---\n\nBody\n",
+        "v2Base": "---\ntitle: x\n---\n\nBody\n",
+        "v1Stable": "---\n\n## title: x\n\nBody\n",
+        "v1Stock": "---\n\n## title: x\n\nBody",
+        "v1Kb": "---\ntitle: x\n---\n\nBody\n"
+      }
+    },
+    {
+      "id": "frontmatter:leading-blank-line",
+      "markdown": "\n---\ntitle: x\n---\n\nBody\n",
+      "outputs": {
+        "v2Kb": "---\n\ntitle: x\n--------\n\nBody\n",
+        "v2Base": "---\n\ntitle: x\n--------\n\nBody\n",
+        "v1Stable": "---\n\n## title: x\n\nBody\n",
+        "v1Stock": "---\n\n## title: x\n\nBody",
+        "v1Kb": "---\n\ntitle: x\n--------\n\nBody\n"
+      }
+    },
+    {
+      "id": "frontmatter:two-hr",
+      "markdown": "---\n\n---\n\nBody\n",
+      "outputs": {
+        "v2Kb": "---\n---\n\nBody\n",
+        "v2Base": "---\n---\n\nBody\n",
+        "v1Stable": "---\n\n---\n\nBody\n",
+        "v1Stock": "---\n\n---\n\nBody",
+        "v1Kb": "---\n---\n\nBody\n"
+      }
+    },
+    {
+      "id": "frontmatter:closer-in-value",
+      "markdown": "---\ntitle: x\n----\nmore: y\n---\n\nBody\n",
+      "outputs": {
+        "v2Kb": "---\ntitle: x\n----\nmore: y\n---\n\nBody\n",
+        "v2Base": "---\ntitle: x\n----\nmore: y\n---\n\nBody\n",
+        "v1Stable": "---\n\n## title: x\n\n## more: y\n\nBody\n",
+        "v1Stock": "---\n\n## title: x\n\n## more: y\n\nBody",
+        "v1Kb": "---\ntitle: x\n----\nmore: y\n---\n\nBody\n"
+      }
+    },
+    {
+      "id": "list:nested-three-levels",
+      "markdown": "- a\n  - b\n    - c\n      - d\n",
+      "outputs": {
+        "v2Kb": "- a\n  - b\n    - c\n      - d\n",
+        "v2Base": "- a\n  - b\n    - c\n      - d\n",
+        "v1Stable": "- a\n  - b\n    - c\n      - d\n",
+        "v1Stock": "- a\n  - b\n    - c\n      - d",
+        "v1Kb": "- a\n  - b\n    - c\n      - d\n",
+        "comment": "a\n\nb\n\nc\n\nd"
+      }
+    },
+    {
+      "id": "list:ordered-nested-three-levels",
+      "markdown": "1. a\n   1. b\n      1. c\n",
+      "outputs": {
+        "v2Kb": "1. a\n   1. b\n      1. c\n",
+        "v2Base": "1. a\n   1. b\n      1. c\n",
+        "v1Stable": "1. a\n   1. b\n      1. c\n",
+        "v1Stock": "1. a\n   1. b\n      1. c",
+        "v1Kb": "1. a\n   1. b\n      1. c\n",
+        "comment": "a\n\nb\n\nc"
+      }
+    },
+    {
+      "id": "list:nested-task",
+      "markdown": "- [ ] a\n  - [x] b\n    - [ ] c\n",
+      "outputs": {
+        "v2Kb": "- [ ] a\n  - [x] b\n    - [ ] c\n",
+        "v2Base": "- [ ] a\n  - [x] b\n    - [ ] c\n",
+        "v1Stable": "- [ ] a\n  - [x] b\n    - [ ] c\n",
+        "v1Stock": "- [ ] a\n\n  - [x] b\n\n    - [ ] c",
+        "v1Kb": "- [ ] a\n  - [x] b\n    - [ ] c\n",
+        "comment": "\\[ \\] a\n\n\\[x\\] b\n\n\\[ \\] c"
+      }
+    },
+    {
+      "id": "list:plus-marker",
+      "markdown": "+ a\n+ b\n",
+      "outputs": {
+        "v2Kb": "- a\n- b\n",
+        "v2Base": "- a\n- b\n",
+        "v1Stable": "- a\n- b\n",
+        "v1Stock": "- a\n- b",
+        "v1Kb": "- a\n- b\n",
+        "comment": "ab"
+      }
+    },
+    {
+      "id": "list:paren-marker",
+      "markdown": "1) one\n2) two\n",
+      "outputs": {
+        "v2Kb": "1. one\n2. two\n",
+        "v2Base": "1. one\n2. two\n",
+        "v1Stable": "1. one\n2. two\n",
+        "v1Stock": "1. one\n2. two",
+        "v1Kb": "1. one\n2. two\n",
+        "comment": "onetwo"
+      }
+    },
+    {
+      "id": "list:star-marker",
+      "markdown": "* a\n* b\n",
+      "outputs": {
+        "v2Kb": "- a\n- b\n",
+        "v2Base": "- a\n- b\n",
+        "v1Stable": "- a\n- b\n",
+        "v1Stock": "- a\n- b",
+        "v1Kb": "- a\n- b\n",
+        "comment": "ab"
+      }
+    },
+    {
+      "id": "list:mixed-nested",
+      "markdown": "- a\n  1. b\n     - c\n- d\n",
+      "outputs": {
+        "v2Kb": "- a\n  1. b\n     - c\n- d\n",
+        "v2Base": "- a\n  1. b\n     - c\n- d\n",
+        "v1Stable": "- a\n  1. b\n     - c\n- d\n",
+        "v1Stock": "- a\n  1. b\n     - c\n- d",
+        "v1Kb": "- a\n  1. b\n     - c\n- d\n",
+        "comment": "a\n\nb\n\nc\n\nd"
+      }
+    },
+    {
+      "id": "list:loose",
+      "markdown": "- a\n\n- b\n\n- c\n",
+      "outputs": {
+        "v2Kb": "- a\n\n- b\n\n- c\n",
+        "v2Base": "- a\n\n- b\n\n- c\n",
+        "v1Stable": "- a\n\n- b\n\n- c\n",
+        "v1Stock": "- a\n\n- b\n\n- c",
+        "v1Kb": "- a\n\n- b\n\n- c\n",
+        "comment": "a\n\nb\n\nc"
+      }
+    },
+    {
+      "id": "list:loose-nested",
+      "markdown": "- a\n\n  - b\n\n  - c\n\n- d\n",
+      "outputs": {
+        "v2Kb": "- a\n\n  - b\n\n  - c\n\n- d\n",
+        "v2Base": "- a\n\n  - b\n\n  - c\n\n- d\n",
+        "v1Stable": "- a\n\n  - b\n\n  - c\n\n- d\n",
+        "v1Stock": "- a\n\n  - b\n\n  - c\n\n- d",
+        "v1Kb": "- a\n\n  - b\n\n  - c\n\n- d\n",
+        "comment": "a\n\nb\n\nc\n\nd"
+      }
+    },
+    {
+      "id": "list:ordered-start",
+      "markdown": "3. three\n4. four\n",
+      "outputs": {
+        "v2Kb": "3. three\n4. four\n",
+        "v2Base": "3. three\n4. four\n",
+        "v1Stable": "3. three\n4. four\n",
+        "v1Stock": "3. three\n4. four",
+        "v1Kb": "3. three\n4. four\n",
+        "comment": "threefour"
+      }
+    },
+    {
+      "id": "list:item-with-code-and-quote",
+      "markdown": "- a\n\n  ```js\n  let x\n  ```\n\n  > quote\n",
+      "outputs": {
+        "v2Kb": "- a\n\n  ```js\n  let x\n  ```\n\n  > quote\n",
+        "v2Base": "- a\n\n  ```js\n  let x\n  ```\n\n  > quote\n",
+        "v1Stable": "- a\n\n  ```js\n  let x\n  ```\n\n  > quote\n",
+        "v1Stock": "- a\n\n  ```js\n  let x\n  ```\n\n  > quote",
+        "v1Kb": "- a\n\n  ```js\n  let x\n  ```\n\n  > quote\n",
+        "comment": "a\n\n`let x`\n\nquote"
+      }
+    },
+    {
+      "id": "list:item-with-multiple-paragraphs",
+      "markdown": "- a\n\n  second paragraph\n\n- b\n",
+      "outputs": {
+        "v2Kb": "- a\n\n  second paragraph\n\n- b\n",
+        "v2Base": "- a\n\n  second paragraph\n\n- b\n",
+        "v1Stable": "- a\n\n  second paragraph\n\n- b\n",
+        "v1Stock": "- a\n\n  second paragraph\n\n- b",
+        "v1Kb": "- a\n\n  second paragraph\n\n- b\n",
+        "comment": "a\n\nsecond paragraph\n\nb"
+      }
+    },
+    {
+      "id": "list:tab-indented",
+      "markdown": "- a\n\t- b\n",
+      "outputs": {
+        "v2Kb": "- a\n  - b\n",
+        "v2Base": "- a\n  - b\n",
+        "v1Stable": "- a\n  - b\n",
+        "v1Stock": "- a\n  - b",
+        "v1Kb": "- a\n  - b\n",
+        "comment": "a\n\nb"
+      }
+    },
+    {
+      "id": "list:after-paragraph-no-blank",
+      "markdown": "text\n- a\n- b\n",
+      "outputs": {
+        "v2Kb": "text\n\n- a\n- b\n",
+        "v2Base": "text\n\n- a\n- b\n",
+        "v1Stable": "text\n\n- a\n- b\n",
+        "v1Stock": "text\n\n- a\n- b",
+        "v1Kb": "text\n\n- a\n- b\n",
+        "comment": "text\n\nab"
+      }
+    },
+    {
+      "id": "list:empty-item",
+      "markdown": "- a\n-\n- c\n",
+      "outputs": {
+        "v2Kb": "- a\n- \n- c\n",
+        "v2Base": "- a\n- \n- c\n",
+        "v1Stable": "- a\n- \n- c\n",
+        "v1Stock": "- a\n- \n- c",
+        "v1Kb": "- a\n- \n- c\n",
+        "comment": "ac"
+      }
+    },
+    {
+      "id": "callout:lowercase-kind",
+      "markdown": "> [!note]\n> lower\n",
+      "outputs": {
+        "v2Kb": "> [!NOTE]\n> lower\n",
+        "v2Base": "> [!NOTE]\n> lower\n",
+        "v1Stable": "> \\[!note\\] lower\n",
+        "v1Stock": "> \\[!note\\] lower",
+        "v1Kb": "> [!NOTE]\n> lower\n"
+      }
+    },
+    {
+      "id": "callout:unknown-kind",
+      "markdown": "> [!CUSTOM]\n> unknown\n",
+      "outputs": {
+        "v2Kb": "> \\[!CUSTOM\\]\n> unknown\n",
+        "v2Base": "> \\[!CUSTOM\\]\n> unknown\n",
+        "v1Stable": "> \\[!CUSTOM\\] unknown\n",
+        "v1Stock": "> \\[!CUSTOM\\] unknown",
+        "v1Kb": "> \\[!CUSTOM\\]\n> unknown\n"
+      }
+    },
+    {
+      "id": "callout:no-body",
+      "markdown": "> [!NOTE]\n",
+      "outputs": {
+        "v2Kb": "> [!NOTE]\n",
+        "v2Base": "> [!NOTE]\n",
+        "v1Stable": "> \\[!NOTE\\]\n",
+        "v1Stock": "> \\[!NOTE\\]",
+        "v1Kb": "> [!NOTE]\n"
+      }
+    },
+    {
+      "id": "callout:title-on-marker-line",
+      "markdown": "> [!NOTE] Title here\n> body\n",
+      "outputs": {
+        "v2Kb": "> \\[!NOTE\\] Title here\n> body\n",
+        "v2Base": "> \\[!NOTE\\] Title here\n> body\n",
+        "v1Stable": "> \\[!NOTE\\] Title here body\n",
+        "v1Stock": "> \\[!NOTE\\] Title here body",
+        "v1Kb": "> \\[!NOTE\\] Title here\n> body\n"
+      }
+    },
+    {
+      "id": "callout:nested-in-list",
+      "markdown": "- item\n\n  > [!TIP]\n  > nested\n",
+      "outputs": {
+        "v2Kb": "- item\n\n  > [!TIP]\n  > nested\n",
+        "v2Base": "- item\n\n  > [!TIP]\n  > nested\n",
+        "v1Stable": "- item\n\n  > \\[!TIP\\] nested\n",
+        "v1Stock": "- item\n\n  > \\[!TIP\\] nested",
+        "v1Kb": "- item\n\n  > [!TIP]\n  > nested\n"
+      }
+    },
+    {
+      "id": "callout:nested-quote",
+      "markdown": "> [!NOTE]\n> > inner quote\n",
+      "outputs": {
+        "v2Kb": "> [!NOTE]\n> > inner quote\n",
+        "v2Base": "> [!NOTE]\n> > inner quote\n",
+        "v1Stable": "> \\[!NOTE\\]\n>\n> > inner quote\n",
+        "v1Stock": "> \\[!NOTE\\]\n>\n> > inner quote",
+        "v1Kb": "> [!NOTE]\n> > inner quote\n"
+      }
+    },
+    {
+      "id": "callout:with-code",
+      "markdown": "> [!WARNING]\n> ```js\n> let a\n> ```\n",
+      "outputs": {
+        "v2Kb": "> [!WARNING]\n> ```js\n> let a\n> ```\n",
+        "v2Base": "> [!WARNING]\n> ```js\n> let a\n> ```\n",
+        "v1Stable": "> \\[!WARNING\\]\n>\n> ```js\n> let a\n> ```\n",
+        "v1Stock": "> \\[!WARNING\\]\n>\n> ```js\n> let a\n> ```",
+        "v1Kb": "> [!WARNING]\n> ```js\n> let a\n> ```\n"
+      }
+    },
+    {
+      "id": "callout:lazy-continuation",
+      "markdown": "> [!NOTE]\n> first\nlazy line\n",
+      "outputs": {
+        "v2Kb": "> [!NOTE]\n> first\n> lazy line\n",
+        "v2Base": "> [!NOTE]\n> first\n> lazy line\n",
+        "v1Stable": "> \\[!NOTE\\] first lazy line\n",
+        "v1Stock": "> \\[!NOTE\\] first lazy line",
+        "v1Kb": "> [!NOTE]\n> first\n> lazy line\n"
+      }
+    },
+    {
+      "id": "callout:adjacent",
+      "markdown": "> [!NOTE]\n> one\n\n> [!TIP]\n> two\n",
+      "outputs": {
+        "v2Kb": "> [!NOTE]\n> one\n\n> [!TIP]\n> two\n",
+        "v2Base": "> [!NOTE]\n> one\n\n> [!TIP]\n> two\n",
+        "v1Stable": "> \\[!NOTE\\] one\n\n> \\[!TIP\\] two\n",
+        "v1Stock": "> \\[!NOTE\\] one\n\n> \\[!TIP\\] two",
+        "v1Kb": "> [!NOTE]\n> one\n\n> [!TIP]\n> two\n"
+      }
+    },
+    {
+      "id": "callout:fold-marker",
+      "markdown": "> [!NOTE]-\n> folded\n",
+      "outputs": {
+        "v2Kb": "> \\[!NOTE\\]-\n> folded\n",
+        "v2Base": "> \\[!NOTE\\]-\n> folded\n",
+        "v1Stable": "> \\[!NOTE\\]- folded\n",
+        "v1Stock": "> \\[!NOTE\\]- folded",
+        "v1Kb": "> \\[!NOTE\\]-\n> folded\n"
+      }
+    },
+    {
+      "id": "anchor:in-link-label",
+      "markdown": "[[AC-01] label](https://example.com)\n",
+      "outputs": {
+        "v2Kb": "[[AC-01] label](https://example.com)\n",
+        "v2Base": "[[AC-01] label](https://example.com)\n",
+        "v1Stable": "[[AC-01] label](https://example.com)\n",
+        "v1Stock": "[\\[AC-01\\] label](https://example.com)",
+        "v1Kb": "[[AC-01] label](https://example.com)\n",
+        "comment": "[\\[AC-01\\] label](https://example.com)"
+      }
+    },
+    {
+      "id": "anchor:in-code-span",
+      "markdown": "Use `[AC-01]` inline and ``[BR-01] `x` ``\n",
+      "outputs": {
+        "v2Kb": "Use `[AC-01]` inline and `` [BR-01] `x` ``\n",
+        "v2Base": "Use `[AC-01]` inline and `` [BR-01] `x` ``\n",
+        "v1Stable": "Use `[AC-01]` inline and `` [BR-01] `x` ``\n",
+        "v1Stock": "Use `[AC-01]` inline and `` [BR-01] `x` ``",
+        "v1Kb": "Use `[AC-01]` inline and `` [BR-01] `x` ``\n",
+        "comment": "Use `[AC-01]` inline and `` [BR-01] `x` ``"
+      }
+    },
+    {
+      "id": "anchor:in-table",
+      "markdown": "| id | rule |\n| --- | --- |\n| [AC-01] | [BR-02] text |\n",
+      "outputs": {
+        "v2Kb": "| id | rule |\n| --- | ---- |\n| [AC-01] | [BR-02] text |\n",
+        "v2Base": "| id | rule |\n| --- | ---- |\n| [AC-01] | [BR-02] text |\n",
+        "v1Stable": "| id | rule |\n| --- | --- |\n| [AC-01] | [BR-02] text |\n",
+        "v1Stock": "| id | rule |\n| --- | --- |\n| \\[AC-01\\] | \\[BR-02\\] text |\n",
+        "v1Kb": "| id | rule |\n| --- | ---- |\n| [AC-01] | [BR-02] text |\n",
+        "comment": "idrule\\[AC-01\\]\\[BR-02\\] text"
+      }
+    },
+    {
+      "id": "anchor:escaped-pair",
+      "markdown": "\\[AC-01\\]\n",
+      "outputs": {
+        "v2Kb": "[AC-01]\n",
+        "v2Base": "[AC-01]\n",
+        "v1Stable": "[AC-01]\n",
+        "v1Stock": "\\[AC-01\\]",
+        "v1Kb": "[AC-01]\n",
+        "comment": "\\[AC-01\\]"
+      }
+    },
+    {
+      "id": "anchor:escaped-in-sentence",
+      "markdown": "see \\[AC-01\\] and [AC-02]\n",
+      "outputs": {
+        "v2Kb": "see [AC-01] and [AC-02]\n",
+        "v2Base": "see [AC-01] and [AC-02]\n",
+        "v1Stable": "see [AC-01] and [AC-02]\n",
+        "v1Stock": "see \\[AC-01\\] and \\[AC-02\\]",
+        "v1Kb": "see [AC-01] and [AC-02]\n",
+        "comment": "see \\[AC-01\\] and \\[AC-02\\]"
+      }
+    },
+    {
+      "id": "anchor:in-heading",
+      "markdown": "## [D-01] Decision\n",
+      "outputs": {
+        "v2Kb": "## [D-01] Decision\n",
+        "v2Base": "## [D-01] Decision\n",
+        "v1Stable": "## [D-01] Decision\n",
+        "v1Stock": "## \\[D-01\\] Decision",
+        "v1Kb": "## [D-01] Decision\n",
+        "comment": "\\[D-01\\] Decision"
+      }
+    },
+    {
+      "id": "anchor:in-quote",
+      "markdown": "> [AC-01] quoted rule\n",
+      "outputs": {
+        "v2Kb": "> [AC-01] quoted rule\n",
+        "v2Base": "> [AC-01] quoted rule\n",
+        "v1Stable": "> [AC-01] quoted rule\n",
+        "v1Stock": "> \\[AC-01\\] quoted rule",
+        "v1Kb": "> [AC-01] quoted rule\n",
+        "comment": "\\[AC-01\\] quoted rule"
+      }
+    },
+    {
+      "id": "anchor:followed-by-paren",
+      "markdown": "[AC-01](x) as text\n",
+      "outputs": {
+        "v2Kb": "AC-01 as text\n",
+        "v2Base": "[AC-01](x) as text\n",
+        "v1Stable": "[AC-01](x) as text\n",
+        "v1Stock": "[AC-01](x) as text",
+        "v1Kb": "AC-01 as text\n",
+        "comment": "[AC-01](x) as text"
+      }
+    },
+    {
+      "id": "anchor:followed-by-colon",
+      "markdown": "[AC-01]: not a definition\n",
+      "outputs": {
+        "v2Kb": "\\[AC-01\\]: not a definition\n",
+        "v2Base": "\\[AC-01\\]: not a definition\n",
+        "v1Stable": "\\[AC-01\\]: not a definition\n",
+        "v1Stock": "\\[AC-01\\]: not a definition",
+        "v1Kb": "\\[AC-01\\]: not a definition\n",
+        "comment": "\\[AC-01\\]: not a definition"
+      }
+    },
+    {
+      "id": "anchor:lowercase",
+      "markdown": "[ac-01] [Ac-01] [AC-1] [AC-001] [XX-01]\n",
+      "outputs": {
+        "v2Kb": "[ac-01] [Ac-01] \\[AC-1\\] [AC-001] \\[XX-01\\]\n",
+        "v2Base": "[ac-01] [Ac-01] \\[AC-1\\] [AC-001] \\[XX-01\\]\n",
+        "v1Stable": "[ac-01] [Ac-01] \\[AC-1\\] [AC-001] \\[XX-01\\]\n",
+        "v1Stock": "\\[ac-01\\] \\[Ac-01\\] \\[AC-1\\] \\[AC-001\\] \\[XX-01\\]",
+        "v1Kb": "[ac-01] [Ac-01] \\[AC-1\\] [AC-001] \\[XX-01\\]\n",
+        "comment": "\\[ac-01\\] \\[Ac-01\\] \\[AC-1\\] \\[AC-001\\] \\[XX-01\\]"
+      }
+    },
+    {
+      "id": "anchor:two-in-line",
+      "markdown": "[AC-01] and [BR-02] and [NEEDS CLARIFICATION]\n",
+      "outputs": {
+        "v2Kb": "[AC-01] and [BR-02] and [NEEDS CLARIFICATION]\n",
+        "v2Base": "[AC-01] and [BR-02] and [NEEDS CLARIFICATION]\n",
+        "v1Stable": "[AC-01] and [BR-02] and [NEEDS CLARIFICATION]\n",
+        "v1Stock": "\\[AC-01\\] and \\[BR-02\\] and \\[NEEDS CLARIFICATION\\]",
+        "v1Kb": "[AC-01] and [BR-02] and [NEEDS CLARIFICATION]\n",
+        "comment": "\\[AC-01\\] and \\[BR-02\\] and \\[NEEDS CLARIFICATION\\]"
+      }
+    },
+    {
+      "id": "anchor:ordinary-brackets",
+      "markdown": "[not an anchor] and [1] and []\n",
+      "outputs": {
+        "v2Kb": "\\[not an anchor\\] and \\[1\\] and \\[\\]\n",
+        "v2Base": "\\[not an anchor\\] and \\[1\\] and \\[\\]\n",
+        "v1Stable": "\\[not an anchor\\] and \\[1\\] and \\[\\]\n",
+        "v1Stock": "\\[not an anchor\\] and \\[1\\] and \\[\\]",
+        "v1Kb": "\\[not an anchor\\] and \\[1\\] and \\[\\]\n",
+        "comment": "\\[not an anchor\\] and \\[1\\] and \\[\\]"
+      }
+    },
+    {
+      "id": "mermaid:in-list",
+      "markdown": "- item\n\n  ```mermaid\n  graph TD\n    A --> B\n  ```\n",
+      "outputs": {
+        "v2Kb": "- item\n\n  ```mermaid\n  graph TD\n    A --> B\n  ```\n",
+        "v2Base": "- item\n\n  ```mermaid\n  graph TD\n    A --> B\n  ```\n",
+        "v1Stable": "- item\n\n  ```mermaid\n  graph TD\n    A --> B\n  ```\n",
+        "v1Stock": "- item\n\n  ```mermaid\n  graph TD\n    A --> B\n  ```",
+        "v1Kb": "- item\n\n  ```mermaid\n  graph TD\n    A --> B\n  ```\n"
+      }
+    },
+    {
+      "id": "mermaid:tilde-fence",
+      "markdown": "~~~mermaid\ngraph TD\n  A --> B\n~~~\n",
+      "outputs": {
+        "v2Kb": "```mermaid\ngraph TD\n  A --> B\n```\n",
+        "v2Base": "```mermaid\ngraph TD\n  A --> B\n```\n",
+        "v1Stable": "```mermaid\ngraph TD\n  A --> B\n```\n",
+        "v1Stock": "```mermaid\ngraph TD\n  A --> B\n```",
+        "v1Kb": "```mermaid\ngraph TD\n  A --> B\n```\n"
+      }
+    },
+    {
+      "id": "mermaid:extra-info",
+      "markdown": "```mermaid theme=dark\ngraph TD\n  A --> B\n```\n",
+      "outputs": {
+        "v2Kb": "```mermaid\ngraph TD\n  A --> B\n```\n",
+        "v2Base": "```mermaid\ngraph TD\n  A --> B\n```\n",
+        "v1Stable": "```mermaid\ngraph TD\n  A --> B\n```\n",
+        "v1Stock": "```mermaid\ngraph TD\n  A --> B\n```",
+        "v1Kb": "```mermaid\ngraph TD\n  A --> B\n```\n"
+      }
+    },
+    {
+      "id": "mermaid:empty",
+      "markdown": "```mermaid\n```\n",
+      "outputs": {
+        "v2Kb": "```mermaid\n```\n",
+        "v2Base": "```mermaid\n```\n",
+        "v1Stable": "```mermaid\n```\n",
+        "v1Stock": "```mermaid\n```",
+        "v1Kb": "```mermaid\n```\n"
+      }
+    },
+    {
+      "id": "mermaid:in-quote",
+      "markdown": "> ```mermaid\n> graph TD\n> ```\n",
+      "outputs": {
+        "v2Kb": "> ```mermaid\n> graph TD\n> ```\n",
+        "v2Base": "> ```mermaid\n> graph TD\n> ```\n",
+        "v1Stable": "> ```mermaid\n> graph TD\n> ```\n",
+        "v1Stock": "> ```mermaid\n> graph TD\n> ```",
+        "v1Kb": "> ```mermaid\n> graph TD\n> ```\n"
+      }
+    },
+    {
+      "id": "mermaid:uppercase",
+      "markdown": "```Mermaid\ngraph TD\n```\n",
+      "outputs": {
+        "v2Kb": "```Mermaid\ngraph TD\n```\n",
+        "v2Base": "```Mermaid\ngraph TD\n```\n",
+        "v1Stable": "```Mermaid\ngraph TD\n```\n",
+        "v1Stock": "```Mermaid\ngraph TD\n```",
+        "v1Kb": "```Mermaid\ngraph TD\n```\n"
+      }
+    },
+    {
+      "id": "mermaid:long-fence",
+      "markdown": "`````mermaid\ngraph TD\n  A[\"````\"] --> B\n`````\n",
+      "outputs": {
+        "v2Kb": "`````mermaid\ngraph TD\n  A[\"````\"] --> B\n`````\n",
+        "v2Base": "`````mermaid\ngraph TD\n  A[\"````\"] --> B\n`````\n",
+        "v1Stable": "`````mermaid\ngraph TD\n  A[\"````\"] --> B\n`````\n",
+        "v1Stock": "`````mermaid\ngraph TD\n  A[\"````\"] --> B\n`````",
+        "v1Kb": "`````mermaid\ngraph TD\n  A[\"````\"] --> B\n`````\n"
+      }
+    },
+    {
+      "id": "fence:unclosed",
+      "markdown": "```js\nlet a\n",
+      "outputs": {
+        "v2Kb": "```js\nlet a\n```\n",
+        "v2Base": "```js\nlet a\n```\n",
+        "v1Stable": "```js\nlet a\n```\n",
+        "v1Stock": "```js\nlet a\n```",
+        "v1Kb": "```js\nlet a\n```\n"
+      }
+    },
+    {
+      "id": "fence:info-proto",
+      "markdown": "```__proto__\nx\n```\n",
+      "outputs": {
+        "v2Kb": "```__proto__\nx\n```\n",
+        "v2Base": "```__proto__\nx\n```\n",
+        "v1Stable": "```__proto__\nx\n```\n",
+        "v1Stock": "```__proto__\nx\n```",
+        "v1Kb": "```__proto__\nx\n```\n"
+      }
+    },
+    {
+      "id": "fence:indented",
+      "markdown": "    indented code\n",
+      "outputs": {
+        "v2Kb": "```\nindented code\n```\n",
+        "v2Base": "```\nindented code\n```\n",
+        "v1Stable": "```\nindented code\n```\n",
+        "v1Stock": "```\nindented code\n```",
+        "v1Kb": "```\nindented code\n```\n"
+      }
+    },
+    {
+      "id": "table:pipe-escaped-in-text",
+      "markdown": "| a | b |\n| --- | --- |\n| a\\|b | c |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| a\\|b | c |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| a\\|b | c |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| a\\|b | c |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| a\\|b | c |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| a\\|b | c |\n",
+        "comment": "aba|bc"
+      }
+    },
+    {
+      "id": "table:code-span-with-pipe",
+      "markdown": "| a | b |\n| --- | --- |\n| `x | y` | c |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| \\`x | y\\` |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| \\`x | y\\` |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| \\`x | y\\` |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| \\`x | y\\` |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| \\`x | y\\` |\n",
+        "comment": "ab\\`xy\\`"
+      }
+    },
+    {
+      "id": "table:code-span-with-escaped-pipe",
+      "markdown": "| a | b |\n| --- | --- |\n| `x \\| y` | c |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| `x \\| y` | c |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| `x \\| y` | c |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| `x \\| y` | c |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| `x \\| y` | c |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| `x \\| y` | c |\n",
+        "comment": "ab`x | y`c"
+      }
+    },
+    {
+      "id": "table:hard-break-in-cell",
+      "markdown": "| a | b |\n| --- | --- |\n| line one<br>line two | c |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| line one&lt;br&gt;line two | c |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| line one&lt;br&gt;line two | c |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| line one&lt;br&gt;line two | c |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| line one&lt;br&gt;line two | c |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| line one&lt;br&gt;line two | c |\n",
+        "comment": "abline one&lt;br&gt;line twoc"
+      }
+    },
+    {
+      "id": "table:hard-break-backslash",
+      "markdown": "| a | b |\n| --- | --- |\n| one\\\ntwo | c |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| one\\\\ |  |\n| two | c |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| one\\\\ |  |\n| two | c |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| one\\\\ |  |\n| two | c |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| one\\\\ |  |\n| two | c |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| one\\\\ |  |\n| two | c |\n",
+        "comment": "abone\\\\twoc"
+      }
+    },
+    {
+      "id": "table:alignment",
+      "markdown": "| l | c | r |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n",
+      "outputs": {
+        "v2Kb": "| l | c | r |\n| :-- | :-: | --: |\n| 1 | 2 | 3 |\n",
+        "v2Base": "| l | c | r |\n| :-- | :-: | --: |\n| 1 | 2 | 3 |\n",
+        "v1Stable": "| l | c | r |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n",
+        "v1Stock": "| l | c | r |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n",
+        "v1Kb": "| l | c | r |\n| :-- | :-: | --: |\n| 1 | 2 | 3 |\n",
+        "comment": "lcr123"
+      }
+    },
+    {
+      "id": "table:alignment-only",
+      "markdown": "| a |\n| :---: |\n",
+      "outputs": {
+        "v2Kb": "| a |\n| :-: |\n",
+        "v2Base": "| a |\n| :-: |\n",
+        "v1Stable": "| a |\n| --- |\n",
+        "v1Stock": "| a |\n| --- |\n",
+        "v1Kb": "| a |\n| :-: |\n",
+        "comment": "a"
+      }
+    },
+    {
+      "id": "table:one-by-one",
+      "markdown": "| a |\n| --- |\n| b |\n",
+      "outputs": {
+        "v2Kb": "| a |\n| --- |\n| b |\n",
+        "v2Base": "| a |\n| --- |\n| b |\n",
+        "v1Stable": "| a |\n| --- |\n| b |\n",
+        "v1Stock": "| a |\n| --- |\n| b |\n",
+        "v1Kb": "| a |\n| --- |\n| b |\n",
+        "comment": "ab"
+      }
+    },
+    {
+      "id": "table:header-only",
+      "markdown": "| a | b |\n| --- | --- |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n",
+        "comment": "ab"
+      }
+    },
+    {
+      "id": "table:ragged-rows",
+      "markdown": "| a | b | c |\n| --- | --- | --- |\n| 1 |\n| 1 | 2 | 3 | 4 |\n",
+      "outputs": {
+        "v2Kb": "| a | b | c |\n| --- | --- | --- |\n| 1 |  |  |\n| 1 | 2 | 3 |\n",
+        "v2Base": "| a | b | c |\n| --- | --- | --- |\n| 1 |  |  |\n| 1 | 2 | 3 |\n",
+        "v1Stable": "| a | b | c |\n| --- | --- | --- |\n| 1 |  |  |\n| 1 | 2 | 3 |\n",
+        "v1Stock": "| a | b | c |\n| --- | --- | --- |\n| 1 |  |  |\n| 1 | 2 | 3 |\n",
+        "v1Kb": "| a | b | c |\n| --- | --- | --- |\n| 1 |  |  |\n| 1 | 2 | 3 |\n",
+        "comment": "abc1123"
+      }
+    },
+    {
+      "id": "table:empty-cells",
+      "markdown": "| a | b |\n| --- | --- |\n|  |  |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n|  |  |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n|  |  |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n|  |  |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n|  |  |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n|  |  |\n",
+        "comment": "ab"
+      }
+    },
+    {
+      "id": "table:inline-marks",
+      "markdown": "| **a** | *b* |\n| --- | --- |\n| `c` | [d](https://example.com) |\n",
+      "outputs": {
+        "v2Kb": "| **a** | *b* |\n| --- | --- |\n| `c` | [d](https://example.com) |\n",
+        "v2Base": "| **a** | *b* |\n| --- | --- |\n| `c` | [d](https://example.com) |\n",
+        "v1Stable": "| **a** | *b* |\n| --- | --- |\n| `c` | [d](https://example.com) |\n",
+        "v1Stock": "| **a** | *b* |\n| --- | --- |\n| `c` | [d](https://example.com) |\n",
+        "v1Kb": "| **a** | *b* |\n| --- | --- |\n| `c` | [d](https://example.com) |\n",
+        "comment": "**a***b*`c`[d](https://example.com)"
+      }
+    },
+    {
+      "id": "table:no-outer-pipes",
+      "markdown": "a | b\n--- | ---\n1 | 2\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "comment": "ab12"
+      }
+    },
+    {
+      "id": "table:wide-delimiter",
+      "markdown": "| a | b |\n| ----------- | ----- |\n| 1 | 2 |\n",
+      "outputs": {
+        "v2Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v2Base": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stable": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stock": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Kb": "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "comment": "ab12"
+      }
+    },
+    {
+      "id": "table:colspan-rowspan-html",
+      "markdown": "<table><tr><th colspan=\"2\">a</th></tr><tr><td rowspan=\"2\">1</td><td>2</td></tr><tr><td>3</td></tr></table>\n",
+      "outputs": {
+        "v2Kb": "&lt;table&gt;&lt;tr&gt;&lt;th colspan=\"2\"&gt;a&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td rowspan=\"2\"&gt;1&lt;/td&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;\n",
+        "v2Base": "&lt;table&gt;&lt;tr&gt;&lt;th colspan=\"2\"&gt;a&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td rowspan=\"2\"&gt;1&lt;/td&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;\n",
+        "v1Stable": "&lt;table&gt;&lt;tr&gt;&lt;th colspan=\"2\"&gt;a&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td rowspan=\"2\"&gt;1&lt;/td&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;\n",
+        "v1Stock": "&lt;table&gt;&lt;tr&gt;&lt;th colspan=\"2\"&gt;a&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td rowspan=\"2\"&gt;1&lt;/td&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;",
+        "v1Kb": "&lt;table&gt;&lt;tr&gt;&lt;th colspan=\"2\"&gt;a&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td rowspan=\"2\"&gt;1&lt;/td&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;\n",
+        "comment": "&lt;table&gt;&lt;tr&gt;&lt;th colspan=\"2\"&gt;a&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td rowspan=\"2\"&gt;1&lt;/td&gt;&lt;td&gt;2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;"
+      }
+    },
+    {
+      "id": "table:two-adjacent",
+      "markdown": "| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n",
+      "outputs": {
+        "v2Kb": "| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n",
+        "v2Base": "| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n",
+        "v1Stable": "| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n",
+        "v1Stock": "| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n",
+        "v1Kb": "| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n",
+        "comment": "a1\n\nb2"
+      }
+    },
+    {
+      "id": "table:with-image",
+      "markdown": "| a |\n| --- |\n| ![x](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001) |\n",
+      "outputs": {
+        "v2Kb": "| a |\n| --- |\n| ![x](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001) |\n",
+        "v2Base": "| a |\n| --- |\n| ![x](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001) |\n",
+        "v1Stable": "| a |\n| --- |\n| ![x](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001) |\n",
+        "v1Stock": "| a |\n| --- |\n| ![x](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001) |\n",
+        "v1Kb": "| a |\n| --- |\n| ![x](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001) |\n",
+        "comment": "a\n\n![x](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)"
+      }
+    },
+    {
+      "id": "table:after-paragraph-no-blank",
+      "markdown": "text\n| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+      "outputs": {
+        "v2Kb": "text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v2Base": "text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stable": "text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Stock": "text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "v1Kb": "text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "comment": "text\n\nab12"
+      }
+    },
+    {
+      "id": "inline:marks",
+      "markdown": "**bold** *italic* ~~strike~~ `code` ==highlight== <u>under</u> H~2~O x^2^\n",
+      "outputs": {
+        "v2Kb": "**bold** *italic* ~~strike~~ `code` ==highlight== &lt;u&gt;under&lt;/u&gt; H\\~2\\~O x^2^\n",
+        "v2Base": "**bold** *italic* ~~strike~~ `code` ==highlight== &lt;u&gt;under&lt;/u&gt; H\\~2\\~O x^2^\n",
+        "v1Stable": "**bold** *italic* ~~strike~~ `code` ==highlight== &lt;u&gt;under&lt;/u&gt; H\\~2\\~O x^2^\n",
+        "v1Stock": "**bold** *italic* ~~strike~~ `code` ==highlight== &lt;u&gt;under&lt;/u&gt; H\\~2\\~O x^2^",
+        "v1Kb": "**bold** *italic* ~~strike~~ `code` ==highlight== &lt;u&gt;under&lt;/u&gt; H\\~2\\~O x^2^\n",
+        "comment": "**bold** *italic* ~~strike~~ `code` ==highlight== &lt;u&gt;under&lt;/u&gt; H\\~2\\~O x^2^"
+      }
+    },
+    {
+      "id": "inline:nested-emphasis",
+      "markdown": "***bold italic*** and **bold *nested* bold**\n",
+      "outputs": {
+        "v2Kb": "***bold italic*** and **bold *nested* bold**\n",
+        "v2Base": "***bold italic*** and **bold *nested* bold**\n",
+        "v1Stable": "***bold italic*** and **bold *nested* bold**\n",
+        "v1Stock": "***bold italic*** and **bold *nested* bold**",
+        "v1Kb": "***bold italic*** and **bold *nested* bold**\n",
+        "comment": "***bold italic*** and **bold *nested* bold**"
+      }
+    },
+    {
+      "id": "inline:hard-break-spaces",
+      "markdown": "line one  \nline two\n",
+      "outputs": {
+        "v2Kb": "line one\\\nline two\n",
+        "v2Base": "line one\\\nline two\n",
+        "v1Stable": "line one\\\nline two\n",
+        "v1Stock": "line one\\\nline two",
+        "v1Kb": "line one\\\nline two\n",
+        "comment": "line one\\\nline two"
+      }
+    },
+    {
+      "id": "inline:hard-break-backslash",
+      "markdown": "line one\\\nline two\n",
+      "outputs": {
+        "v2Kb": "line one\\\nline two\n",
+        "v2Base": "line one\\\nline two\n",
+        "v1Stable": "line one\\\nline two\n",
+        "v1Stock": "line one\\\nline two",
+        "v1Kb": "line one\\\nline two\n",
+        "comment": "line one\\\nline two"
+      }
+    },
+    {
+      "id": "inline:escapes",
+      "markdown": "\\* \\_ \\# \\> \\` \\[ \\] \\( \\) \\! \\\\ \\| \\~\n",
+      "outputs": {
+        "v2Kb": "\\* \\_ # &gt; \\` \\[ \\] ( ) ! \\\\ | \\~\n",
+        "v2Base": "\\* \\_ # &gt; \\` \\[ \\] ( ) ! \\\\ | \\~\n",
+        "v1Stable": "\\* \\_ # &gt; \\` \\[ \\] ( ) ! \\\\ | \\~\n",
+        "v1Stock": "\\* \\_ # &gt; \\` \\[ \\] ( ) ! \\\\ | \\~",
+        "v1Kb": "\\* \\_ # &gt; \\` \\[ \\] ( ) ! \\\\ | \\~\n",
+        "comment": "\\* \\_ # &gt; \\` \\[ \\] ( ) ! \\\\ | \\~"
+      }
+    },
+    {
+      "id": "inline:special-leading-chars",
+      "markdown": "\\# not heading\n\n\\- not list\n\n1\\. not ordered\n\n\\> not quote\n",
+      "outputs": {
+        "v2Kb": "\\# not heading\n\n\\- not list\n\n1\\. not ordered\n\n&gt; not quote\n",
+        "v2Base": "\\# not heading\n\n\\- not list\n\n1\\. not ordered\n\n&gt; not quote\n",
+        "v1Stable": "\\# not heading\n\n\\- not list\n\n1\\. not ordered\n\n&gt; not quote\n",
+        "v1Stock": "\\# not heading\n\n\\- not list\n\n1\\. not ordered\n\n&gt; not quote",
+        "v1Kb": "\\# not heading\n\n\\- not list\n\n1\\. not ordered\n\n&gt; not quote\n",
+        "comment": "\\# not heading\n\n\\- not list\n\n1\\. not ordered\n\n&gt; not quote"
+      }
+    },
+    {
+      "id": "inline:star-underscore-words",
+      "markdown": "snake_case_word and 2*3*4 and a * b\n",
+      "outputs": {
+        "v2Kb": "snake_case_word and 2*3*4 and a \\* b\n",
+        "v2Base": "snake_case_word and 2*3*4 and a \\* b\n",
+        "v1Stable": "snake_case_word and 2*3*4 and a \\* b\n",
+        "v1Stock": "snake_case_word and 2*3*4 and a \\* b",
+        "v1Kb": "snake_case_word and 2*3*4 and a \\* b\n",
+        "comment": "snake_case_word and 2*3*4 and a \\* b"
+      }
+    },
+    {
+      "id": "inline:long-line",
+      "markdown": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\n",
+      "outputs": {
+        "v2Kb": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\n",
+        "v2Base": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\n",
+        "v1Stable": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\n",
+        "v1Stock": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word",
+        "v1Kb": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\n",
+        "comment": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"
+      }
+    },
+    {
+      "id": "inline:link-with-parens",
+      "markdown": "[a](https://example.com/a_(b)) and [c](<https://example.com/c d>)\n",
+      "outputs": {
+        "v2Kb": "[a](https://example.com/a_\\(b\\)) and [c](https://example.com/c%20d)\n",
+        "v2Base": "[a](https://example.com/a_\\(b\\)) and [c](https://example.com/c%20d)\n",
+        "v1Stable": "[a](https://example.com/a_\\(b\\)) and [c](https://example.com/c%20d)\n",
+        "v1Stock": "[a](https://example.com/a_\\(b\\)) and [c](https://example.com/c%20d)",
+        "v1Kb": "[a](https://example.com/a_\\(b\\)) and [c](https://example.com/c%20d)\n",
+        "comment": "[a](https://example.com/a_\\(b\\)) and [c](https://example.com/c%20d)"
+      }
+    },
+    {
+      "id": "inline:link-with-title-and-angle",
+      "markdown": "[a](<https://example.com/a> 'title')\n",
+      "outputs": {
+        "v2Kb": "[a](https://example.com/a \"title\")\n",
+        "v2Base": "[a](https://example.com/a \"title\")\n",
+        "v1Stable": "[a](https://example.com/a \"title\")\n",
+        "v1Stock": "[a](https://example.com/a \"title\")",
+        "v1Kb": "[a](https://example.com/a \"title\")\n",
+        "comment": "[a](https://example.com/a \"title\")"
+      }
+    },
+    {
+      "id": "inline:image-with-title",
+      "markdown": "![alt](https://example.com/a.png \"title\")\n",
+      "outputs": {
+        "v2Kb": "![alt](https://example.com/a.png \"title\")\n",
+        "v2Base": "![alt](https://example.com/a.png \"title\")\n",
+        "v1Stable": "![alt](https://example.com/a.png \"title\")\n",
+        "v1Stock": "![alt](https://example.com/a.png \"title\")",
+        "v1Kb": "![alt](https://example.com/a.png \"title\")\n",
+        "comment": "![alt](https://example.com/a.png \"title\")"
+      }
+    },
+    {
+      "id": "inline:footnote-like",
+      "markdown": "text[^1]\n\n[^1]: note\n",
+      "outputs": {
+        "v2Kb": "text^1\n\n[^1]: note\n",
+        "v2Base": "text[^1]\n\n[^1]: note\n",
+        "v1Stable": "text[^1](note)\n",
+        "v1Stock": "text[^1](note)",
+        "v1Kb": "text^1\n\n[^1]: note\n",
+        "comment": "text[^1](note)"
+      }
+    },
+    {
+      "id": "inline:setext",
+      "markdown": "Title\n=====\n\nSub\n---\n",
+      "outputs": {
+        "v2Kb": "Title\n=====\n\nSub\n---\n",
+        "v2Base": "Title\n=====\n\nSub\n---\n",
+        "v1Stable": "# Title\n\n## Sub\n",
+        "v1Stock": "# Title\n\n## Sub",
+        "v1Kb": "Title\n=====\n\nSub\n---\n",
+        "comment": "Title\n\nSub"
+      }
+    },
+    {
+      "id": "inline:hr-variants",
+      "markdown": "***\n\n___\n\n- - -\n",
+      "outputs": {
+        "v2Kb": "***\n\n___\n\n---\n",
+        "v2Base": "***\n\n___\n\n---\n",
+        "v1Stable": "---\n\n---\n\n---\n",
+        "v1Stock": "---\n\n---\n\n---",
+        "v1Kb": "***\n\n___\n\n---\n",
+        "comment": null
+      }
+    },
+    {
+      "id": "inline:blockquote-nested",
+      "markdown": "> a\n>> b\n> > > c\n",
+      "outputs": {
+        "v2Kb": "> a\n>\n> > b\n> >\n> > > c\n",
+        "v2Base": "> a\n>\n> > b\n> >\n> > > c\n",
+        "v1Stable": "> a\n>\n> > b\n> >\n> > > c\n",
+        "v1Stock": "> a\n>\n> > b\n> >\n> > > c",
+        "v1Kb": "> a\n>\n> > b\n> >\n> > > c\n",
+        "comment": "a\n\nb\n\nc"
+      }
+    },
+    {
+      "id": "inline:blockquote-with-list-and-code",
+      "markdown": "> - a\n> - b\n>\n> ```js\n> let x\n> ```\n",
+      "outputs": {
+        "v2Kb": "> - a\n> - b\n>\n> ```js\n> let x\n> ```\n",
+        "v2Base": "> - a\n> - b\n>\n> ```js\n> let x\n> ```\n",
+        "v1Stable": "> - a\n> - b\n>\n> ```js\n> let x\n> ```\n",
+        "v1Stock": "> - a\n> - b\n>\n> ```js\n> let x\n> ```",
+        "v1Kb": "> - a\n> - b\n>\n> ```js\n> let x\n> ```\n",
+        "comment": "ab\n\n`let x`"
+      }
+    },
+    {
+      "id": "inline:heading-trailing-hashes",
+      "markdown": "## Title ##\n\n###\n\n#nospace\n",
+      "outputs": {
+        "v2Kb": "## Title\n\n### \n\n#nospace\n",
+        "v2Base": "## Title\n\n### \n\n#nospace\n",
+        "v1Stable": "## Title\n\n### \n\n#nospace\n",
+        "v1Stock": "## Title\n\n### \n\n#nospace",
+        "v1Kb": "## Title\n\n### \n\n#nospace\n",
+        "comment": "Title\n\n#nospace"
+      }
+    },
+    {
+      "id": "inline:tabs-and-trailing-space",
+      "markdown": "text with trailing   \n\n\tcode-ish tab\n",
+      "outputs": {
+        "v2Kb": "text with trailing\n\n```\ncode-ish tab\n```\n",
+        "v2Base": "text with trailing\n\n```\ncode-ish tab\n```\n",
+        "v1Stable": "text with trailing\n\n```\ncode-ish tab\n```\n",
+        "v1Stock": "text with trailing\n\n```\ncode-ish tab\n```",
+        "v1Kb": "text with trailing\n\n```\ncode-ish tab\n```\n",
+        "comment": "text with trailing\n\n`code-ish tab`"
+      }
+    },
+    {
+      "id": "inline:wikilink-and-mention",
+      "markdown": "See [[Page name]] and @someone and #123\n",
+      "outputs": {
+        "v2Kb": "See \\[\\[Page name\\]\\] and @someone and #123\n",
+        "v2Base": "See \\[\\[Page name\\]\\] and @someone and #123\n",
+        "v1Stable": "See \\[\\[Page name\\]\\] and @someone and #123\n",
+        "v1Stock": "See \\[\\[Page name\\]\\] and @someone and #123",
+        "v1Kb": "See \\[\\[Page name\\]\\] and @someone and #123\n",
+        "comment": "See \\[\\[Page name\\]\\] and @someone and #123"
+      }
+    },
+    {
+      "id": "inline:html-entity-in-link",
+      "markdown": "[a &amp; b](https://example.com?a=1&amp;b=2)\n",
+      "outputs": {
+        "v2Kb": "[a & b](https://example.com?a=1&b=2)\n",
+        "v2Base": "[a & b](https://example.com?a=1&b=2)\n",
+        "v1Stable": "[a & b](https://example.com?a=1&b=2)\n",
+        "v1Stock": "[a & b](https://example.com?a=1&b=2)",
+        "v1Kb": "[a & b](https://example.com?a=1&b=2)\n",
+        "comment": "[a & b](https://example.com?a=1&b=2)"
+      }
+    }
+  ]
+}

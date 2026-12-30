@@ -1,0 +1,41 @@
+/* Autofill (ALY-235 BR-04): the browser paints autofilled fields with its own yellow or blue. Chrome ignores
+   background-color there, so an inset box-shadow in the field background token covers it, the text fill and
+   caret keep the text token, and the long background-color transition is the fallback for versions that
+   still paint the background. Input, Textarea and Select all sit on --ay-bg with --ay-t text. No px, only
+   --ay-* variables (token guard). The -webkit- and standard forms are separate rules on purpose: one unknown
+   selector would drop the whole list. */
+html.ay-v2 input:-webkit-autofill,
+html.ay-v2 input:-webkit-autofill:hover,
+html.ay-v2 input:-webkit-autofill:focus,
+html.ay-v2 input:-webkit-autofill:active,
+html.ay-v2 textarea:-webkit-autofill,
+html.ay-v2 textarea:-webkit-autofill:hover,
+html.ay-v2 textarea:-webkit-autofill:focus,
+html.ay-v2 textarea:-webkit-autofill:active,
+html.ay-v2 select:-webkit-autofill,
+html.ay-v2 select:-webkit-autofill:hover,
+html.ay-v2 select:-webkit-autofill:focus,
+html.ay-v2 select:-webkit-autofill:active {
+  box-shadow: 0 0 0 100vmax var(--ay-bg) inset;
+  -webkit-text-fill-color: var(--ay-t);
+  caret-color: var(--ay-t);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+html.ay-v2 input:autofill,
+html.ay-v2 input:autofill:hover,
+html.ay-v2 input:autofill:focus,
+html.ay-v2 input:autofill:active,
+html.ay-v2 textarea:autofill,
+html.ay-v2 textarea:autofill:hover,
+html.ay-v2 textarea:autofill:focus,
+html.ay-v2 textarea:autofill:active,
+html.ay-v2 select:autofill,
+html.ay-v2 select:autofill:hover,
+html.ay-v2 select:autofill:focus,
+html.ay-v2 select:autofill:active {
+  box-shadow: 0 0 0 100vmax var(--ay-bg) inset;
+  -webkit-text-fill-color: var(--ay-t);
+  caret-color: var(--ay-t);
+  transition: background-color 5000s ease-in-out 0s;
+}

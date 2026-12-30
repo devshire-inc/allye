@@ -1,0 +1,99 @@
+{
+  "auth": {
+    "signup": {
+      "error": "Error creating account. Please try again."
+    },
+    "invite": {
+      "already_used": "This invitation has already been used. The user is already active.",
+      "claim_failed": "The invitation could not be activated. Please request a new invitation.",
+      "membership_not_active": "Your membership in this organization is not active. Contact the organization administrator."
+    },
+    "login": {
+      "invalid_credentials": "Invalid email or password"
+    }
+  },
+  "common": {
+    "not_found": "not found",
+    "error": "Error",
+    "success": "Success"
+  },
+  "users": {
+    "access_manager_protected": "Only someone who manages access can change the access of a person who manages access",
+    "not_found": "User not found",
+    "member_deactivated": "This person's access is deactivated in your organization. Activate them instead of inviting them again.",
+    "not_found_in_tenant": "User not found in your tenant",
+    "supabase_sync_failed": "The member change was saved, but the authentication provider could not be updated. Retry the operation (for an invitation, resend it).",
+    "invited": "User invited successfully. An invitation email has been sent.",
+    "invite_accepted": "Invitation accepted successfully. Welcome to the platform!",
+    "updated": "User updated successfully",
+    "removed_from_organization": "The person was removed from your organization.",
+    "email_already_exists": "This person is already in your organization or was already invited",
+    "cannot_change_own_access_group": "You cannot change your own access group",
+    "invite_resent": "Invitation resent successfully."
+  },
+  "teams": {
+    "not_found": "Team not found",
+    "created": "Team created successfully",
+    "updated": "Team updated successfully",
+    "deleted": "Team deleted successfully",
+    "name_already_exists": "A team with this name already exists",
+    "prefix_already_exists": "A team with this prefix already exists"
+  },
+  "access_groups": {
+    "delete_default_error": "The default access group cannot be deleted",
+    "delete_conflict_users_error": "This access group still has people in it. Move them to another group before deleting it.",
+    "modules_retrieved": "Modules retrieved successfully",
+    "created": "Access group created successfully",
+    "updated": "Access group updated successfully",
+    "deleted": "Access group deleted successfully",
+    "not_found": "Access group not found",
+    "create_error": "Error creating access group",
+    "update_error": "Error updating access group",
+    "delete_error": "Error deleting access group",
+    "permission_added": "Permission added to access group successfully",
+    "permission_updated": "Permission updated successfully",
+    "permission_add_error": "Error adding permission to access group",
+    "permission_update_error": "Error updating permission",
+    "user_added": "User added to access group successfully",
+    "user_group_changed": "User group changed successfully",
+    "user_add_error": "Error adding user to access group",
+    "user_group_change_error": "Error changing user group",
+    "cannot_grant_missing_permission": "You cannot grant permissions you do not have",
+    "last_permission_holder": "This change would take these permissions away from the organization"
+  },
+  "memories": {
+    "not_found": "Memory not found",
+    "forbidden": "You do not have permission to modify this memory",
+    "skill_not_found": "Skill not found",
+    "embedding_unavailable": "Embedding service is temporarily unavailable; try again shortly",
+    "save_busy": "Save is busy with an identical request; try again shortly",
+    "team_header_rejected": "The requested team is not available",
+    "scope_required": "Missing permission: this route requires the memories scope named in the response",
+    "relocation_too_many_items": "A relocation request can carry at most 50 items"
+  },
+  "tenants": {
+    "not_found": "Organization not found"
+  },
+  "llm": {
+    "rate_limited": "Too many requests to the AI service; try again shortly"
+  },
+  "todos": {
+    "rate_limited": "Too many todo requests; try again shortly"
+  },
+  "storage": {
+    "path_outside_tenant": "The storage path is not inside your organization",
+    "entity_not_found": "The entity was not found",
+    "forbidden": "You do not have permission to change this attachment",
+    "attachment_not_found": "Attachment not found",
+    "path_mismatch": "The storage path does not match the entity",
+    "object_not_found": "The file was not uploaded",
+    "path_already_registered": "The storage path is already registered",
+    "verification_failed": "The file could not be verified; try again shortly",
+    "signing_failed": "The upload URL could not be created; try again shortly",
+    "invalid_dimensions": "The image dimensions are not supported",
+    "invalid_file_type": "File type not allowed",
+    "file_too_large": "The file exceeds the 10MB limit",
+    "rate_limited": "Too many upload requests, try again shortly",
+    "rate_limited_hourly": "Too many upload URL requests for your workspace this hour, try again in a while"
+  }
+}

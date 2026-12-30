@@ -1,0 +1,9 @@
+{
+  "name": "allye-mcp-railway-iac",
+  "private": true,
+  "description": "Tooling-only package: Railway IaC SDK used by .railway/railway.ts. Not part of the Python package or the Docker image.",
+  "devDependencies": {
+    "@railway/cli": "5.91.2",
+    "railway": "3.16.0"
+  }
+}

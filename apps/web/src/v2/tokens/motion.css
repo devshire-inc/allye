@@ -1,0 +1,37 @@
+/* v2 motion tokens (ALY-68, BR-06, AC-09). Values mirror DURATIONS_MS / EASING in scales.ts.
+   Rules: animate only `transform` and `opacity` (never layout or paint properties, no backdrop
+   filters); every duration collapses to 0s under prefers-reduced-motion. */
+:root {
+  --ay-ease: cubic-bezier(.2, .8, .2, 1);
+  /* Dock ease-in (ALY-215 D-12, Live.dc.html dock): an easing, so it is not zeroed under reduced motion. */
+  --ay-ease-in: cubic-bezier(.6, 0, .8, .4);
+  --ay-dur-rise: 0.4s;
+  --ay-dur-sheet: 0.3s;
+  --ay-dur-dim: 0.2s;
+  --ay-dur-toast: 0.2s;
+  --ay-dur-pop: 0.22s;
+  --ay-dur-drawer: 0.26s;
+  --ay-dur-push: 0.28s;
+}
+
+/* Entry keyframes, same as KEYFRAMES_AY in scales.ts (tailwind `animate-ay-*` utilities). */
+@keyframes ay-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ay-pulse { from { opacity: 1; } to { opacity: 0.5; } }
+@keyframes ay-pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ay-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes ay-drawer { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes ay-dim { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ay-toast { from { opacity: 0; transform: translate(-50%,10px); } to { opacity: 1; transform: translate(-50%,0); } }
+@keyframes ay-push { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ay-dur-rise: 0s;
+    --ay-dur-sheet: 0s;
+    --ay-dur-dim: 0s;
+    --ay-dur-toast: 0s;
+    --ay-dur-pop: 0s;
+    --ay-dur-drawer: 0s;
+    --ay-dur-push: 0s;
+  }
+}

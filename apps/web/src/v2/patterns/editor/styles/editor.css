@@ -1,0 +1,140 @@
+/* v2 editor and viewer prose (ALY-73.13; AC-02, D-01, D-14). Tokens only (the `ay` utilities through @apply),
+   scoped under `[data-ay-editor]`. Sources: the design boards NoteBlocks (headings, lists, quote,
+   callouts, code, table, inline marks), KB-Note. Every selector is `.ay-editor[data-ay-editor]` (the root
+   carries both): two attribute-class parts outrank the global v1 `.ProseMirror` / `.prose` rules of index.css
+   (list padding and margins, `li > p { display: inline }`, table, cell and image rules) without !important, and
+   each of those rules is reset below. Kind colors: note = info, tip = success, important = accent,
+   warning = warning, caution = danger. Selected by data attributes: nothing here depends on v1 classes. */
+
+/* ---- blocks ---- */
+/* One margin reset, then the stack gaps: `:not(:first-child)` outranks the reset (0,3,0 against 0,2,1). */
+.ay-editor[data-ay-editor] :is(p, ul, ol, li, pre, blockquote, table, hr, h1, h2, h3, h4, h5, h6, [data-callout]) { margin: 0; }
+.ay-editor[data-ay-editor] > :not(:first-child),
+.ay-editor[data-ay-editor] .ProseMirror > :not(:first-child) { @apply mt-ay-16; }
+.ay-editor[data-ay-editor] :is(li, blockquote, td, th, [data-callout]) > :not(:first-child) { @apply mt-ay-8; }
+.ay-editor[data-ay-editor] .ProseMirror { @apply outline-none; }
+/* The minimum height is the EMPTY state of both modes only (ALY-133 BR-04): an empty editor (a lone placeholder
+   paragraph) and an empty viewer root (`data-empty`, the viewer's empty-text state); any content sets the height, so viewer and editor do not shift. */
+.ay-editor[data-ay-editor] .ProseMirror:has(> p.is-editor-empty:only-child),
+.ay-editor[data-ay-editor][data-empty] { @apply min-h-ay-52; }
+.ay-editor[data-ay-editor][data-empty] > p { @apply text-ay-sm italic text-ay-m; }
+.ay-editor[data-ay-editor] p { @apply text-ay-lg leading-7 text-ay-t2; }
+.ay-editor[data-ay-editor] strong { @apply font-bold text-ay-t; }
+.ay-editor[data-ay-editor] em { @apply italic; }
+.ay-editor[data-ay-editor] s,
+.ay-editor[data-ay-editor] del { @apply text-ay-m line-through; }
+.ay-editor[data-ay-editor] hr { @apply border-0 border-t border-ay-b; }
+
+/* headings: mono scale 32 / 24 / 20 / 16, with the prototype's `# ` prefixes on the first three */
+.ay-editor[data-ay-editor] h1,
+.ay-editor[data-ay-editor] h2,
+.ay-editor[data-ay-editor] h3,
+.ay-editor[data-ay-editor] h4,
+.ay-editor[data-ay-editor] h5,
+.ay-editor[data-ay-editor] h6 { @apply font-mono font-bold text-ay-t; }
+.ay-editor[data-ay-editor] h1 { @apply text-ay-4xl tracking-tight; }
+.ay-editor[data-ay-editor] h2 { @apply text-ay-3xl; }
+.ay-editor[data-ay-editor] h3 { @apply text-ay-2xl; }
+.ay-editor[data-ay-editor] h4,
+.ay-editor[data-ay-editor] h5,
+.ay-editor[data-ay-editor] h6 { @apply font-sans text-ay-lg font-semibold text-ay-t2; }
+.ay-editor[data-ay-editor] h1::before { content: "# "; @apply text-ay-b2; }
+.ay-editor[data-ay-editor] h2::before { content: "## "; @apply text-ay-b2; }
+.ay-editor[data-ay-editor] h3::before { content: "### "; @apply text-ay-b2; }
+.ay-editor[data-ay-editor] > :is(h1, h2, h3, h4, h5, h6, hr):not(:first-child),
+.ay-editor[data-ay-editor] .ProseMirror > :is(h1, h2, h3, h4, h5, h6, hr):not(:first-child) { @apply mt-ay-24; }
+
+/* lists: glyph markers (reset of `.ProseMirror ul/ol/li/li > p`) */
+.ay-editor[data-ay-editor] ul,
+.ay-editor[data-ay-editor] ol { @apply pl-ay-24 text-ay-base leading-6 text-ay-t2; }
+.ay-editor[data-ay-editor] ul { list-style-type: disc; }
+.ay-editor[data-ay-editor] ol { list-style-type: decimal; }
+.ay-editor[data-ay-editor] ul ul { list-style-type: circle; }
+.ay-editor[data-ay-editor] ul ul ul { list-style-type: square; }
+.ay-editor[data-ay-editor] li { @apply text-ay-base; }
+.ay-editor[data-ay-editor] li:not(:first-child) { @apply mt-ay-8; }
+.ay-editor[data-ay-editor] li::marker { @apply font-mono text-ay-a; }
+.ay-editor[data-ay-editor] li > p { @apply block text-ay-base leading-6; }
+
+/* task lists (checkbox rows) */
+.ay-editor[data-ay-editor] ul[data-type="taskList"] { @apply list-none pl-ay-0; }
+.ay-editor[data-ay-editor] li[data-type="taskItem"] { @apply flex items-start gap-ay-10; }
+.ay-editor[data-ay-editor] li[data-type="taskItem"]::marker { content: none; }
+.ay-editor[data-ay-editor] li[data-type="taskItem"] > label { @apply mt-ay-2 flex shrink-0 select-none items-center; }
+.ay-editor[data-ay-editor] li[data-type="taskItem"] > div { @apply min-w-ay-0 flex-1; }
+.ay-editor[data-ay-editor] li[data-type="taskItem"][data-checked="true"] > div { @apply text-ay-m line-through; }
+.ay-editor[data-ay-editor] input[type="checkbox"] { @apply m-ay-0 mr-ay-8 accent-ay-a; }
+.ay-editor[data-ay-editor] li[data-type="taskItem"] input[type="checkbox"] { @apply mr-ay-0; }
+
+/* quote: a large mono quote mark in the accent */
+.ay-editor[data-ay-editor] blockquote { @apply relative py-ay-4 pl-ay-24 text-ay-xl font-medium text-ay-t2; }
+.ay-editor[data-ay-editor] blockquote::before { content: "\201C"; @apply absolute -top-ay-6 left-ay-0 font-mono text-ay-4xl text-ay-a; }
+.ay-editor[data-ay-editor] blockquote p { @apply text-ay-xl font-medium leading-normal; }
+
+/* callouts: icon tile + kind title + body (data-callout, role=note, data-callout-label) */
+.ay-editor[data-ay-editor] [data-callout] { @apply relative rounded-ay-16 border py-ay-14 pl-ay-52 pr-ay-14 text-ay-md text-ay-t; }
+.ay-editor[data-ay-editor] [data-callout]::before { content: attr(data-callout-label); @apply mb-ay-4 block text-ay-base font-semibold; }
+.ay-editor[data-ay-editor] [data-callout]::after { @apply absolute left-ay-14 top-ay-14 flex size-ay-28 items-center justify-center rounded-ay-8 text-ay-base font-bold; }
+.ay-editor[data-ay-editor] [data-callout] p,
+.ay-editor[data-ay-editor] [data-callout] li { @apply text-ay-md leading-normal text-ay-t; }
+.ay-editor[data-ay-editor] [data-callout="note"] { @apply border-ay-cs bg-ay-cs text-ay-cyan; }
+.ay-editor[data-ay-editor] [data-callout="note"]::after { content: "i"; @apply bg-ay-cs text-ay-cyan; }
+.ay-editor[data-ay-editor] [data-callout="tip"] { @apply border-ay-f bg-ay-as text-ay-a; }
+.ay-editor[data-ay-editor] [data-callout="tip"]::after { content: "\2713"; @apply bg-ay-f text-ay-a; }
+.ay-editor[data-ay-editor] [data-callout="important"] { @apply border-ay-b2 bg-ay-p text-ay-a; }
+.ay-editor[data-ay-editor] [data-callout="important"]::after { content: "\2605"; @apply bg-ay-b2 text-ay-a; }
+.ay-editor[data-ay-editor] [data-callout="warning"] { @apply border-ay-ws bg-ay-ws text-ay-warn; }
+.ay-editor[data-ay-editor] [data-callout="warning"]::after { content: "!"; @apply bg-ay-ws text-ay-warn; }
+.ay-editor[data-ay-editor] [data-callout="caution"] { @apply border-ay-rs bg-ay-rs text-ay-red; }
+.ay-editor[data-ay-editor] [data-callout="caution"]::after { content: "\00D7"; @apply bg-ay-rs text-ay-red; }
+
+/* code: figure with an optional header bar (language, copy: the code block controls of the menus slice) */
+.ay-editor[data-ay-editor] pre { @apply overflow-x-auto rounded-ay-16 border border-ay-b bg-ay-bg px-ay-16 py-ay-14 font-mono text-ay-sm leading-relaxed text-ay-t2; }
+.ay-editor[data-ay-editor] pre code { @apply border-0 bg-transparent p-ay-0 font-mono text-ay-sm text-ay-t2; white-space: pre; }
+.ay-editor[data-ay-editor] [data-ay-code-header] { @apply flex items-center gap-ay-8 border-b border-ay-b px-ay-12 py-ay-8 font-mono text-ay-xs text-ay-m; }
+.ay-editor[data-ay-editor] [data-ay-code-lang] { @apply rounded-ay-4 bg-ay-as px-ay-8 py-ay-2 text-ay-a; }
+.ay-editor[data-ay-editor] pre[data-kb-front-matter],
+.ay-editor[data-ay-editor] pre[data-kb-ref-defs] { @apply text-ay-m; }
+.ay-editor[data-ay-editor] [data-kb-raw] { @apply rounded-ay-4 bg-ay-rs px-ay-6 py-ay-2 font-mono text-ay-sm text-ay-red; }
+
+/* inline code, links, marks, anchors */
+.ay-editor[data-ay-editor] code { @apply rounded-ay-4 border border-ay-b bg-ay-r px-ay-6 py-ay-2 font-mono text-ay-md text-ay-a; white-space: pre-wrap; word-break: break-word; }
+.ay-editor[data-ay-editor] a { @apply text-ay-a underline decoration-ay-f underline-offset-2 hover:decoration-ay-a; }
+.ay-editor[data-ay-editor] mark { @apply rounded-ay-4 bg-ay-ws px-ay-2 text-ay-warn; }
+.ay-editor[data-ay-editor] sub,
+.ay-editor[data-ay-editor] sup { @apply text-ay-xs; }
+.ay-editor[data-ay-editor] [data-anchor] { @apply inline-flex items-center rounded-ay-4 border border-ay-f bg-ay-as px-ay-6 font-mono text-ay-sm font-semibold no-underline; }
+.ay-editor[data-ay-editor] [data-anchor] a { @apply text-ay-a no-underline; }
+.ay-editor[data-ay-editor] [data-anchor][data-deprecated] { @apply line-through opacity-60; }
+.ay-editor[data-ay-editor] [data-anchor][data-resolved] { @apply border-ay-b2 opacity-60; }
+.ay-editor[data-ay-editor] [data-anchor][data-resolved]::before { content: "\2713"; @apply mr-ay-2 text-ay-g; }
+.ay-editor[data-ay-editor] mark[data-clarification] { @apply bg-ay-ws px-ay-4 font-semibold text-ay-warn; }
+
+/* table: radius 16, mono header (reset of `.prose table / th / td` and `.markdown-table`). QA-002 (BR-05): full
+   width, a token border on every cell (empty ones too) and a cell min-width, in edit and view mode. Auto layout
+   (a fixed layout ignores the cell min-width): the table is the horizontal scroll box in the editor and the
+   viewer, and its row groups stay display:table at 100% so the columns align. */
+.ay-editor[data-ay-editor] table { @apply block w-full max-w-full overflow-x-auto rounded-ay-16 border border-ay-b bg-ay-p text-ay-base shadow-none; border-collapse: separate; border-spacing: 0; }
+.ay-editor[data-ay-editor] table > :is(thead, tbody, tfoot) { @apply w-full; display: table; }
+.ay-editor[data-ay-editor] th,
+.ay-editor[data-ay-editor] td { @apply min-w-ay-panel-label border border-ay-b px-ay-10 py-ay-8 text-left align-middle text-ay-base font-normal normal-case leading-normal tracking-normal text-ay-t2; }
+.ay-editor[data-ay-editor] th { @apply bg-transparent font-mono text-ay-xs font-normal text-ay-m; }
+.ay-editor[data-ay-editor] tbody tr:nth-child(even),
+.ay-editor[data-ay-editor] tbody tr:hover { @apply bg-transparent; }
+.ay-editor[data-ay-editor] td > p,
+.ay-editor[data-ay-editor] th > p { @apply text-ay-base leading-normal; }
+.ay-editor[data-ay-editor] .selectedCell { @apply bg-ay-as; }
+
+/* images and attachments (reset of `.ProseMirror img`) */
+.ay-editor[data-ay-editor] img { @apply my-ay-8 max-w-full rounded-ay-12; cursor: default; }
+.ay-editor[data-ay-editor] img:hover { box-shadow: none; }
+.ay-editor[data-ay-editor] .ProseMirror-selectednode { @apply outline-none ring-2 ring-ay-a; }
+.ay-editor[data-ay-editor] .kb-attachment-image,
+.ay-editor[data-ay-editor] [data-kb-attachment-image] { @apply inline-block rounded-ay-4 border border-dashed border-ay-b2 px-ay-6 text-ay-sm text-ay-m; }
+
+/* Mermaid frame and slots */
+.ay-editor[data-ay-editor] [data-kb-mermaid-slot] { @apply my-ay-16; }
+.ay-editor[data-ay-editor] [data-ay-mermaid] pre { @apply rounded-none border-0; }
+
+/* placeholder of the empty editor */
+.ay-editor[data-ay-editor] .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-ay-0 text-ay-m; }

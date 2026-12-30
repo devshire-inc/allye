@@ -1,0 +1,27 @@
+{
+  "status": 422,
+  "body": {
+    "timestamp": "2026-10-01T14:02:00.000Z",
+    "path": "/api/x",
+    "error": {
+      "statusCode": 422,
+      "message": {
+        "code": "TASK_INVALID_REFS",
+        "message": "Unknown or deprecated anchors.",
+        "details": {
+          "unknown": [
+            "AC-09"
+          ],
+          "deprecated": [
+            "BR-07"
+          ],
+          "valid": [
+            "AC-01",
+            "AC-04",
+            "BR-01"
+          ]
+        }
+      }
+    }
+  }
+}

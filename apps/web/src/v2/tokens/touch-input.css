@@ -1,0 +1,15 @@
+/* Touch input size (iOS focus zoom). iOS Safari, in the browser and in the installed PWA, zooms the page when
+   a field whose computed font-size is below 16px takes focus. Blocking that with maximum-scale or
+   user-scalable=no would also block pinch zoom (accessibility), so the fix is the type size: on touch devices
+   every text-entry field renders at 1rem, the 16px type step (TYPE_SCALE lg; the v2 root is pinned to 16px by
+   root.css). Desktop (pointer: fine) is untouched. One rule for every form: v2 Input, Textarea, Select, the
+   auth CodeInput and OTP field, and any legacy field. The selector is more specific than a bare utility class
+   such as text-ay-base, so it wins without !important. Fields that never open a keyboard (checkbox, radio,
+   range, file, color, button types) are left out. Pinned by tokens/__tests__/touch-input.test.ts. */
+@media (pointer: coarse) {
+  html input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]),
+  html textarea,
+  html select {
+    font-size: 1rem;
+  }
+}

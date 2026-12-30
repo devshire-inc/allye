@@ -1,0 +1,2 @@
+scripts/memory-eval/reports/parity.md -text
+scripts/memory-eval/attestation/*.json -text

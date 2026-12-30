@@ -1,0 +1,57 @@
+appId: app.devshire.allye
+productName: Allye
+
+asar: true
+
+directories:
+  output: dist-electron
+  buildResources: resources/icons
+
+files:
+  - "dist/**/*"
+  # Vite manifest copied from ../web/dist: build metadata for check:bundle, never shipped.
+  - "!dist/.vite{,/**/*}"
+  - "dist-main/**/*.js"
+  - "!node_modules/.cache"
+
+extraMetadata:
+  main: dist-main/main.js
+
+beforeBuild: ./scripts/skip-install.js
+afterPack: ./scripts/fuses.js
+
+mac:
+  target:
+    - dmg
+    - zip
+  category: public.app-category.developer-tools
+  icon: resources/icons/icon.icns
+  artifactName: "Allye-${version}-mac.${ext}"
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Development
+  icon: resources/icons
+  artifactName: "Allye-${version}-linux.${ext}"
+
+win:
+  target:
+    - nsis
+  icon: resources/icons/icon.ico
+  artifactName: "Allye-${version}-win.${ext}"
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+
+publish:
+  provider: github
+  owner: devshire-inc
+  repo: allye

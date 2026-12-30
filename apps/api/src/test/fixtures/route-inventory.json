@@ -1,0 +1,5933 @@
+[
+  {
+    "key": "DELETE /api/access-groups/:id",
+    "controller": "AccessGroupsController",
+    "handler": "delete",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/account",
+    "controller": "AccountController",
+    "handler": "deleteAccount",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthGuard plus RequireFreshReauth, AccountService.deleteAccount acts only on the authenticated user id and compares the typed email with that user",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/api-catalog/:id",
+    "controller": "ApiCatalogController",
+    "handler": "delete",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:delete"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/api-catalog/environments/:envId",
+    "controller": "ApiCatalogController",
+    "handler": "deleteEnvironment",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/auth/mfa/factor",
+    "controller": "AuthController",
+    "handler": "mfaDisable",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthGuard plus RequireSudo, removes the MFA factor of the authenticated user after a password check",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/auth/mfa/factors/:id",
+    "controller": "MfaBridgeController",
+    "handler": "unenroll",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: removes a factor; a verified one needs a prior verify on the same ticket; authorized only by the opaque mfaTicket bound to purpose and user in MfaTicketService, attempts capped, MFA_LOCKED per user, throttled 5 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/auth/pat/:id",
+    "controller": "PatController",
+    "handler": "revoke",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthGuard plus RequireSudo, PatService.revoke(ownerId, id) only matches a PAT owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/comments/:id",
+    "controller": "CommentsController",
+    "handler": "delete",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:delete"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/hook-credentials/:id",
+    "controller": "HookCredentialsController",
+    "handler": "revoke",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: HookCredentialsService.revoke(req.user, id) revokes only a credential owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/kb/attachments/:attachment",
+    "controller": "KbAttachmentsController",
+    "handler": "remove",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "kb:DELETE /api/kb/attachments/:attachment"
+  },
+  {
+    "key": "DELETE /api/kb/pages/:page",
+    "controller": "KbTrashController",
+    "handler": "remove",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbTrashService.delete(principal, source, page) needs write access to the page, per-user delete rate in KbRateLimiter",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/live/push/subscriptions",
+    "controller": "LivePushController",
+    "handler": "unsubscribe",
+    "guards": [
+      "AuthGuard",
+      "LiveInteractiveSessionGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: LiveInteractiveSessionGuard admits only a jwt interactive session; the delete is keyed by (req.user.userId, endpoint) so only the caller's own subscription can be removed, another user's identical endpoint is never touched; exempted from the team requirement in the exact DELETE /live/push/subscriptions shape; no sudo (removal only reduces what is sent)",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/memories/:id",
+    "controller": "MemoriesController",
+    "handler": "remove",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; RequireSudo, MemoriesService.delete(toMemoryScope(req), id) deletes only a memory the principal may write",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/memories/:id/skill-links/:skillId",
+    "controller": "MemoriesController",
+    "handler": "deleteSkillLink",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; MemorySkillLinkService.deleteLink(toMemoryScope(req), id, skillId) removes a link of an owned memory",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/oauth/grants/:grantId",
+    "controller": "OAuthGrantsController",
+    "handler": "revoke",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "oauth:DELETE /api/oauth/grants/:grantId"
+  },
+  {
+    "key": "DELETE /api/skills/:id",
+    "controller": "SkillsController",
+    "handler": "remove",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": true,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: RequireSudo, SkillsService.delete(id, user) applies the skill ownership policy",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/skills/:id/correlations/:targetId",
+    "controller": "SkillsController",
+    "handler": "deleteCorrelation",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.assertCorrelationAccess([id, targetId], user) runs before SkillCorrelationService.delete",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/skills/:id/maintainers/:userId",
+    "controller": "SkillsController",
+    "handler": "revokeMaintainer",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.revokeMaintainer applies the owner and governance policy and records an audit row",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/specs/:id/dependencies/:dependsOnSpecId",
+    "controller": "SpecsController",
+    "handler": "removeDependency",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/specs/:id/reviewers/:userId",
+    "controller": "SpecsController",
+    "handler": "removeReviewer",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/storage/attachments/:id",
+    "controller": "StorageController",
+    "handler": "deleteAttachment",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "storage authorizes in StorageService (tenant scope and entity access); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "storage:DELETE /api/storage/attachments/:id"
+  },
+  {
+    "key": "DELETE /api/tasks/:id/dependencies/:dependsOnTaskId",
+    "controller": "TasksController",
+    "handler": "removeDependency",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "bfla-tasks:DELETE /api/tasks/:id/dependencies/:dependsOnTaskId"
+  },
+  {
+    "key": "DELETE /api/teams/:id",
+    "controller": "TeamsController",
+    "handler": "delete",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:delete"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/teams/:teamId/members/:userId",
+    "controller": "TeamMembersController",
+    "handler": "removeMember",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:delete"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/todo-items/:id",
+    "controller": "TodoItemsController",
+    "handler": "remove",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: TodoItemsService.remove(req.user.userId, id) deletes only a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/todo-items/:id/checklist/:itemId",
+    "controller": "TodoItemsController",
+    "handler": "removeChecklistItem",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: the checklist service remove(req.user.userId, id, itemId) deletes an item of a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/user-llm-providers/:id",
+    "controller": "UserLlmProvidersController",
+    "handler": "remove",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: UserLlmProvidersService.delete(req.user.userId, id) deletes only a provider owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "DELETE /api/users/:id",
+    "controller": "UsersController",
+    "handler": "delete",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:delete"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/access-groups",
+    "controller": "AccessGroupsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/access-groups/:id",
+    "controller": "AccessGroupsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "access-groups:GET /api/access-groups/:id"
+  },
+  {
+    "key": "GET /api/access-groups/:id/permissions",
+    "controller": "AccessGroupsController",
+    "handler": "getPermissions",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/access-groups/:id/users",
+    "controller": "AccessGroupsController",
+    "handler": "getUsersInGroup",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/access-groups/available/modules",
+    "controller": "AccessGroupsController",
+    "handler": "getAvailableModules",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/access/invite-codes",
+    "controller": "InviteCodesController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: InviteCodesService.list reads and lazily creates the codes of req.user.userId only (3 slots, active users only), no id parameter",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/activity-events",
+    "controller": "ActivityEventsController",
+    "handler": "getActivity",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/activity-events/recent",
+    "controller": "ActivityEventsController",
+    "handler": "getRecentTeamActivity",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/api-catalog",
+    "controller": "ApiCatalogController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "api-catalog:GET /api/api-catalog"
+  },
+  {
+    "key": "GET /api/api-catalog/:id",
+    "controller": "ApiCatalogController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "api-catalog:GET /api/api-catalog/:id"
+  },
+  {
+    "key": "GET /api/api-catalog/:id/environments",
+    "controller": "ApiCatalogController",
+    "handler": "listEnvironments",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/api-catalog/:id/openapi",
+    "controller": "ApiCatalogController",
+    "handler": "getOpenApiSpec",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/api-catalog/:id/versions",
+    "controller": "ApiCatalogController",
+    "handler": "listVersions",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/api-catalog/search/apis",
+    "controller": "ApiCatalogController",
+    "handler": "searchApis",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "api-catalog:GET /api/api-catalog/search/apis"
+  },
+  {
+    "key": "GET /api/api-catalog/search/endpoints",
+    "controller": "ApiCatalogController",
+    "handler": "searchEndpoints",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "api-catalog:GET /api/api-catalog/search/endpoints"
+  },
+  {
+    "key": "GET /api/api-catalog/semantic/apis",
+    "controller": "ApiCatalogController",
+    "handler": "semanticSearchApis",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "api-catalog:GET /api/api-catalog/semantic/apis"
+  },
+  {
+    "key": "GET /api/api-catalog/semantic/endpoints",
+    "controller": "ApiCatalogController",
+    "handler": "semanticSearchEndpoints",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "api-catalog:GET /api/api-catalog/semantic/endpoints"
+  },
+  {
+    "key": "GET /api/audit/config",
+    "controller": "AuditController",
+    "handler": "getAuditConfig",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:audit:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/audit/logs",
+    "controller": "AuditController",
+    "handler": "getAuditLogs",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:audit:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/audit/skills",
+    "controller": "AuditController",
+    "handler": "getSkillAuditEvents",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:audit:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/audit/stats",
+    "controller": "AuditController",
+    "handler": "getAuditStats",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:audit:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/mfa/factors",
+    "controller": "MfaBridgeController",
+    "handler": "factors",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: lists the ticket owner's factors (header x-mfa-ticket); authorized only by the opaque mfaTicket bound to purpose and user in MfaTicketService, attempts capped, MFA_LOCKED per user, throttled 5 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/mfa/status",
+    "controller": "AuthController",
+    "handler": "mfaStatus",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthService.getMfaStatus(req.user.userId) reports the MFA state of the caller only",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/oauth/:provider/start",
+    "controller": "OAuthBridgeController",
+    "handler": "start",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: starts a social sign-in; creates only a short-lived state record, redirect and target allow-listed (exact web origin, fixed allye:// URI), code_challenge format checked, throttled 20 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/oauth/callback",
+    "controller": "OAuthBridgeController",
+    "handler": "callback",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: provider return; authorized only by the HttpOnly ob_state cookie bound to a single-use state record (never the query), answers a one-time code and no token, throttled 30 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/pat",
+    "controller": "PatController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: PatService.list(ownerId) returns only the PATs owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/profile",
+    "controller": "AuthController",
+    "handler": "getProfile",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthService.getProfile reads the profile of req.user.userId (tenant from the principal), no id parameter",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/comments",
+    "controller": "CommentsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "comments:GET /api/comments"
+  },
+  {
+    "key": "GET /api/epics",
+    "controller": "EpicsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/epics/:id",
+    "controller": "EpicsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "epics:GET /api/epics/:id"
+  },
+  {
+    "key": "GET /api/events/poll",
+    "controller": "EventsController",
+    "handler": "poll",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: tenant and team come from req.user (400 when absent) and the poll is bounded to limit 1000, no id in the request",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/events/stream",
+    "controller": "EventsController",
+    "handler": "stream",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: SSE stream keyed by the principal tenant, team and user from req.user; 400 before the connection opens when any is missing",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/hook-credentials",
+    "controller": "HookCredentialsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: HookCredentialsService.list(req.user) lists the hook credentials of the caller only",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/attachments/:attachment/url",
+    "controller": "KbAttachmentsController",
+    "handler": "url",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "kb:GET /api/kb/attachments/:attachment/url"
+  },
+  {
+    "key": "GET /api/kb/pages/:page",
+    "controller": "KbPagesController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "kb:GET /api/kb/pages/:page"
+  },
+  {
+    "key": "GET /api/kb/pages/:page/backlinks",
+    "controller": "KbLinksController",
+    "handler": "backlinks",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbLinksService.backlinks(ctx, principal, page, ...) lists links only for a page the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/pages/:page/diff",
+    "controller": "KbVersionsController",
+    "handler": "diff",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbVersionsService.diffVersions(principal, page, ...) reads only a page the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/pages/:page/outline",
+    "controller": "KbSectionsController",
+    "handler": "outline",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbSectionsService.outline(principal, page) reads only a page the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/pages/:page/section",
+    "controller": "KbSectionsController",
+    "handler": "read",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbSectionsService.readSection(principal, page, ...) reads only a page the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/pages/:page/versions",
+    "controller": "KbVersionsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbVersionsService.listVersions(principal, page, ...) reads only a page the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/pages/:page/versions/:version",
+    "controller": "KbVersionsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbVersionsService.getVersion(principal, page, version) reads only a page the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/pages/resolve",
+    "controller": "KbPagesController",
+    "handler": "resolve",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbPagesService.resolveByPath(principal, path) resolves only pages in spaces the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/search",
+    "controller": "KbSearchController",
+    "handler": "searchPages",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "kb:GET /api/kb/search"
+  },
+  {
+    "key": "GET /api/kb/settings/embeddings",
+    "controller": "KbTenantSettingsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbTenantSettingsService.embeddings(principal) reads the tenant setting only after assertAdmin (isTenantAdmin of kb-policy)",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/spaces",
+    "controller": "KbSpacesController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbSpacesService.list(principal, { teamId }) lists only the spaces the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/spaces/:space/activity",
+    "controller": "KbSpaceActivityController",
+    "handler": "activity",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbSpaceActivityService.activity(principal, space, ...) lists activity only of a space the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/spaces/:space/trash",
+    "controller": "KbTrashController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbTrashService.list(principal, space) lists trash only of a space the principal may manage",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/spaces/:space/tree",
+    "controller": "KbPagesController",
+    "handler": "tree",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbPagesService.tree(principal, space, ...) lists only a space the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/specs/:spec/pages",
+    "controller": "KbLinksController",
+    "handler": "specPages",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbLinksService.specPages(ctx, principal, spec, ...) lists only pages the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/kb/usage",
+    "controller": "KbUsageController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbUsageService.usage(principal) aggregates tenant usage only for a tenant admin (isTenantAdmin of kb-policy)",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/legal/versions",
+    "controller": "TermsController",
+    "handler": "versions",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: returns only the constant current Terms and Privacy version strings, no user data, throttled 30 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/live",
+    "controller": "LiveController",
+    "handler": "read",
+    "guards": [
+      "AuthGuard",
+      "LiveReadGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: LiveReadGuard (after AuthGuard) admits a JWT, a PAT with agent_runs:read, or a hook credential; LiveReadService.read gets only tenant and user from the verified principal",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/live/push/vapid-key",
+    "controller": "LivePushController",
+    "handler": "vapidKey",
+    "guards": [
+      "AuthGuard",
+      "LiveInteractiveSessionGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: LiveInteractiveSessionGuard admits only a jwt interactive session (PAT, MCP delegation, hook and execution tokens are interactive_session_required); the route returns the public VAPID key from configuration and nothing user-specific, push_not_configured (404) when the keys are not set; a GET, so no sudo and no team requirement",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/live/requests/:id/wait",
+    "controller": "LiveRequestsController",
+    "handler": "wait",
+    "guards": [
+      "AuthGuard",
+      "HookOnlyGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: HookOnlyGuard admits only an alyh_ hook credential; wait loads the request by tenant and id and requires the principal user and the opening hookCredentialId, else not_found; the answer is an allow-list",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/live/runs/:id/events",
+    "controller": "LiveController",
+    "handler": "readEvents",
+    "guards": [
+      "AuthGuard",
+      "LiveReadGuard",
+      "LiveInteractiveGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "live:GET /api/live/runs/:id/events"
+  },
+  {
+    "key": "GET /api/live/runs/:id/requests",
+    "controller": "LiveRunRequestsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "LiveInteractiveSessionGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: LiveInteractiveSessionGuard admits only a jwt interactive session (PAT, MCP delegation, hook and execution tokens are interactive_session_required); the read service proves the run belongs to the caller's user and tenant before reading, else not_found (other user, other tenant and unknown run are identical); a GET, so no sudo and no team requirement",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/members",
+    "controller": "MembersController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: tenant member directory: MembersService.list(req.user.tenantId) with paging capped at 100, for any authenticated member of the tenant",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/memories",
+    "controller": "MemoriesController",
+    "handler": "findAll",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:GET /api/memories",
+    "coverageIds": [
+      "team-header-memories:GET /api/memories"
+    ]
+  },
+  {
+    "key": "GET /api/memories/:id",
+    "controller": "MemoriesController",
+    "handler": "findOne",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:GET /api/memories/:id"
+  },
+  {
+    "key": "GET /api/memories/:id/graph",
+    "controller": "MemoriesController",
+    "handler": "getGraph",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:GET /api/memories/:id/graph"
+  },
+  {
+    "key": "GET /api/memories/:id/relations",
+    "controller": "MemoriesController",
+    "handler": "getRelations",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:GET /api/memories/:id/relations"
+  },
+  {
+    "key": "GET /api/memories/:id/skill-links",
+    "controller": "MemoriesController",
+    "handler": "getSkillLinks",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; MemorySkillLinkService.getMemorySkillLinks(toMemoryScope(req), id) lists links of a memory visible to the principal",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/memories/graph",
+    "controller": "MemoriesController",
+    "handler": "getFullGraph",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:GET /api/memories/graph"
+  },
+  {
+    "key": "GET /api/memories/preferences",
+    "controller": "MemoriesController",
+    "handler": "getPreferences",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; MemoriesService.getPreferencesBriefing(userId, tenantId) briefs the caller own preferences, tenant from the guard-resolved principal",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/memories/relocation-candidates",
+    "controller": "MemoriesController",
+    "handler": "listRelocationCandidates",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; RelocationService.listCandidates(toMemoryContext(req)) lists candidates of the principal only",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/memories/stats",
+    "controller": "MemoriesController",
+    "handler": "getStats",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:GET /api/memories/stats"
+  },
+  {
+    "key": "GET /api/memories/tags",
+    "controller": "MemoriesController",
+    "handler": "listTags",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:GET /api/memories/tags"
+  },
+  {
+    "key": "GET /api/oauth/grants",
+    "controller": "OAuthGrantsController",
+    "handler": "list",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: no AuthGuard: the handler authenticates the Supabase bearer itself (identity.authenticate) and lists grants of that user only, frontend origin required",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/organization/settings",
+    "controller": "OrganizationController",
+    "handler": "getSettings",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/organization/tenant",
+    "controller": "OrganizationController",
+    "handler": "getTenant",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/organization/usage",
+    "controller": "OrganizationController",
+    "handler": "getUsage",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "every active member may see the plan, its limits and the amounts used: numbers only, for the organization of the session",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: OrganizationService.getUsage reads only req.user.tenantId and req.user.userId and answers numbers",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/projects",
+    "controller": "ProjectsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/projects/:id",
+    "controller": "ProjectsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "projects:GET /api/projects/:id"
+  },
+  {
+    "key": "GET /api/projects/:id/apps",
+    "controller": "ProjectAppsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/projects/:id/overview",
+    "controller": "ProjectInsightsController",
+    "handler": "overview",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/projects/:id/task-graph",
+    "controller": "ProjectInsightsController",
+    "handler": "taskGraph",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills",
+    "controller": "SkillsController",
+    "handler": "findAll",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.list(user, options) returns only skills the caller may view (scope and team filter applied in the service)",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id",
+    "controller": "SkillsController",
+    "handler": "findOne",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "skills:GET /api/skills/:id"
+  },
+  {
+    "key": "GET /api/skills/:id/correlations",
+    "controller": "SkillsController",
+    "handler": "getCorrelations",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "skills:GET /api/skills/:id/correlations"
+  },
+  {
+    "key": "GET /api/skills/:id/distributions/:distributionId",
+    "controller": "SkillsController",
+    "handler": "getDistribution",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.get checks the caller access to the skill and the distribution",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/export/:format",
+    "controller": "SkillsController",
+    "handler": "exportSkill",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.export(id, format, user) exports only a skill the caller may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/lifecycle",
+    "controller": "SkillsController",
+    "handler": "getLifecycle",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.getLifecycle checks the caller access to the skill",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/maintainers",
+    "controller": "SkillsController",
+    "handler": "listMaintainers",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.listMaintainers checks the caller access to the skill",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/maintainers/audit",
+    "controller": "SkillsController",
+    "handler": "listMaintainerGrantAudits",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.listMaintainerGrantAudits checks the caller authority over the skill",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/memory-links",
+    "controller": "SkillsController",
+    "handler": "getMemoryLinks",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: MemoryScopeGuard checks the memory read scope, then MemorySkillLinkService.getSkillMemoryLinks checks skill access first and lists only visible memories",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/rating",
+    "controller": "SkillsController",
+    "handler": "getUserRating",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.getUserRating(id, user) reads only the rating of the caller",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/releases",
+    "controller": "SkillsController",
+    "handler": "listReleaseHistory",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.listReleaseHistory(id, user, options) lists releases of a skill the caller may view, paging clamped to 100",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/releases/:releaseId",
+    "controller": "SkillsController",
+    "handler": "getReleaseHistoryItem",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.getReleaseHistoryItem checks the caller access to the skill before returning the release",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/releases/:releaseId/artifact",
+    "controller": "SkillsController",
+    "handler": "readCanonicalArtifact",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.readCanonicalArtifact checks skill access and the expected canonicalHash for the release",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/revisions",
+    "controller": "SkillsController",
+    "handler": "listRevisions",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "skills:GET /api/skills/:id/revisions"
+  },
+  {
+    "key": "GET /api/skills/:id/submissions/:submissionId",
+    "controller": "SkillsController",
+    "handler": "getSubmission",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.getSubmission checks the caller access to the skill and the submission",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/:id/submissions/:submissionId/decision",
+    "controller": "SkillsController",
+    "handler": "getSubmissionDecision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.getSubmissionDecision checks the caller access to the skill and the submission",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/correlations/batch",
+    "controller": "SkillsController",
+    "handler": "getBatchCorrelations",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.assertSkillsReadable(ids, user) gates the batch and filterReadableCorrelations drops unreadable rows",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/distribution-execution/jwks",
+    "controller": "DistributionExecutionController",
+    "handler": "jwks",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: publishes the public JWK set of the skill distribution execution signer so runtimes can verify tokens; no private material",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/export/merged",
+    "controller": "SkillsController",
+    "handler": "exportMerged",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.exportMerged(user, format, officialOnly) merges only skills the caller may read",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/marketplace/list",
+    "controller": "SkillsController",
+    "handler": "listMarketplace",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: retired legacy marketplace listing: rejectMarketplace() always throws the API-owned 410 and never reaches a service or the database",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/marketplace/search",
+    "controller": "SkillsController",
+    "handler": "searchMarketplace",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: retired legacy marketplace search: rejectMarketplace() always throws the API-owned 410 and never reaches a service or the database",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/marketplace/top",
+    "controller": "SkillsController",
+    "handler": "getTopMarketplace",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: retired legacy top marketplace ranking: rejectMarketplace() always throws the API-owned 410 and never reaches a service or the database",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/skills/resolve/:slug",
+    "controller": "SkillsController",
+    "handler": "resolve",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.resolveSkill(user, slug) resolves a slug only among skills the caller may view",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs",
+    "controller": "SpecsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "specs:GET /api/specs"
+  },
+  {
+    "key": "GET /api/specs/:id",
+    "controller": "SpecsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "specs:GET /api/specs/:id"
+  },
+  {
+    "key": "GET /api/specs/:id/anchors",
+    "controller": "SpecsController",
+    "handler": "anchors",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs/:id/context",
+    "controller": "SpecsController",
+    "handler": "context",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs/:id/coverage",
+    "controller": "SpecsController",
+    "handler": "coverage",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs/:id/dependencies",
+    "controller": "SpecsController",
+    "handler": "listDependencies",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs/:id/reviewers",
+    "controller": "SpecsController",
+    "handler": "listReviewers",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs/:id/versions",
+    "controller": "SpecsController",
+    "handler": "listVersions",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs/:id/versions/:from/diff/:to",
+    "controller": "SpecsController",
+    "handler": "diff",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/specs/:id/versions/:version",
+    "controller": "SpecsController",
+    "handler": "getVersion",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/storage/:id",
+    "controller": "StorageController",
+    "handler": "deliverAttachment",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "storage authorizes in StorageService (tenant scope and entity access); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "storage:GET /api/storage/:id"
+  },
+  {
+    "key": "GET /api/storage/attachments",
+    "controller": "StorageController",
+    "handler": "listAttachments",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "storage authorizes in StorageService (tenant scope and entity access); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "storage:GET /api/storage/attachments"
+  },
+  {
+    "key": "GET /api/tasks",
+    "controller": "TasksController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "tasks:GET /api/tasks"
+  },
+  {
+    "key": "GET /api/tasks/:id",
+    "controller": "TasksController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "tasks:GET /api/tasks/:id"
+  },
+  {
+    "key": "GET /api/tasks/:id/dependencies",
+    "controller": "TasksController",
+    "handler": "listDependencies",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/tasks/next",
+    "controller": "TasksController",
+    "handler": "next",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/teams",
+    "controller": "TeamsController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/teams/:id",
+    "controller": "TeamsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "teams:GET /api/teams/:id"
+  },
+  {
+    "key": "GET /api/teams/:teamId/members",
+    "controller": "TeamMembersController",
+    "handler": "findByTeam",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: TeamMembersService.findByTeam runs assertTeamInTenant(tenantId, callerUserId, teamId) before listing the members",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/teams/summary",
+    "controller": "TeamsController",
+    "handler": "summary",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "tenant-scoped id, name and prefix of live teams for filter dropdowns; no member data",
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: TeamsService.listSummary(req.user.tenantId) lists the tenant teams for any authenticated member, tenant taken from the principal",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items",
+    "controller": "TodoItemsController",
+    "handler": "findAll",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: TodoItemsService.findAll(req.user.userId, filters) filters on the caller todos",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/:id",
+    "controller": "TodoItemsController",
+    "handler": "findOne",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: TodoItemsService.findOne(req.user.userId, id) reads a todo only when it belongs to the caller",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/categories",
+    "controller": "TodoItemsController",
+    "handler": "getCategories",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getCategories(req.user.userId) lists the categories used by the caller todos",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/overdue",
+    "controller": "TodoItemsController",
+    "handler": "getOverdue",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getOverdue(req.user.userId, specContext) lists the overdue todos of the caller",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/search",
+    "controller": "TodoItemsController",
+    "handler": "search",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: search(req.user.userId, q) searches only the caller todos",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/stats",
+    "controller": "TodoItemsController",
+    "handler": "getStats",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getStats(req.user.userId) counts the todos of the caller",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/tags",
+    "controller": "TodoItemsController",
+    "handler": "getTags",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getTags(req.user.userId) lists the tags used by the caller todos",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/upcoming",
+    "controller": "TodoItemsController",
+    "handler": "getUpcoming",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getUpcoming(req.user.userId, days) lists the caller todos due within the window",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/views",
+    "controller": "TodoItemsController",
+    "handler": "getViewCounts",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getViewCounts(req.user.userId, query) counts the caller todos per view bucket",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/todo-items/views/:bucket",
+    "controller": "TodoItemsController",
+    "handler": "getView",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getView(req.user.userId, bucket, query) lists one view bucket of the caller todos",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/user-llm-providers",
+    "controller": "UserLlmProvidersController",
+    "handler": "findAll",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: UserLlmProvidersService.findAll(req.user.userId) lists the caller providers only",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/user-llm-providers/:id",
+    "controller": "UserLlmProvidersController",
+    "handler": "findOne",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: UserLlmProvidersService.findOne(req.user.userId, id) matches the id inside the caller providers",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/user-settings",
+    "controller": "UserSettingsController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getOrCreate(req.user.userId) reads the settings row of the caller and returns only the theme",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/user-settings/default-team",
+    "controller": "UserSettingsController",
+    "handler": "getDefaultTeam",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: getDefaultTeam(tenantContext(req)) reads the default team of the caller in the principal tenant",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/users",
+    "controller": "UsersController",
+    "handler": "list",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/users/:id",
+    "controller": "UsersController",
+    "handler": "get",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/users/access-groups/available",
+    "controller": "UsersController",
+    "handler": "getAvailableAccessGroups",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "GET /health",
+    "controller": "HealthController",
+    "handler": "getHealth",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: unauthenticated liveness probe for the deploy workflow, answers only status ok and the release sha",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/access-groups/:id",
+    "controller": "AccessGroupsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "access-groups:PATCH /api/access-groups/:id",
+    "coverageIds": [
+      "bfla-access-groups:PATCH /api/access-groups/:id"
+    ]
+  },
+  {
+    "key": "PATCH /api/access-groups/:id/permissions/:permissionId",
+    "controller": "AccessGroupsController",
+    "handler": "updatePermission",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/access-groups/:id/users/:userId",
+    "controller": "AccessGroupsController",
+    "handler": "changeUserGroup",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/api-catalog/:id",
+    "controller": "ApiCatalogController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "api-catalog:PATCH /api/api-catalog/:id"
+  },
+  {
+    "key": "PATCH /api/api-catalog/:id/endpoints/:method/*",
+    "controller": "ApiCatalogController",
+    "handler": "updateEndpoint",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/api-catalog/:id/environments/reorder",
+    "controller": "ApiCatalogController",
+    "handler": "reorderEnvironments",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/api-catalog/:id/restore",
+    "controller": "ApiCatalogController",
+    "handler": "restore",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/api-catalog/:id/versions/:versionId/activate",
+    "controller": "ApiCatalogController",
+    "handler": "activateVersion",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/api-catalog/environments/:envId",
+    "controller": "ApiCatalogController",
+    "handler": "updateEnvironment",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/auth/language",
+    "controller": "AuthController",
+    "handler": "updateLanguage",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthService.updateLanguage writes the language of req.user.userId only",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/auth/profile",
+    "controller": "AuthController",
+    "handler": "updateProfile",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthService.updateProfile writes the profile row of req.user.userId only, the DTO carries no user id",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/auth/tenant-settings",
+    "controller": "AuthController",
+    "handler": "updateTenantSettings",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/comments/:id",
+    "controller": "CommentsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "comments:PATCH /api/comments/:id"
+  },
+  {
+    "key": "PATCH /api/epics/:id",
+    "controller": "EpicsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "epics:PATCH /api/epics/:id",
+    "coverageIds": [
+      "bfla-epics:PATCH /api/epics/:id"
+    ]
+  },
+  {
+    "key": "PATCH /api/memories/:id",
+    "controller": "MemoriesController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:PATCH /api/memories/:id"
+  },
+  {
+    "key": "PATCH /api/memories/:id/skill-links/:skillId",
+    "controller": "MemoriesController",
+    "handler": "updateSkillLink",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; requireOwned(scope, id) runs first, then MemorySkillLinkService changes the link of an owned memory",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/organization/mfa",
+    "controller": "OrganizationController",
+    "handler": "updateMfa",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/organization/settings",
+    "controller": "OrganizationController",
+    "handler": "updateSettings",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/organization/tenant",
+    "controller": "OrganizationController",
+    "handler": "updateTenant",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/projects/:id",
+    "controller": "ProjectsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "projects:PATCH /api/projects/:id",
+    "coverageIds": [
+      "bfla-projects:PATCH /api/projects/:id",
+      "mass-projects:PATCH /api/projects/:id"
+    ]
+  },
+  {
+    "key": "PATCH /api/projects/:id/apps/:appId",
+    "controller": "ProjectAppsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/skills/:id",
+    "controller": "SkillsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "skills:PATCH /api/skills/:id"
+  },
+  {
+    "key": "PATCH /api/skills/:id/correlations/:targetId",
+    "controller": "SkillsController",
+    "handler": "updateCorrelation",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.assertCorrelationAccess([id, targetId], user) runs before SkillCorrelationService.update",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/specs/:id",
+    "controller": "SpecsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "specs:PATCH /api/specs/:id",
+    "coverageIds": [
+      "bfla-specs:PATCH /api/specs/:id",
+      "mass-specs:PATCH /api/specs/:id"
+    ]
+  },
+  {
+    "key": "PATCH /api/tasks/:id",
+    "controller": "TasksController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "tasks:PATCH /api/tasks/:id",
+    "coverageIds": [
+      "bfla-tasks:PATCH /api/tasks/:id",
+      "mass-tasks:PATCH /api/tasks/:id"
+    ]
+  },
+  {
+    "key": "PATCH /api/teams/:id",
+    "controller": "TeamsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "teams:PATCH /api/teams/:id",
+    "coverageIds": [
+      "bfla-teams:PATCH /api/teams/:id"
+    ]
+  },
+  {
+    "key": "PATCH /api/teams/:teamId/members/:userId",
+    "controller": "TeamMembersController",
+    "handler": "updateRole",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:update"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/todo-items/:id",
+    "controller": "TodoItemsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: TodoItemsService.update(req.user.userId, id, dto) updates only a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/todo-items/:id/checklist/:itemId",
+    "controller": "TodoItemsController",
+    "handler": "updateChecklistItem",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: the checklist service update(req.user.userId, id, itemId, dto) edits an item of a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/todo-items/:id/priority",
+    "controller": "TodoItemsController",
+    "handler": "updatePriority",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: updatePriority(req.user.userId, id, priority) changes a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/todo-items/:id/status",
+    "controller": "TodoItemsController",
+    "handler": "updateStatus",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: updateStatus(req.user.userId, id, status) changes a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/user-llm-providers/:id",
+    "controller": "UserLlmProvidersController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: UserLlmProvidersService.update(req.user.userId, id, dto) updates only a provider owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/user-settings",
+    "controller": "UserSettingsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: update(req.user.userId, dto) writes the settings row of the caller; the DTO carries only the theme",
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/users/:id",
+    "controller": "UsersController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:update"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "mass-users:PATCH /api/users/:id"
+  },
+  {
+    "key": "PATCH /api/users/:id/access-group",
+    "controller": "UsersController",
+    "handler": "updateAccessGroup",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PATCH /api/users/:id/status",
+    "controller": "UsersController",
+    "handler": "updateStatus",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:update"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/access-groups",
+    "controller": "AccessGroupsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/access-groups/:id/permissions",
+    "controller": "AccessGroupsController",
+    "handler": "addPermission",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/access-groups/:id/users",
+    "controller": "AccessGroupsController",
+    "handler": "addUserToGroup",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/access/invite-code/redeem",
+    "controller": "InviteCodesController",
+    "handler": "redeem",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: invite code is the proof (60-bit single-use code, atomic UPDATE ... WHERE used_at IS NULL under the wave advisory lock); route throttle 10/min plus 10 attempts/hour per IP (HMAC key in AuthBridgeStore.hit); one 422 for every invalid cause; neutral 202 otherwise",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/access/link/inspect",
+    "controller": "AccessController",
+    "handler": "inspect",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: access link holder proof (256-bit single-use token in the body, entry re-checked approved and unexpired on every call); route throttle 10/min plus a per-link inspect attempt cap; inspect never consumes the link",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/access/redeem",
+    "controller": "AccessController",
+    "handler": "redeem",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: access link holder proof (256-bit single-use token in the body; entry re-checked and atomically claimed before any side effect); route throttle 10/min plus a per-link attempt cap; terms and password validated before the claim; the email comes from the entry, never from the body",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/access/social/complete",
+    "controller": "AccessController",
+    "handler": "completeSocial",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: single-use intent bound to the verified provider identity (sealed record, 15 min, consumed atomically); terms checked before the intent is spent; capacity re-checked under the advisory lock; route throttle 10/min; the email comes from the intent, never from the body",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/account/export",
+    "controller": "AccountController",
+    "handler": "exportAccount",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthGuard plus RequireFreshReauth, AccountExportService reads only rows of the authenticated user id and of tenants that user solely owns; throttle 3/hour",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/agent-runs/events",
+    "controller": "AgentRunsController",
+    "handler": "ingest",
+    "guards": [
+      "AuthGuard",
+      "HookOnlyGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: HookOnlyGuard admits only an alyh_ hook credential; the principal (user, tenant, hookCredentialId) comes from req.user, never the body",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/api-catalog/:id/environments",
+    "controller": "ApiCatalogController",
+    "handler": "createEnvironment",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/api-catalog/:id/versions",
+    "controller": "ApiCatalogController",
+    "handler": "createVersion",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/api-catalog/import/file",
+    "controller": "ApiCatalogController",
+    "handler": "importFile",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/api-catalog/import/url",
+    "controller": "ApiCatalogController",
+    "handler": "importUrl",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:api_catalog:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/audit/cleanup",
+    "controller": "AuditController",
+    "handler": "cleanupOldLogs",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:audit:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/accept-invite",
+    "controller": "AuthController",
+    "handler": "acceptInvite",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: invitee has no session yet; AuthService.acceptInvite redeems the invitation token carried in the body (only the global throttler applies)",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/accept-invite/join",
+    "controller": "AuthController",
+    "handler": "joinInvite",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: InviteService.joinInvite accepts only a web session of the person of the invitation token and activates only that membership",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/accept-invite/preview",
+    "controller": "AuthController",
+    "handler": "previewInvite",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: invitee has no session yet; AuthService.previewInvite answers only the organization name and the step to the holder of the invitation token, and changes nothing",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/change-password",
+    "controller": "AuthController",
+    "handler": "changePassword",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthGuard plus RequireSudo, AuthService.changePassword acts on req.user.userId only, never an id from the request",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/forgot-password",
+    "controller": "AuthController",
+    "handler": "forgotPassword",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: pre-login password reset request taking only an email; AuthService.forgotPassword sends the reset mail",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/login",
+    "controller": "AuthController",
+    "handler": "login",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: credential exchange: email and password in the body are checked by AuthService.login, which issues the session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/logout",
+    "controller": "AuthController",
+    "handler": "logout",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: AuthService.logout revokes the refresh token carried in the body, so no bearer is required to end a session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/admin-reset",
+    "controller": "AuthController",
+    "handler": "mfaAdminReset",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/complete",
+    "controller": "AuthController",
+    "handler": "mfaComplete",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: second login step: the body carries only the Supabase access token, verified by AuthService.completeMfa, throttled 5 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/enroll",
+    "controller": "MfaBridgeController",
+    "handler": "enroll",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: enrolls a TOTP factor for the ticket owner; authorized only by the opaque mfaTicket bound to purpose and user in MfaTicketService, attempts capped, MFA_LOCKED per user, throttled 5 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/setup-session",
+    "controller": "AuthController",
+    "handler": "mfaSetupSession",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthService re-checks the caller own password to open an MFA enrolment session for req.user only",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/sudo-start",
+    "controller": "MfaBridgeController",
+    "handler": "sudoStart",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: acts only for the authenticated principal (AuthGuard, no PAT or delegation), needs a confirmed email, issues a sudo mfaTicket for that user only, throttled 5 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/sudo-verify",
+    "controller": "AuthController",
+    "handler": "mfaSudoVerify",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: step-up for the authenticated principal: the Supabase token is verified against the caller session by AuthService",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/verify",
+    "controller": "MfaBridgeController",
+    "handler": "verify",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: verifies a TOTP code; authorized only by the opaque mfaTicket bound to purpose and user in MfaTicketService, attempts capped, MFA_LOCKED per user, throttled 5 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/mfa/verify-enrollment",
+    "controller": "MfaBridgeController",
+    "handler": "verifyEnrollment",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: verifies the first TOTP code; authorized only by the opaque mfaTicket bound to purpose and user in MfaTicketService, attempts capped, MFA_LOCKED per user, throttled 5 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/oauth/:provider/start-with-link",
+    "controller": "OAuthBridgeController",
+    "handler": "startWithLink",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: starts a social sign-in from an access link; the link token is validated (peek, not consumed) and only its sha256 is kept in the short-lived state record, redirect and target allow-listed, code_challenge format checked, throttled 20 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/oauth/exchange",
+    "controller": "OAuthBridgeController",
+    "handler": "exchange",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: redeems a single-use 60 s code bound to the client by a PKCE verifier compared in constant time (a wrong verifier burns it), same payload as login, throttled 10 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/pat",
+    "controller": "PatController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: AuthGuard plus RequireSudo, PatService.create mints a token owned by req.user.userId",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/refresh-token",
+    "controller": "AuthController",
+    "handler": "refreshToken",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: session renewal: AuthService.refreshToken validates the refresh token from the body, no access token exists yet",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/resend-verification",
+    "controller": "AuthController",
+    "handler": "resendVerification",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: unverified accounts cannot log in, so the resend of the verification mail takes only an email",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/reset-password",
+    "controller": "AuthController",
+    "handler": "resetPassword",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: completes the reset with the emailed reset token in the body (AuthService.resetPassword), caller has no session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/signup",
+    "controller": "AuthController",
+    "handler": "signup",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: account creation by definition has no principal yet; throttled to 3 signups per minute per IP",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/social-login",
+    "controller": "AuthController",
+    "handler": "socialLogin",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: AuthService.socialLogin verifies the identity provider token in the body and issues the session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/switch-organization",
+    "controller": "AuthController",
+    "handler": "switchOrganization",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: AuthenticationService.switchOrganization accepts only a web session with a refresh token of the same person and sign-in, and answers 404 unless the caller is an active member of the organization",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/switch-team",
+    "controller": "AuthController",
+    "handler": "switchTeam",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: AuthService.switchTeam looks the teamMember row up for (req.user.userId, teamId) in req.user.tenantId and answers 403 when the caller is not a member or the team is of another organization",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/terms/accept",
+    "controller": "TermsController",
+    "handler": "accept",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: records acceptance only for req.user.userId from AuthGuard, takes no id from the body or path, so no cross-user target exists",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/verify-email",
+    "controller": "AuthController",
+    "handler": "verifyEmail",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: AuthService.verifyEmail redeems the emailed verification token from the body, caller has no session yet",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/comments",
+    "controller": "CommentsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/comments/:id/reactions",
+    "controller": "CommentsController",
+    "handler": "toggleReaction",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/comments/:id/resolve",
+    "controller": "CommentsController",
+    "handler": "resolve",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/comments/:id/unresolve",
+    "controller": "CommentsController",
+    "handler": "unresolve",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/embeddings/generate",
+    "controller": "EmbeddingsController",
+    "handler": "generateEmbedding",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: stateless provider call: embeds the posted text for a caller with memories:update and reads or writes no stored data",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/embeddings/generate/batch",
+    "controller": "EmbeddingsController",
+    "handler": "batchGenerateEmbeddings",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: stateless provider call: embeds up to 50 posted texts for a caller with memories:update and reads or writes no stored data",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/embeddings/index/memories",
+    "controller": "EmbeddingsController",
+    "handler": "indexMemories",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "team-header-embeddings:POST /api/embeddings/index/memories"
+  },
+  {
+    "key": "POST /api/embeddings/search",
+    "controller": "EmbeddingsController",
+    "handler": "searchSimilar",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: vector search runs with tenantId and userId from req.user passed to the embeddings repository query",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/epics",
+    "controller": "EpicsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "bfla-epics:POST /api/epics"
+  },
+  {
+    "key": "POST /api/epics/:id/cancel",
+    "controller": "EpicsController",
+    "handler": "cancel",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/epics/:id/reopen",
+    "controller": "EpicsController",
+    "handler": "reopen",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/hook-pairings",
+    "controller": "HookPairingsController",
+    "handler": "start",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: handler-level AuthGuard, HookPairingsService.start pairs for req.user (and the MCP delegation) with 10 starts per hour",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/hook-pairings/exchange",
+    "controller": "HookPairingsController",
+    "handler": "exchange",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: the unauthenticated hook trades its one-time pairing code (body) for an alyh_ credential, throttled 10 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/internal/mcp/grants/check",
+    "controller": "McpGrantCheckController",
+    "handler": "check",
+    "guards": [
+      "McpServiceGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: McpServiceGuard authenticates the MCP service bearer; the handler also rejects a request without mcpServicePrincipal",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/attachments/:attachment/complete",
+    "controller": "KbAttachmentsController",
+    "handler": "complete",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbAttachmentsService.complete(ctx, principal, id) checks write access to the page owning the attachment",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages",
+    "controller": "KbPagesController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbPagesService.create(principal, source, dto) checks write access to the target space; only picked fields of the body are used",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/attachments/sign",
+    "controller": "KbAttachmentsController",
+    "handler": "sign",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbAttachmentDownloadService.signBatch(ctx, principal, page, ...) signs only for a page the principal may read",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/attachments/upload-url",
+    "controller": "KbAttachmentsController",
+    "handler": "uploadUrl",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbAttachmentsService.requestUpload(ctx, principal, page, ...) checks write access to the page before issuing the URL",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/copy",
+    "controller": "KbCopyController",
+    "handler": "copy",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbCopyService.copy(principal, source, page, dto) needs read on the source and write on the target space",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/move",
+    "controller": "KbMoveController",
+    "handler": "move",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbMoveService.move(principal, source, page, dto) needs write on the source and the destination space",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/presence",
+    "controller": "KbPresenceController",
+    "handler": "heartbeat",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbPresenceService.heartbeat(ctx, principal, page) needs read access to the page, behind a per-user in-flight slot",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/purge",
+    "controller": "KbTrashPurgeController",
+    "handler": "purge",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbTrashPurgeController.purge refuses a PAT itself (req.user.isPat, 403); KbPurgeNowService.purge then requires the kb-policy write and delete capabilities of the page",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/redact",
+    "controller": "KbVersionsController",
+    "handler": "redact",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbRedactService redacts a page only after the kb-policy check for the principal, 5 calls per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/restore",
+    "controller": "KbTrashController",
+    "handler": "restore",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbTrashService.restore(principal, source, page) needs write access to the trashed page",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/session/close",
+    "controller": "KbPresenceController",
+    "handler": "closeSession",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbVersionsService.closeOwnSession closes only the session of the principal, behind a per-user in-flight slot",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/pages/:page/versions/:version/restore",
+    "controller": "KbVersionsController",
+    "handler": "restore",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbVersionsService.restoreVersion(principal, source, page, version, ...) needs write access to the page",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/kb/personal/capture",
+    "controller": "KbCaptureController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbCaptureService.capture(principal, source, dto) writes into the personal space of the principal",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/live/push/subscriptions",
+    "controller": "LivePushController",
+    "handler": "subscribe",
+    "guards": [
+      "AuthGuard",
+      "LiveInteractiveSessionGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: LiveInteractiveSessionGuard admits only a jwt interactive session; the subscription is bound to req.user.userId (no user in the body), validated by endpoint-guard (https, push-service host allow-list, no userinfo, port 443, public DNS answers, key lengths) with at most 10 per user, and exempted from the team requirement in the exact POST /live/push/subscriptions shape because it is per user and ignores X-Team-Id; no sudo (registering a browser endpoint of the caller's own)",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/live/requests",
+    "controller": "LiveRequestsController",
+    "handler": "open",
+    "guards": [
+      "AuthGuard",
+      "HookOnlyGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: HookOnlyGuard admits only an alyh_ hook credential; the principal (user, tenant, hookCredentialId) comes from req.user and the run must belong to it, never the body",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/live/requests/:id/ack",
+    "controller": "LiveRequestsController",
+    "handler": "ack",
+    "guards": [
+      "AuthGuard",
+      "HookOnlyGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: HookOnlyGuard admits only an alyh_ hook credential; ack loads the request by tenant and id and requires the principal user and the opening hookCredentialId, else not_found",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/live/requests/:id/cancel",
+    "controller": "LiveRequestsController",
+    "handler": "cancel",
+    "guards": [
+      "AuthGuard",
+      "HookOnlyGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: HookOnlyGuard admits only an alyh_ hook credential; cancel loads the request by tenant and id and requires the principal user and the opening hookCredentialId, else not_found",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/live/requests/:id/decision",
+    "controller": "LiveRequestDecisionController",
+    "handler": "decide",
+    "guards": [
+      "AuthGuard",
+      "LiveInteractiveSessionGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: LiveInteractiveSessionGuard admits only a jwt interactive session (every other token class is interactive_session_required); decide loads the request by tenant and id and requires the owning user, else not_found; sudo is not required because a decision answers one single-use request guarded by the stateless nonce and the live session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/memories/:id/access",
+    "controller": "MemoriesController",
+    "handler": "updateAccess",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; MemoriesService.updateAccessCount(toMemoryScope(req), id) touches only a memory visible to the principal",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/memories/:id/skill-links",
+    "controller": "MemoriesController",
+    "handler": "createSkillLink",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; MemorySkillLinkService.createLink(toMemoryScope(req), id, dto) links a memory the principal owns",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/memories/relocation-candidates/apply",
+    "controller": "MemoriesController",
+    "handler": "applyRelocations",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; RelocationService.applyRelocations(toMemoryContext(req), relocations) moves memories the principal may write",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/memories/relocation-candidates/dismiss",
+    "controller": "MemoriesController",
+    "handler": "dismissRelocation",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; RelocationService.dismiss(toMemoryContext(req)) dismisses the principal own candidates",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/memories/save",
+    "controller": "MemoriesController",
+    "handler": "save",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: MemoryScopeGuard on the class; SmartMemoryService.save(toMemoryContext(req), dto) writes under the principal user, tenant and team",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/memories/search",
+    "controller": "MemoriesController",
+    "handler": "search",
+    "guards": [
+      "AuthGuard",
+      "MemoryScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "memories:POST /api/memories/search"
+  },
+  {
+    "key": "POST /api/project-apps/resolve",
+    "controller": "ProjectAppsResolveController",
+    "handler": "resolve",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/projects",
+    "controller": "ProjectsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "bfla-projects:POST /api/projects",
+    "coverageIds": [
+      "mass-projects:POST /api/projects",
+      "team-header-projects:POST /api/projects"
+    ]
+  },
+  {
+    "key": "POST /api/projects/:id/apps",
+    "controller": "ProjectAppsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/projects/:id/apps/:appId/archive",
+    "controller": "ProjectAppsController",
+    "handler": "archive",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/projects/:id/apps/:appId/unarchive",
+    "controller": "ProjectAppsController",
+    "handler": "unarchive",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/projects/:id/archive",
+    "controller": "ProjectsController",
+    "handler": "archive",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/projects/:id/unarchive",
+    "controller": "ProjectsController",
+    "handler": "unarchive",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills",
+    "controller": "SkillsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.create(user, dto) derives the skill scope, owner and maintainer policy server-side",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/archive",
+    "controller": "SkillsController",
+    "handler": "archive",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.archive applies the owner and maintainer lifecycle policy",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/correlations",
+    "controller": "SkillsController",
+    "handler": "createCorrelation",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.assertCorrelationAccess([id, skill_b_id], user) runs before SkillCorrelationService.create",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/:distributionId/complete",
+    "controller": "SkillsController",
+    "handler": "completeDistribution",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": true,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: AllowSkillDistributionExecutionToken lets the execution JWT through AuthGuard; SkillDistributionService.complete verifies the bearer against the distribution",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/:distributionId/execution-context",
+    "controller": "SkillsController",
+    "handler": "executionContext",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.executionContext authorizes the caller and mints the short-lived execution token",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/:distributionId/fail",
+    "controller": "SkillsController",
+    "handler": "failDistribution",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": true,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: AllowSkillDistributionExecutionToken lets the execution JWT through AuthGuard; SkillDistributionService.fail verifies the bearer against the distribution",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/:distributionId/preflight",
+    "controller": "SkillsController",
+    "handler": "preflightDistribution",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": true,
+    "disposition": "token-authenticated",
+    "reason": "token-authenticated: AllowSkillDistributionExecutionToken lets the execution JWT through AuthGuard; SkillDistributionService.preflight verifies the bearer against the distribution",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/export",
+    "controller": "SkillsController",
+    "handler": "requestClaudeExport",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.requestClaudeExport authorizes the caller for the skill and the release",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/remove",
+    "controller": "SkillsController",
+    "handler": "removeDistribution",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.remove authorizes the caller for the skill and the distribution",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/request",
+    "controller": "SkillsController",
+    "handler": "requestInitialDistribution",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.request for the first install (distributions/request) authorizes the caller for the skill and runs the distribution gate",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/results",
+    "controller": "SkillsController",
+    "handler": "multiRuntimeDistributionResults",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.multiRuntimeResults authorizes the caller for the skill and its distributions",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/rollback",
+    "controller": "SkillsController",
+    "handler": "requestRollback",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.requestRollback authorizes the caller for the skill and the target release",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/distributions/update",
+    "controller": "SkillsController",
+    "handler": "requestDistribution",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.request for an update (distributions/update) authorizes the caller for the skill and runs the distribution gate",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/fork",
+    "controller": "SkillsController",
+    "handler": "fork",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.fork(id, user, dto) authorizes the source release and the personal target in the service",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/maintainers",
+    "controller": "SkillsController",
+    "handler": "grantMaintainer",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.grantMaintainer applies the owner and governance policy and records an audit row",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/rate",
+    "controller": "SkillsController",
+    "handler": "rate",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.rate(id, user, rating) records the rating of the caller on a skill the caller may view",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/releases/:releaseId/artifact/compatibility",
+    "controller": "SkillsController",
+    "handler": "readArtifactWithCompatibility",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.readCanonicalArtifact gates the artifact, then SkillDistributionService.evaluateCompatibility decides",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/releases/:releaseId/compatibility",
+    "controller": "SkillsController",
+    "handler": "evaluateCompatibility",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillDistributionService.evaluateCompatibility(user, ...) evaluates a release the caller may read",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions",
+    "controller": "SkillsController",
+    "handler": "createRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.createRevision applies the maintainer policy of the skill",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions/:revisionId/deprecate",
+    "controller": "SkillsController",
+    "handler": "deprecateRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.deprecateRevision applies the maintainer policy of the skill",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions/:revisionId/reopen",
+    "controller": "SkillsController",
+    "handler": "reopenRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.reopenRevision applies the maintainer policy of the skill",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions/:revisionId/restore",
+    "controller": "SkillsController",
+    "handler": "restoreRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.restoreRevision applies the maintainer policy of the skill",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions/:revisionId/review",
+    "controller": "SkillsController",
+    "handler": "reviewRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.reviewRevision applies the governance review authorization",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions/:revisionId/revoke",
+    "controller": "SkillsController",
+    "handler": "revokeRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.revokeRevision applies the governance authorization",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions/:revisionId/submit",
+    "controller": "SkillsController",
+    "handler": "submitRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.submitRevision applies the maintainer policy of the skill",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revisions/publish",
+    "controller": "SkillsController",
+    "handler": "publishRevision",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.publishRevision applies the maintainer and governance policy",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/revoke",
+    "controller": "SkillsController",
+    "handler": "revoke",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.revoke applies the governance authorization for the whole skill",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/submissions",
+    "controller": "SkillsController",
+    "handler": "submitForReview",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.submitForReview applies the maintainer policy and opens a submission",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/:id/trash",
+    "controller": "SkillsController",
+    "handler": "trash",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.trash applies the owner and maintainer lifecycle policy",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/import",
+    "controller": "SkillsController",
+    "handler": "import",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.importFromGithub(user, dto) creates personal drafts owned by the caller, destination ownership derived in the service",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/import/file",
+    "controller": "SkillsController",
+    "handler": "importFile",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.importFromFile(user, dto) creates personal drafts owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/import/list",
+    "controller": "SkillsController",
+    "handler": "listGithubFiles",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.listGithubFiles(url) lists markdown files of a public repository; nothing tenant-owned is read",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/submissions/:submissionId/decision",
+    "controller": "SkillsController",
+    "handler": "decideSubmission",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: SkillsService.decideSubmission applies the GovernanceAuthorizationService review rules",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/skills/validate",
+    "controller": "SkillsController",
+    "handler": "validateCanonicalPackage",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "skills authorize in SkillsService (canView, maintainer and admin checks); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "read-only-lookup",
+    "reason": "read-only-lookup: CanonicalSkillValidator.validate is a static check of the posted package: nothing stored, executed or read from the tenant",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs",
+    "controller": "SpecsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "bfla-specs:POST /api/specs",
+    "coverageIds": [
+      "mass-specs:POST /api/specs"
+    ]
+  },
+  {
+    "key": "POST /api/specs/:id/approve",
+    "controller": "SpecsController",
+    "handler": "approve",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/back-to-draft",
+    "controller": "SpecsController",
+    "handler": "backToDraft",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/cancel",
+    "controller": "SpecsController",
+    "handler": "cancel",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/dependencies",
+    "controller": "SpecsController",
+    "handler": "addDependency",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/remove-approval",
+    "controller": "SpecsController",
+    "handler": "removeApproval",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/reopen",
+    "controller": "SpecsController",
+    "handler": "reopen",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/reviewers",
+    "controller": "SpecsController",
+    "handler": "addReviewers",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/submit",
+    "controller": "SpecsController",
+    "handler": "submit",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/tasks/bulk",
+    "controller": "SpecTasksController",
+    "handler": "bulkCreate",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/:id/versions/:version/revert",
+    "controller": "SpecsController",
+    "handler": "revert",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/specs/validate",
+    "controller": "SpecsController",
+    "handler": "validate",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:select"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/storage/attachments",
+    "controller": "StorageController",
+    "handler": "createAttachment",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "storage authorizes in StorageService (tenant scope and entity access); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: StorageService.createAttachment(buildProjectsContext(req), dto) validates entity ownership inside the service, tenant from the principal",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/storage/sign",
+    "controller": "StorageController",
+    "handler": "signAttachments",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "storage authorizes in StorageService (tenant scope and entity access); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "storage:POST /api/storage/sign"
+  },
+  {
+    "key": "POST /api/storage/signed-upload-url",
+    "controller": "StorageController",
+    "handler": "createSignedUploadUrl",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "storage authorizes in StorageService (tenant scope and entity access); no RBAC module permission (ALY-223 D-04)",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: handler refuses a principal without tenant and user (403) and a per-tenant-user signing limiter; StorageService.createSignedUploadUrl builds the path from the context",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks",
+    "controller": "TasksController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "bfla-tasks:POST /api/tasks",
+    "coverageIds": [
+      "mass-tasks:POST /api/tasks"
+    ]
+  },
+  {
+    "key": "POST /api/tasks/:id/cancel",
+    "controller": "TasksController",
+    "handler": "cancel",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/:id/complete",
+    "controller": "TasksController",
+    "handler": "complete",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/:id/dependencies",
+    "controller": "TasksController",
+    "handler": "addDependency",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/:id/reopen",
+    "controller": "TasksController",
+    "handler": "reopen",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/:id/request-changes",
+    "controller": "TasksController",
+    "handler": "requestChanges",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/:id/start",
+    "controller": "TasksController",
+    "handler": "start",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/:id/stop",
+    "controller": "TasksController",
+    "handler": "stop",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/:id/submit",
+    "controller": "TasksController",
+    "handler": "submit",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/tasks/bulk-update",
+    "controller": "TasksController",
+    "handler": "bulkUpdate",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [
+      "any:projects:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/teams",
+    "controller": "TeamsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/teams/:teamId/members",
+    "controller": "TeamMembersController",
+    "handler": "addMember",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": "mass-team-members:POST /api/teams/:teamId/members"
+  },
+  {
+    "key": "POST /api/todo-items",
+    "controller": "TodoItemsController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: TodoItemsService.create(req.user.userId, dto, specContext) creates a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/todo-items/:id/checklist",
+    "controller": "TodoItemsController",
+    "handler": "addChecklistItem",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: the checklist service create(req.user.userId, id, dto) adds an item to a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/todo-items/:id/checklist/:itemId/move",
+    "controller": "TodoItemsController",
+    "handler": "moveChecklistItem",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: the checklist service move(req.user.userId, id, itemId, dto) reorders an item of a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/todo-items/:id/move",
+    "controller": "TodoItemsController",
+    "handler": "move",
+    "guards": [
+      "AuthGuard",
+      "TodoUserThrottlerGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: TodoPositionService.move(req.user.userId, id, dto) reorders a todo owned by the caller",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/user-llm-providers",
+    "controller": "UserLlmProvidersController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: UserLlmProvidersService.create(req.user.userId, dto) stores the provider under the caller, the DTO has no owner field",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/users",
+    "controller": "UsersController",
+    "handler": "create",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:insert"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/users/:id/resend-invite",
+    "controller": "UsersController",
+    "handler": "resendInvite",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:access_management:update"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/waitlist",
+    "controller": "WaitlistController",
+    "handler": "join",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: pre-account email capture; uniform neutral answers for every outcome, route throttle 5/min plus durable per-IP and per-email limits",
+    "coverageId": null
+  },
+  {
+    "key": "PUT /api/audit/config",
+    "controller": "AuditController",
+    "handler": "updateAuditConfig",
+    "guards": [
+      "AuthGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:audit:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "PUT /api/kb/pages/:page",
+    "controller": "KbVersionsController",
+    "handler": "save",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbVersionsService save(principal, source, page, ...) needs write access, per-user rates in KbRateLimiter",
+    "coverageId": null
+  },
+  {
+    "key": "PUT /api/kb/pages/:page/section",
+    "controller": "KbSectionsController",
+    "handler": "write",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbSectionsService.writeSection(principal, source, page, ...) needs write access to the page",
+    "coverageId": null
+  },
+  {
+    "key": "PUT /api/kb/settings/embeddings",
+    "controller": "KbTenantSettingsController",
+    "handler": "update",
+    "guards": [
+      "AuthGuard",
+      "TenantSecurityGuard",
+      "PermissionsGuard",
+      "TeamScopeGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "enforced in KbPolicy via KbPrincipalService: space rules and the documentation_items action table; personal space is module-free",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: KbTenantSettingsService.updateEmbeddings(principal, { enabled }) writes the tenant setting only after assertAdmin (isTenantAdmin of kb-policy)",
+    "coverageId": null
+  },
+  {
+    "key": "PUT /api/user-settings/default-team",
+    "controller": "UserSettingsController",
+    "handler": "setDefaultTeam",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: setDefaultTeam(tenantContext(req), team_id) records the default team for the caller; the service validates membership",
+    "coverageId": null
+  }
+]

@@ -1,0 +1,99 @@
+{
+  "auth": {
+    "signup": {
+      "error": "Erro ao criar conta. Tente novamente."
+    },
+    "invite": {
+      "already_used": "Este convite já foi utilizado. O usuário já está ativo.",
+      "claim_failed": "Não foi possível ativar o convite. Solicite um novo convite.",
+      "membership_not_active": "Seu vínculo com esta organização não está ativo. Entre em contato com o administrador da organização."
+    },
+    "login": {
+      "invalid_credentials": "Email ou senha inválidos"
+    }
+  },
+  "common": {
+    "not_found": "não encontrado",
+    "error": "Erro",
+    "success": "Sucesso"
+  },
+  "users": {
+    "access_manager_protected": "Só quem gerencia acessos pode mudar o acesso de uma pessoa que gerencia acessos",
+    "not_found": "Usuário não encontrado",
+    "member_deactivated": "O acesso desta pessoa está desativado na sua organização. Ative o acesso em vez de convidar novamente.",
+    "not_found_in_tenant": "Usuário não encontrado na sua organização",
+    "supabase_sync_failed": "A alteração do membro foi salva, mas o provedor de autenticação não pôde ser atualizado. Repita a operação (para um convite, reenvie-o).",
+    "invited": "Usuário convidado com sucesso. Um email de convite foi enviado.",
+    "invite_accepted": "Convite aceito com sucesso. Bem-vindo à plataforma!",
+    "updated": "Usuário atualizado com sucesso",
+    "removed_from_organization": "A pessoa foi removida da sua organização.",
+    "email_already_exists": "Esta pessoa já está na sua organização ou já foi convidada",
+    "cannot_change_own_access_group": "Você não pode alterar seu próprio grupo de acesso",
+    "invite_resent": "Convite reenviado com sucesso."
+  },
+  "teams": {
+    "not_found": "Time não encontrado",
+    "created": "Time criado com sucesso",
+    "updated": "Time atualizado com sucesso",
+    "deleted": "Time excluído com sucesso",
+    "name_already_exists": "Já existe um time com este nome",
+    "prefix_already_exists": "Já existe um time com este prefixo"
+  },
+  "memories": {
+    "not_found": "Memória não encontrada",
+    "forbidden": "Você não tem permissão para modificar esta memória",
+    "skill_not_found": "Skill não encontrada",
+    "embedding_unavailable": "O serviço de embeddings está temporariamente indisponível; tente novamente em instantes",
+    "save_busy": "O salvamento está ocupado com uma requisição idêntica; tente novamente em instantes",
+    "team_header_rejected": "A equipe solicitada não está disponível",
+    "scope_required": "Permissão ausente: esta rota exige o escopo de memórias indicado na resposta",
+    "relocation_too_many_items": "Uma solicitação de realocação pode ter no máximo 50 itens"
+  },
+  "tenants": {
+    "not_found": "Organização não encontrada"
+  },
+  "access_groups": {
+    "delete_default_error": "O grupo de acesso padrão não pode ser excluído",
+    "delete_conflict_users_error": "Este grupo de acesso ainda tem pessoas. Mova-as para outro grupo antes de excluir.",
+    "modules_retrieved": "Módulos obtidos com sucesso",
+    "created": "Grupo de acesso criado com sucesso",
+    "updated": "Grupo de acesso atualizado com sucesso",
+    "deleted": "Grupo de acesso excluído com sucesso",
+    "not_found": "Grupo de acesso não encontrado",
+    "create_error": "Erro ao criar grupo de acesso",
+    "update_error": "Erro ao atualizar grupo de acesso",
+    "delete_error": "Erro ao excluir grupo de acesso",
+    "permission_added": "Permissão adicionada ao grupo de acesso com sucesso",
+    "permission_updated": "Permissão atualizada com sucesso",
+    "permission_add_error": "Erro ao adicionar permissão ao grupo de acesso",
+    "permission_update_error": "Erro ao atualizar permissão",
+    "user_added": "Usuário adicionado ao grupo de acesso com sucesso",
+    "user_group_changed": "Grupo do usuário alterado com sucesso",
+    "user_add_error": "Erro ao adicionar usuário ao grupo de acesso",
+    "user_group_change_error": "Erro ao alterar grupo do usuário",
+    "cannot_grant_missing_permission": "Você não pode conceder permissões que não tem",
+    "last_permission_holder": "Esta alteração deixaria a organização sem estas permissões"
+  },
+  "llm": {
+    "rate_limited": "Muitas requisições ao serviço de IA; tente novamente em instantes"
+  },
+  "todos": {
+    "rate_limited": "Muitas requisições de tarefas; tente novamente em instantes"
+  },
+  "storage": {
+    "path_outside_tenant": "O caminho de armazenamento não está dentro da sua organização",
+    "entity_not_found": "A entidade não foi encontrada",
+    "forbidden": "Você não tem permissão para alterar este anexo",
+    "attachment_not_found": "Anexo não encontrado",
+    "path_mismatch": "O caminho de armazenamento não corresponde à entidade",
+    "object_not_found": "O arquivo não foi enviado",
+    "path_already_registered": "O caminho de armazenamento já está registrado",
+    "verification_failed": "Não foi possível verificar o arquivo; tente novamente em instantes",
+    "signing_failed": "Não foi possível criar a URL de upload; tente novamente em instantes",
+    "invalid_dimensions": "As dimensões da imagem não são suportadas",
+    "invalid_file_type": "Tipo de arquivo não permitido",
+    "file_too_large": "O arquivo excede o limite de 10MB",
+    "rate_limited": "Muitas solicitações de upload, tente novamente em instantes",
+    "rate_limited_hourly": "Muitas solicitações de URL de upload do seu workspace nesta hora, tente novamente mais tarde"
+  }
+}

@@ -1,0 +1,901 @@
+{
+  "contract": "kb",
+  "contract_version": 1,
+  "api_prefix": "/api/kb",
+  "routes": [
+    {
+      "name": "listSpaces",
+      "method": "GET",
+      "path": "spaces",
+      "delegated": true,
+      "request_type": null,
+      "response_type": "KbSpaceList",
+      "errors": []
+    },
+    {
+      "name": "tree",
+      "method": "GET",
+      "path": "spaces/:space/tree",
+      "delegated": true,
+      "request_type": "KbTreeQuery",
+      "response_type": "KbTree",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "createPage",
+      "method": "POST",
+      "path": "pages",
+      "delegated": true,
+      "request_type": "KbCreatePageRequest",
+      "response_type": "KbCreateResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "resolvePage",
+      "method": "GET",
+      "path": "pages/resolve",
+      "delegated": false,
+      "request_type": "KbResolveQuery",
+      "response_type": "KbPage",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "getPage",
+      "method": "GET",
+      "path": "pages/:page",
+      "delegated": true,
+      "request_type": null,
+      "response_type": "KbPage",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "savePage",
+      "method": "PUT",
+      "path": "pages/:page",
+      "delegated": true,
+      "request_type": "KbSavePageRequest",
+      "response_type": "KbMutationResult | KbMergeResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED",
+        "KB_STALE_REVISION",
+        "KB_BLOCK_CONFLICT"
+      ]
+    },
+    {
+      "name": "movePage",
+      "method": "POST",
+      "path": "pages/:page/move",
+      "delegated": true,
+      "request_type": "KbMovePageRequest",
+      "response_type": "KbMutationResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "deletePage",
+      "method": "DELETE",
+      "path": "pages/:page",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbDeleteResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN"
+      ]
+    },
+    {
+      "name": "restorePage",
+      "method": "POST",
+      "path": "pages/:page/restore",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbRestoreTrashResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "listTrash",
+      "method": "GET",
+      "path": "spaces/:space/trash",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbTrashList",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN"
+      ]
+    },
+    {
+      "name": "copyPage",
+      "method": "POST",
+      "path": "pages/:page/copy",
+      "delegated": false,
+      "request_type": "KbCopyPageRequest",
+      "response_type": "KbCreateResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "capture",
+      "method": "POST",
+      "path": "personal/capture",
+      "delegated": false,
+      "request_type": "KbCaptureRequest",
+      "response_type": "KbCreateResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "usage",
+      "method": "GET",
+      "path": "usage",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbUsage",
+      "errors": [
+        "KB_FORBIDDEN"
+      ]
+    },
+    {
+      "name": "embeddingsSetting",
+      "method": "GET",
+      "path": "settings/embeddings",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbEmbeddingsSetting",
+      "errors": [
+        "KB_FORBIDDEN"
+      ]
+    },
+    {
+      "name": "updateEmbeddingsSetting",
+      "method": "PUT",
+      "path": "settings/embeddings",
+      "delegated": false,
+      "request_type": "KbEmbeddingsSettingRequest",
+      "response_type": "KbEmbeddingsSetting",
+      "errors": [
+        "KB_FORBIDDEN"
+      ]
+    },
+    {
+      "name": "closeSession",
+      "method": "POST",
+      "path": "pages/:page/session/close",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbSessionCloseResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "presence",
+      "method": "POST",
+      "path": "pages/:page/presence",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbPresence",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "listVersions",
+      "method": "GET",
+      "path": "pages/:page/versions",
+      "delegated": true,
+      "request_type": "KbVersionListQuery",
+      "response_type": "KbVersionList",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "getVersion",
+      "method": "GET",
+      "path": "pages/:page/versions/:version",
+      "delegated": true,
+      "request_type": null,
+      "response_type": "KbVersion",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "diffVersions",
+      "method": "GET",
+      "path": "pages/:page/diff",
+      "delegated": false,
+      "request_type": "KbDiffQuery",
+      "response_type": "KbDiff",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "restoreVersion",
+      "method": "POST",
+      "path": "pages/:page/versions/:version/restore",
+      "delegated": true,
+      "request_type": "KbRestoreVersionRequest",
+      "response_type": "KbRestoreVersionResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "redact",
+      "method": "POST",
+      "path": "pages/:page/redact",
+      "delegated": false,
+      "request_type": "KbRedactRequest",
+      "response_type": "KbRedactionResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "outline",
+      "method": "GET",
+      "path": "pages/:page/outline",
+      "delegated": true,
+      "request_type": null,
+      "response_type": "KbOutline",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "readSection",
+      "method": "GET",
+      "path": "pages/:page/section",
+      "delegated": true,
+      "request_type": "KbSectionQuery",
+      "response_type": "KbSection",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_INVALID_CONTENT"
+      ]
+    },
+    {
+      "name": "writeSection",
+      "method": "PUT",
+      "path": "pages/:page/section",
+      "delegated": true,
+      "request_type": "KbWriteSectionRequest",
+      "response_type": "KbMutationResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED",
+        "KB_STALE_REVISION",
+        "KB_BLOCK_CONFLICT"
+      ]
+    },
+    {
+      "name": "backlinks",
+      "method": "GET",
+      "path": "pages/:page/backlinks",
+      "delegated": true,
+      "request_type": "KbLinkListQuery",
+      "response_type": "KbBacklinkList",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "specPages",
+      "method": "GET",
+      "path": "specs/:spec/pages",
+      "delegated": true,
+      "request_type": "KbLinkListQuery",
+      "response_type": "KbSpecPageList",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "search",
+      "method": "GET",
+      "path": "search",
+      "delegated": true,
+      "request_type": "KbSearchQuery",
+      "response_type": "KbSearchResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "uploadUrl",
+      "method": "POST",
+      "path": "pages/:page/attachments/upload-url",
+      "delegated": false,
+      "request_type": "KbUploadUrlRequest",
+      "response_type": "KbUploadUrl",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "completeUpload",
+      "method": "POST",
+      "path": "attachments/:attachment/complete",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbAttachment",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN",
+        "KB_INVALID_CONTENT",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "attachmentUrl",
+      "method": "GET",
+      "path": "attachments/:attachment/url",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbSignedUrl",
+      "errors": [
+        "KB_NOT_FOUND"
+      ]
+    },
+    {
+      "name": "signAttachments",
+      "method": "POST",
+      "path": "pages/:page/attachments/sign",
+      "delegated": false,
+      "request_type": "KbSignBatchRequest",
+      "response_type": "KbSignedUrlBatch",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_LIMIT_EXCEEDED"
+      ]
+    },
+    {
+      "name": "deleteAttachment",
+      "method": "DELETE",
+      "path": "attachments/:attachment",
+      "delegated": false,
+      "request_type": null,
+      "response_type": "KbAttachmentDeleteResult",
+      "errors": [
+        "KB_NOT_FOUND",
+        "KB_FORBIDDEN"
+      ]
+    }
+  ],
+  "delegated_route_keys": [
+    "GET /api/kb/pages/:page",
+    "GET /api/kb/pages/:page/backlinks",
+    "GET /api/kb/pages/:page/outline",
+    "GET /api/kb/pages/:page/section",
+    "GET /api/kb/pages/:page/versions",
+    "GET /api/kb/pages/:page/versions/:version",
+    "GET /api/kb/search",
+    "GET /api/kb/spaces",
+    "GET /api/kb/spaces/:space/tree",
+    "GET /api/kb/specs/:spec/pages",
+    "POST /api/kb/pages",
+    "POST /api/kb/pages/:page/move",
+    "POST /api/kb/pages/:page/versions/:version/restore",
+    "PUT /api/kb/pages/:page",
+    "PUT /api/kb/pages/:page/section"
+  ],
+  "error_status": {
+    "KB_FORBIDDEN": 403,
+    "KB_NOT_FOUND": 404,
+    "KB_BLOCK_CONFLICT": 409,
+    "KB_STALE_REVISION": 409,
+    "KB_LIMIT_EXCEEDED": 422,
+    "KB_INVALID_CONTENT": 422
+  },
+  "responses": {
+    "KbSpaceList": {
+      "items": [
+        {
+          "id": "a1b2c3d4-0000-4000-8000-000000000001",
+          "space_kind": "project",
+          "key": "ALY",
+          "name": "Allye",
+          "project_id": "99999999-0000-4000-8000-000000000009",
+          "project_key": "ALY",
+          "archived": false,
+          "capabilities": {
+            "read": true,
+            "write": true,
+            "delete": false
+          }
+        }
+      ]
+    },
+    "KbTree": {
+      "space_id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "parent_id": null,
+      "depth": 2,
+      "capabilities": {
+        "read": true,
+        "write": true,
+        "delete": false
+      },
+      "nodes": [
+        {
+          "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+          "short_id": "k7Xp3mQ9ab",
+          "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+          "space_kind": "project",
+          "parent_id": null,
+          "title": "Deploy guide",
+          "position": "a0",
+          "has_children": true,
+          "version": 3,
+          "revision": 7,
+          "updated_at": "2026-10-11T12:00:00.000Z"
+        }
+      ]
+    },
+    "KbPage": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project",
+      "space_id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "parent_id": "0c6d2a7e-8c35-4b0e-8a0e-4b8f7b1c9d02",
+      "title": "Deploy guide",
+      "content_md": "# Deploy guide\n\nRun the pipeline.\n",
+      "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "position": "a0",
+      "version": 3,
+      "revision": 7,
+      "canonical": true,
+      "created_by": "11111111-2222-4333-8444-555555555555",
+      "updated_by": "11111111-2222-4333-8444-555555555555",
+      "created_at": "2026-10-11T12:00:00.000Z",
+      "updated_at": "2026-10-11T12:00:00.000Z",
+      "deleted_at": null,
+      "capabilities": {
+        "read": true,
+        "write": true,
+        "delete": false
+      },
+      "copied_from": {
+        "short_id": "m2Nn8vRtYz",
+        "url_path": "/kb/_company/deploy-template-m2Nn8vRtYz"
+      }
+    },
+    "KbMutationResult": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "revision": 7,
+      "version": 3,
+      "updated_at": "2026-10-11T12:00:00.000Z"
+    },
+    "KbCreateResult": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "revision": 7,
+      "version": 3,
+      "updated_at": "2026-10-11T12:00:00.000Z",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project"
+    },
+    "KbMergeResult": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "revision": 7,
+      "version": 3,
+      "updated_at": "2026-10-11T12:00:00.000Z",
+      "merged": true
+    },
+    "KbRestoreVersionResult": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "revision": 7,
+      "version": 3,
+      "updated_at": "2026-10-11T12:00:00.000Z",
+      "created": true,
+      "restored_from": 2
+    },
+    "KbRestoreTrashResult": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "revision": 7,
+      "version": 3,
+      "updated_at": "2026-10-11T12:00:00.000Z",
+      "restored_count": 3,
+      "delete_batch_id": "b4b4b4b4-0000-4000-8000-0000000000b4"
+    },
+    "KbDeleteResult": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "deleted_count": 3,
+      "delete_batch_id": "b4b4b4b4-0000-4000-8000-0000000000b4"
+    },
+    "KbDiff": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project",
+      "from_version": 2,
+      "to_version": 3,
+      "items": [
+        {
+          "type": "unchanged",
+          "from_index": 0,
+          "to_index": 0,
+          "text": null,
+          "from_text": null
+        },
+        {
+          "type": "changed",
+          "from_index": 1,
+          "to_index": 1,
+          "text": "Run the pipeline.\n",
+          "from_text": "Run it.\n"
+        },
+        {
+          "type": "added",
+          "from_index": null,
+          "to_index": 2,
+          "text": "Check the logs.\n",
+          "from_text": null
+        },
+        {
+          "type": "removed",
+          "from_index": 2,
+          "to_index": null,
+          "text": "Old note.\n",
+          "from_text": null
+        }
+      ]
+    },
+    "KbOutline": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project",
+      "revision": 7,
+      "headings": [
+        {
+          "path": [
+            "Deploy guide"
+          ],
+          "level": 1,
+          "index": 0
+        },
+        {
+          "path": [
+            "Deploy guide",
+            "Rollback"
+          ],
+          "level": 2,
+          "index": 0
+        }
+      ]
+    },
+    "KbSection": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project",
+      "revision": 7,
+      "path": [
+        "Deploy guide",
+        "Rollback"
+      ],
+      "index": 0,
+      "level": 2,
+      "text": "## Rollback\n\nRevert the release.\n",
+      "section_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "KbBacklinkList": {
+      "page_id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "items": [
+        {
+          "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+          "short_id": "k7Xp3mQ9ab",
+          "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+          "space_kind": "project",
+          "title": "Runbook",
+          "snippet": "See the deploy guide for the pipeline steps."
+        }
+      ],
+      "next_cursor": null
+    },
+    "KbSearchResult": {
+      "items": [
+        {
+          "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+          "short_id": "k7Xp3mQ9ab",
+          "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+          "space_kind": "project",
+          "space_key": "ALY",
+          "title": "Deploy guide",
+          "stale": false,
+          "breadcrumb": "Allye > Deploy guide > Rollback",
+          "heading_path": [
+            "Rollback"
+          ],
+          "heading_index": 0,
+          "snippet": "Revert the release with the previous image tag.",
+          "rank": 0.0607927,
+          "mode": "fts"
+        }
+      ]
+    },
+    "KbSearchResultHybrid": {
+      "items": [
+        {
+          "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+          "short_id": "k7Xp3mQ9ab",
+          "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+          "space_kind": "project",
+          "space_key": "ALY",
+          "title": "Deploy guide",
+          "stale": false,
+          "breadcrumb": "Allye > Deploy guide > Rollback",
+          "heading_path": [
+            "Rollback"
+          ],
+          "heading_index": 0,
+          "snippet": "Revert the release with the previous image tag.",
+          "rank": 0.0325224749,
+          "mode": "hybrid"
+        }
+      ]
+    },
+    "KbSpecPageList": {
+      "spec_id": "5e5e5e5e-0000-4000-8000-0000000005e5",
+      "items": [
+        {
+          "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+          "short_id": "k7Xp3mQ9ab",
+          "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+          "space_kind": "project",
+          "title": "Deploy guide",
+          "updated_at": "2026-10-11T12:00:00.000Z",
+          "snippet": "Rollback rules follow @ALY-42 for every release."
+        }
+      ],
+      "next_cursor": null
+    },
+    "KbVersionList": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project",
+      "items": [
+        {
+          "version": 3,
+          "title": "Deploy guide",
+          "actor_id": "11111111-2222-4333-8444-555555555555",
+          "source": "agent",
+          "actor_client": "claude-code",
+          "mission_ref": "ALY-42.4",
+          "started_at": "2026-10-11T12:00:00.000Z",
+          "last_save_at": "2026-10-11T12:00:00.000Z",
+          "closed_at": null,
+          "restored_from": null,
+          "redacted_at": null
+        }
+      ],
+      "next_cursor": "3"
+    },
+    "KbVersion": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project",
+      "version": 3,
+      "title": "Deploy guide",
+      "content_md": "# Deploy guide\n",
+      "actor_id": "11111111-2222-4333-8444-555555555555",
+      "source": "human",
+      "actor_client": null,
+      "mission_ref": null,
+      "started_at": "2026-10-11T12:00:00.000Z",
+      "last_save_at": "2026-10-11T12:00:00.000Z",
+      "closed_at": "2026-10-11T12:00:00.000Z",
+      "restored_from": null,
+      "redacted_at": null
+    },
+    "KbTrashList": {
+      "space_id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "items": [
+        {
+          "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+          "short_id": "k7Xp3mQ9ab",
+          "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+          "space_kind": "project",
+          "title": "Old page",
+          "parent_id": null,
+          "deleted_at": "2026-10-11T12:00:00.000Z",
+          "deleted_by": "11111111-2222-4333-8444-555555555555",
+          "delete_batch_id": "b4b4b4b4-0000-4000-8000-0000000000b4"
+        }
+      ]
+    },
+    "KbRedactionResult": {
+      "versions_changed": 2,
+      "page_changed": true,
+      "copies": [
+        {
+          "id": "0c6d2a7e-8c35-4b0e-8a0e-4b8f7b1c9d02",
+          "short_id": "m2Nn8vRtYz"
+        }
+      ]
+    },
+    "KbSessionCloseResult": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "closed": true,
+      "version": 3
+    },
+    "KbPresence": {
+      "page_id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "editors": [
+        {
+          "user_id": "11111111-2222-4333-8444-555555555555",
+          "last_seen_at": "2026-10-11T12:00:00.000Z"
+        }
+      ],
+      "ttl_seconds": 45
+    },
+    "KbUsage": {
+      "spaces": [
+        {
+          "space_id": "a1b2c3d4-0000-4000-8000-000000000001",
+          "space_kind": "personal",
+          "key": "~me",
+          "owner_user_id": "11111111-2222-4333-8444-555555555555",
+          "orphaned": false,
+          "page_count": 12,
+          "attachment_bytes": 1048576,
+          "attachment_count": 3,
+          "trashed_page_count": 1
+        }
+      ],
+      "total_pages": 12,
+      "total_attachment_bytes": 1048576
+    },
+    "KbEmbeddingsSetting": {
+      "embeddings_enabled": true
+    },
+    "KbUploadUrl": {
+      "attachment_id": "7e7e7e7e-0000-4000-8000-00000000a001",
+      "upload_url": "https://storage.example.invalid/kb/staging?token=staged",
+      "token": "staging-token",
+      "expires_at": "2026-10-11T12:00:00.000Z"
+    },
+    "KbAttachment": {
+      "id": "7e7e7e7e-0000-4000-8000-00000000a001",
+      "page_id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "status": "ready",
+      "mime_type": "image/png",
+      "size_bytes": 20480,
+      "width": 640,
+      "height": 480,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "KbSignedUrl": {
+      "id": "7e7e7e7e-0000-4000-8000-00000000a001",
+      "url": "https://storage.example.invalid/kb/object?token=signed",
+      "expires_at": "2026-10-11T12:00:00.000Z"
+    },
+    "KbSignedUrlBatch": {
+      "items": [
+        {
+          "id": "7e7e7e7e-0000-4000-8000-00000000a001",
+          "url": "https://storage.example.invalid/kb/object?token=signed",
+          "expires_at": "2026-10-11T12:00:00.000Z"
+        }
+      ]
+    },
+    "KbAttachmentDeleteResult": {
+      "id": "7e7e7e7e-0000-4000-8000-00000000a001"
+    },
+    "KbReportRow": {
+      "id": "5b0f6f0e-3a4b-4c55-9d52-0d9b6f3f6a01",
+      "short_id": "k7Xp3mQ9ab",
+      "url_path": "/kb/ALY/deploy-guide-k7Xp3mQ9ab",
+      "space_kind": "project",
+      "legacy_id": "legacy-doc-42",
+      "status": "migrated",
+      "confidence": "high",
+      "reason": null
+    }
+  },
+  "optional_response_keys": [
+    "KbPage.copied_from"
+  ],
+  "errors": {
+    "KB_FORBIDDEN": {
+      "code": "KB_FORBIDDEN",
+      "message": "You can read this resource but you do not have the right to change it."
+    },
+    "KB_NOT_FOUND": {
+      "code": "KB_NOT_FOUND",
+      "message": "The requested knowledge base resource was not found."
+    },
+    "KB_BLOCK_CONFLICT": {
+      "code": "KB_BLOCK_CONFLICT",
+      "message": "The same block was changed on both sides. Resolve the listed conflicts against the current content and save again.",
+      "details": {
+        "revision": 8,
+        "content_md": "# Deploy guide\n\nTheirs.\n",
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "conflicts": [
+          {
+            "base_index": 1,
+            "mine": "Mine.\n",
+            "theirs": "Theirs.\n",
+            "kind": "both_changed"
+          }
+        ]
+      }
+    },
+    "KB_STALE_REVISION": {
+      "code": "KB_STALE_REVISION",
+      "message": "The page changed since you loaded it. Reload the current content and apply your change to it.",
+      "details": {
+        "revision": 8,
+        "content_md": "# Deploy guide\n\nCurrent text.\n",
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "KB_LIMIT_EXCEEDED": {
+      "code": "KB_LIMIT_EXCEEDED",
+      "message": "The limit \"content_size\" was exceeded. Split or shorten the content and save again.",
+      "details": {
+        "limit": "content_size",
+        "rule": "limit.content_size"
+      }
+    },
+    "KB_INVALID_CONTENT": {
+      "code": "KB_INVALID_CONTENT",
+      "message": "The content was rejected by the rule \"content.link_target\". Use plain Markdown, kb-attachment: images and allowed link targets only.",
+      "details": {
+        "rule": "content.link_target"
+      }
+    }
+  }
+}

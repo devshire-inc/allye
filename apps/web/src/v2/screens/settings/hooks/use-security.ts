@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { runWithSudoRetry, toUserError, type UserError } from "@v2/ui";
+
+import { useSudo } from "@/contexts/sudo.context";
+import { getAuthBridgeCode, mfaEnroll, mfaSetupSession, mfaUnenroll, mfaVerifyEnrollment } from "@/lib/api/auth-bridge";
+import { mfaService } from "@/services/mfa.service";
+import type { MfaStatus } from "@/types/auth";
+
+const CODE_LENGTH = 6;
+
+/** MFA status (S18, SE7): local state, no query cache; a failed read falls back to "not enrolled" as v1 does. */
+export function useMfaStatus() {
+  const [status, setStatus] = useState<MfaStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const mounted = useRef(true);
+
+  const reload = useCallback(async () => {
+    let next: MfaStatus;
+    try {
+      next = await mfaService.getStatus();
+    } catch {
+      next = { enrolled: false };
+    }
+    if (!mounted.current) return;
+    setStatus(next);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    void reload();
+    return () => {
+      mounted.current = false;
+    };
+  }, [reload]);
+
+  return { status, loading, reload };
+}
+
+/** Disable MFA (S19, SE8, SE9): the password is an argument only, never stored; sudo retry once. */
+export function useMfaDisable() {
+  const { requestSudo } = useSudo();
+  return (password: string): Promise<void> => runWithSudoRetry(() => mfaService.disable(password), requestSudo);
+}
+
+export type EnrollStep = "password" | "scan" | "verify";
+
+export interface MfaEnrollment {
+  step: EnrollStep;
+  /** Secret and otpauth URI: state of this hook only (AC-10, BR-06); dropped when the dialog content unmounts. */
+  qrUri: string | null;
+  secret: string | null;
+  code: string;
+  setCode: (code: string) => void;
+  pending: boolean;
+  error: UserError | null;
+  /** Exchanges the password for a setup session and enrolls a TOTP factor. Resolves true when the QR is shown. */
+  start: (password: string) => Promise<boolean>;
+  showVerify: () => void;
+  backToScan: () => void;
+  verify: (value?: string) => Promise<void>;
+  /** Best-effort removal of an enrolled but unverified factor (Cancel, dismiss). Never throws, never logs. */
+  cleanup: () => void;
+}
+
+/**
+ * Enable MFA (S18, SE7, SE9, SE11; ALY-228.2). The setup session request goes through the sudo retry and returns
+ * an opaque `setup` ticket that stays in this hook (a ref, never storage); enroll and verify-enrollment reuse it.
+ * No mutation or query is used, so nothing lands in a cache; errors are mapped to a `UserError` and the secret
+ * never reaches a toast or a log.
+ */
+export function useMfaEnrollment({ onEnabled }: { onEnabled: () => void }): MfaEnrollment {
+  const { requestSudo } = useSudo();
+  const [step, setStep] = useState<EnrollStep>("password");
+  const [qrUri, setQrUri] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<UserError | null>(null);
+  const factorId = useRef<string | null>(null);
+  const ticket = useRef<string | null>(null);
+  const mounted = useRef(true);
+  const busy = useRef(false);
+  const completed = useRef(false);
+
+  const cleanup = useCallback(() => {
+    const id = factorId.current;
+    const held = ticket.current;
+    factorId.current = null;
+    ticket.current = null;
+    if (!id || !held || completed.current) return;
+    // An unverified factor would make the next enroll fail (duplicate friendly name). Errors are
+    // swallowed on purpose: nothing about the factor goes to a toast, a log or the console.
+    void (async () => {
+      try {
+        await mfaUnenroll(held, id);
+      } catch {
+        // best effort
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      cleanup();
+    };
+  }, [cleanup]);
+
+  const start = useCallback(
+    async (password: string): Promise<boolean> => {
+      if (!password || busy.current) return false;
+      busy.current = true;
+      setPending(true);
+      setError(null);
+      try {
+        const setupTicket = await runWithSudoRetry(() => mfaSetupSession(password), requestSudo);
+        ticket.current = setupTicket;
+        const enrolled = await mfaEnroll(setupTicket);
+        factorId.current = enrolled.factorId;
+        if (!mounted.current) {
+          cleanup();
+          return false;
+        }
+        setQrUri(enrolled.uri);
+        setSecret(enrolled.secret);
+        setStep("scan");
+        return true;
+      } catch (cause) {
+        if (getAuthBridgeCode(cause) === "MFA_TICKET_INVALID") ticket.current = null;
+        if (mounted.current) setError(toUserError(cause, { operation: "settings.mfa.enroll" }));
+        return false;
+      } finally {
+        busy.current = false;
+        if (mounted.current) setPending(false);
+      }
+    },
+    [requestSudo, cleanup],
+  );
+
+  const verify = useCallback(
+    async (value?: string) => {
+      const submitted = value ?? code;
+      if (submitted.length !== CODE_LENGTH || busy.current || !factorId.current || !ticket.current) return;
+      busy.current = true;
+      setPending(true);
+      setError(null);
+      try {
+        // A wrong code keeps the same ticket and factor; the API invalidates the ticket after 5 wrong codes.
+        await mfaVerifyEnrollment(ticket.current, factorId.current, submitted);
+        completed.current = true;
+        onEnabled();
+      } catch (cause) {
+        if (getAuthBridgeCode(cause) === "MFA_TICKET_INVALID") {
+          // The ticket (and so the pending factor) is gone: start again from the password step.
+          ticket.current = null;
+          factorId.current = null;
+          if (mounted.current) {
+            setStep("password");
+            setQrUri(null);
+            setSecret(null);
+          }
+        }
+        if (mounted.current) {
+          setError(toUserError(cause, { operation: "settings.mfa.verify" }));
+          setCode("");
+        }
+      } finally {
+        busy.current = false;
+        if (mounted.current) setPending(false);
+      }
+    },
+    [code, onEnabled],
+  );
+
+  const showVerify = useCallback(() => setStep((current) => (current === "scan" ? "verify" : current)), []);
+  const backToScan = useCallback(() => {
+    setCode("");
+    setError(null);
+    setStep((current) => (current === "verify" ? "scan" : current));
+  }, []);
+
+  return { step, qrUri, secret, code, setCode, pending, error, start, showVerify, backToScan, verify, cleanup };
+}

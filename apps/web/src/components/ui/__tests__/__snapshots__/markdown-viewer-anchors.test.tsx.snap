@@ -1,0 +1,79 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MarkdownViewer default rendering (no anchors option) > renders mixed mermaid content exactly as before 1`] = `
+"<div class="markdown-viewer prose prose-sm dark:prose-invert max-w-none overflow-hidden break-words [&amp;_h1]:text-2xl [&amp;_h1]:font-bold [&amp;_h1]:mb-4 [&amp;_h1]:pb-2 [&amp;_h1]:border-b [&amp;_h1]:border-border [&amp;_h2]:text-xl [&amp;_h2]:font-semibold [&amp;_h2]:mb-3 [&amp;_h2]:mt-4 [&amp;_h3]:text-lg [&amp;_h3]:font-semibold [&amp;_h3]:mb-2 [&amp;_h3]:mt-3 [&amp;_h4]:text-lg [&amp;_h4]:font-semibold [&amp;_h4]:mb-2 [&amp;_h4]:mt-2 [&amp;_h5]:text-base [&amp;_h5]:font-semibold [&amp;_h5]:mb-1 [&amp;_h5]:mt-2 [&amp;_h6]:text-sm [&amp;_h6]:font-semibold [&amp;_h6]:mb-1 [&amp;_h6]:mt-2 [&amp;_p]:mb-3 [&amp;_p]:leading-relaxed [&amp;_p]:break-words [&amp;_code]:bg-muted [&amp;_code]:text-foreground [&amp;_code]:px-1.5 [&amp;_code]:py-0.5 [&amp;_code]:rounded [&amp;_code]:text-sm [&amp;_code]:font-mono [&amp;_code]:break-all [&amp;_code]:whitespace-pre-wrap [&amp;_pre]:bg-muted [&amp;_pre]:text-foreground [&amp;_pre]:p-4 [&amp;_pre]:rounded-lg [&amp;_pre]:overflow-x-auto [&amp;_pre]:mb-4 [&amp;_pre]:max-w-full [&amp;_pre_code]:bg-transparent [&amp;_pre_code]:text-foreground [&amp;_pre_code]:p-0 [&amp;_pre_code]:text-sm [&amp;_pre_code]:break-normal [&amp;_pre_code]:whitespace-pre [&amp;_blockquote]:border-l-4 [&amp;_blockquote]:border-border [&amp;_blockquote]:pl-4 [&amp;_blockquote]:italic [&amp;_blockquote]:text-muted-foreground [&amp;_blockquote]:mb-4 [&amp;_ul]:list-disc [&amp;_ul]:list-inside [&amp;_ul]:mb-4 [&amp;_ul]:space-y-1 [&amp;_ol]:list-decimal [&amp;_ol]:list-inside [&amp;_ol]:mb-4 [&amp;_ol]:space-y-1 [&amp;_li]:text-foreground [&amp;_li]:break-words [&amp;_a]:text-primary [&amp;_a]:hover:text-primary/80 [&amp;_a]:hover:underline [&amp;_a]:break-words [&amp;_strong]:font-bold [&amp;_em]:italic [&amp;_hr]:my-4 [&amp;_hr]:border-border [&amp;_table]:block [&amp;_table]:overflow-x-auto [&amp;_table]:max-w-full [&amp;_table]:mb-4 [&amp;_table]:text-sm [&amp;_th]:px-3 [&amp;_th]:py-2 [&amp;_th]:border [&amp;_th]:border-border [&amp;_th]:bg-muted [&amp;_th]:text-left [&amp;_th]:font-semibold [&amp;_th]:whitespace-nowrap [&amp;_td]:px-3 [&amp;_td]:py-2 [&amp;_td]:border [&amp;_td]:border-border [&amp;_td]:whitespace-nowrap [&amp;_input[type='checkbox']]:mr-2 [&amp;_img]:cursor-pointer [&amp;_img]:hover:opacity-80 [&amp;_img]:transition-opacity extra" data-state="closed"><div><h1>Placement results</h1>
+<h2>Context</h2>
+<p>Placements receive projected results from the scoring service. See the <a href="https://example.com/docs">scoring docs</a> for details.</p>
+<h2>Business rules</h2>
+<ul>
+<li>[BR-01] A placement only receives current results.</li>
+<li>[BR-02] Reprocessing keeps the previous version.<ul>
+<li>[BR-03] Nested rules keep their anchors.</li>
+</ul>
+</li>
+</ul>
+<h2>Acceptance criteria</h2>
+<ol>
+<li>[AC-01] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.</li>
+<li>[AC-02] WHEN the score is <strong>missing</strong> THE SYSTEM SHALL show <code>n/a</code>.</li>
+</ol>
+<h3>[D-01] Postgres, no external queue</h3>
+<ul>
+<li>[NFR-01] p95 latency under 200ms.</li>
+<li>[Q-01] Which SLA applies? [NEEDS CLARIFICATION]</li>
+</ul>
+<h2>Checklist</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Draft reviewed</li>
+<li><input checked="" disabled="" type="checkbox"> Owner assigned</li>
+</ul>
+<h2>Flow</h2>
+</div><pre data-testid="mermaid">graph TD
+  A[Result] --&gt; B[Placement]</pre><div><h2>Data</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>score</td>
+<td>number</td>
+</tr>
+<tr>
+<td>version</td>
+<td>int</td>
+</tr>
+</tbody></table>
+<pre><code class="language-ts">// [AC-01] inside code stays as is
+const x = '[NEEDS CLARIFICATION]'
+</code></pre>
+</div></div>"
+`;
+
+exports[`MarkdownViewer default rendering (no anchors option) > renders plain markdown exactly as before 1`] = `
+"<div class="markdown-viewer prose prose-sm dark:prose-invert max-w-none overflow-hidden break-words [&amp;_h1]:text-2xl [&amp;_h1]:font-bold [&amp;_h1]:mb-4 [&amp;_h1]:pb-2 [&amp;_h1]:border-b [&amp;_h1]:border-border [&amp;_h2]:text-xl [&amp;_h2]:font-semibold [&amp;_h2]:mb-3 [&amp;_h2]:mt-4 [&amp;_h3]:text-lg [&amp;_h3]:font-semibold [&amp;_h3]:mb-2 [&amp;_h3]:mt-3 [&amp;_h4]:text-lg [&amp;_h4]:font-semibold [&amp;_h4]:mb-2 [&amp;_h4]:mt-2 [&amp;_h5]:text-base [&amp;_h5]:font-semibold [&amp;_h5]:mb-1 [&amp;_h5]:mt-2 [&amp;_h6]:text-sm [&amp;_h6]:font-semibold [&amp;_h6]:mb-1 [&amp;_h6]:mt-2 [&amp;_p]:mb-3 [&amp;_p]:leading-relaxed [&amp;_p]:break-words [&amp;_code]:bg-muted [&amp;_code]:text-foreground [&amp;_code]:px-1.5 [&amp;_code]:py-0.5 [&amp;_code]:rounded [&amp;_code]:text-sm [&amp;_code]:font-mono [&amp;_code]:break-all [&amp;_code]:whitespace-pre-wrap [&amp;_pre]:bg-muted [&amp;_pre]:text-foreground [&amp;_pre]:p-4 [&amp;_pre]:rounded-lg [&amp;_pre]:overflow-x-auto [&amp;_pre]:mb-4 [&amp;_pre]:max-w-full [&amp;_pre_code]:bg-transparent [&amp;_pre_code]:text-foreground [&amp;_pre_code]:p-0 [&amp;_pre_code]:text-sm [&amp;_pre_code]:break-normal [&amp;_pre_code]:whitespace-pre [&amp;_blockquote]:border-l-4 [&amp;_blockquote]:border-border [&amp;_blockquote]:pl-4 [&amp;_blockquote]:italic [&amp;_blockquote]:text-muted-foreground [&amp;_blockquote]:mb-4 [&amp;_ul]:list-disc [&amp;_ul]:list-inside [&amp;_ul]:mb-4 [&amp;_ul]:space-y-1 [&amp;_ol]:list-decimal [&amp;_ol]:list-inside [&amp;_ol]:mb-4 [&amp;_ol]:space-y-1 [&amp;_li]:text-foreground [&amp;_li]:break-words [&amp;_a]:text-primary [&amp;_a]:hover:text-primary/80 [&amp;_a]:hover:underline [&amp;_a]:break-words [&amp;_strong]:font-bold [&amp;_em]:italic [&amp;_hr]:my-4 [&amp;_hr]:border-border [&amp;_table]:block [&amp;_table]:overflow-x-auto [&amp;_table]:max-w-full [&amp;_table]:mb-4 [&amp;_table]:text-sm [&amp;_th]:px-3 [&amp;_th]:py-2 [&amp;_th]:border [&amp;_th]:border-border [&amp;_th]:bg-muted [&amp;_th]:text-left [&amp;_th]:font-semibold [&amp;_th]:whitespace-nowrap [&amp;_td]:px-3 [&amp;_td]:py-2 [&amp;_td]:border [&amp;_td]:border-border [&amp;_td]:whitespace-nowrap [&amp;_input[type='checkbox']]:mr-2 [&amp;_img]:cursor-pointer [&amp;_img]:hover:opacity-80 [&amp;_img]:transition-opacity" data-state="closed"><h1>Title</h1>
+<ul>
+<li>[AC-01] looks like an anchor</li>
+<li>[NEEDS CLARIFICATION] marker</li>
+</ul>
+<p>A <a href="https://example.com">link</a> and <code>code</code>.</p>
+<table>
+<thead>
+<tr>
+<th>a</th>
+<th>b</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody></table>
+<ul>
+<li><input disabled="" type="checkbox"> task</li>
+<li><input checked="" disabled="" type="checkbox"> done</li>
+</ul>
+</div>"
+`;

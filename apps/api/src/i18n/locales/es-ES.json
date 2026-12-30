@@ -1,0 +1,99 @@
+{
+  "auth": {
+    "signup": {
+      "error": "Error al crear cuenta. Por favor, inténtalo de nuevo."
+    },
+    "invite": {
+      "already_used": "Esta invitación ya fue utilizada. El usuario ya está activo.",
+      "claim_failed": "No fue posible activar la invitación. Solicita una nueva invitación.",
+      "membership_not_active": "Tu vinculación con esta organización no está activa. Contacta al administrador de la organización."
+    },
+    "login": {
+      "invalid_credentials": "Correo electrónico o contraseña inválidos"
+    }
+  },
+  "common": {
+    "not_found": "no encontrado",
+    "error": "Error",
+    "success": "Éxito"
+  },
+  "users": {
+    "access_manager_protected": "Solo quien gestiona accesos puede cambiar el acceso de una persona que gestiona accesos",
+    "not_found": "Usuario no encontrado",
+    "member_deactivated": "El acceso de esta persona está desactivado en tu organización. Actívalo en lugar de volver a invitarla.",
+    "not_found_in_tenant": "Usuario no encontrado en tu organización",
+    "supabase_sync_failed": "El cambio del miembro se guardó, pero no se pudo actualizar el proveedor de autenticación. Repite la operación (para una invitación, reenvíala).",
+    "invited": "Usuario invitado exitosamente. Se ha enviado un correo de invitación.",
+    "invite_accepted": "Invitación aceptada exitosamente. ¡Bienvenido a la plataforma!",
+    "updated": "Usuario actualizado exitosamente",
+    "removed_from_organization": "La persona fue eliminada de tu organización.",
+    "email_already_exists": "Esta persona ya está en tu organización o ya fue invitada",
+    "cannot_change_own_access_group": "No puedes cambiar tu propio grupo de acceso",
+    "invite_resent": "Invitación reenviada exitosamente."
+  },
+  "teams": {
+    "not_found": "Equipo no encontrado",
+    "created": "Equipo creado exitosamente",
+    "updated": "Equipo actualizado exitosamente",
+    "deleted": "Equipo eliminado exitosamente",
+    "name_already_exists": "Ya existe un equipo con este nombre",
+    "prefix_already_exists": "Ya existe un equipo con este prefijo"
+  },
+  "memories": {
+    "not_found": "Memoria no encontrada",
+    "forbidden": "No tienes permiso para modificar esta memoria",
+    "skill_not_found": "Skill no encontrada",
+    "embedding_unavailable": "El servicio de embeddings no está disponible temporalmente; inténtalo de nuevo en breve",
+    "save_busy": "El guardado está ocupado con una solicitud idéntica; inténtalo de nuevo en breve",
+    "team_header_rejected": "El equipo solicitado no está disponible",
+    "scope_required": "Permiso faltante: esta ruta requiere el ámbito de memorias indicado en la respuesta",
+    "relocation_too_many_items": "Una solicitud de reubicación puede incluir como máximo 50 elementos"
+  },
+  "tenants": {
+    "not_found": "Organización no encontrada"
+  },
+  "access_groups": {
+    "delete_default_error": "El grupo de acceso predeterminado no se puede eliminar",
+    "delete_conflict_users_error": "Este grupo de acceso todavía tiene personas. Muévelas a otro grupo antes de eliminarlo.",
+    "modules_retrieved": "Módulos obtenidos exitosamente",
+    "created": "Grupo de acceso creado exitosamente",
+    "updated": "Grupo de acceso actualizado exitosamente",
+    "deleted": "Grupo de acceso eliminado exitosamente",
+    "not_found": "Grupo de acceso no encontrado",
+    "create_error": "Error al crear grupo de acceso",
+    "update_error": "Error al actualizar grupo de acceso",
+    "delete_error": "Error al eliminar grupo de acceso",
+    "permission_added": "Permiso agregado al grupo de acceso exitosamente",
+    "permission_updated": "Permiso actualizado exitosamente",
+    "permission_add_error": "Error al agregar permiso al grupo de acceso",
+    "permission_update_error": "Error al actualizar permiso",
+    "user_added": "Usuario agregado al grupo de acceso exitosamente",
+    "user_group_changed": "Grupo de usuario cambiado exitosamente",
+    "user_add_error": "Error al agregar usuario al grupo de acceso",
+    "user_group_change_error": "Error al cambiar grupo de usuario",
+    "cannot_grant_missing_permission": "No puede conceder permisos que no tiene",
+    "last_permission_holder": "Este cambio dejaría a la organización sin estos permisos"
+  },
+  "llm": {
+    "rate_limited": "Demasiadas solicitudes al servicio de IA; inténtalo de nuevo en breve"
+  },
+  "todos": {
+    "rate_limited": "Demasiadas solicitudes de tareas; inténtalo de nuevo en breve"
+  },
+  "storage": {
+    "path_outside_tenant": "La ruta de almacenamiento no está dentro de tu organización",
+    "entity_not_found": "No se encontró la entidad",
+    "forbidden": "No tienes permiso para modificar este adjunto",
+    "attachment_not_found": "Adjunto no encontrado",
+    "path_mismatch": "La ruta de almacenamiento no coincide con la entidad",
+    "object_not_found": "El archivo no fue subido",
+    "path_already_registered": "La ruta de almacenamiento ya está registrada",
+    "verification_failed": "No se pudo verificar el archivo; inténtalo de nuevo en unos instantes",
+    "signing_failed": "No se pudo crear la URL de subida; inténtalo de nuevo en unos instantes",
+    "invalid_dimensions": "Las dimensiones de la imagen no son compatibles",
+    "invalid_file_type": "Tipo de archivo no permitido",
+    "file_too_large": "El archivo supera el límite de 10MB",
+    "rate_limited": "Demasiadas solicitudes de subida, inténtalo de nuevo en breve",
+    "rate_limited_hourly": "Demasiadas solicitudes de URL de subida de tu espacio de trabajo esta hora, inténtalo de nuevo más tarde"
+  }
+}

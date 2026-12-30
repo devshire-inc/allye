@@ -1,0 +1,367 @@
+{
+  "corpus": "kb-markdown",
+  "corpus_version": 1,
+  "documents": [
+    {
+      "id": "agent-plain-paragraphs",
+      "style": "agent",
+      "features": [
+        "paragraph"
+      ],
+      "markdown": "First paragraph with **bold** and `code`.\n\nSecond paragraph.\n"
+    },
+    {
+      "id": "agent-atx-headings",
+      "style": "agent",
+      "features": [
+        "atx"
+      ],
+      "markdown": "# Title\n\n## Section one\n\nText.\n\n### Sub section\n\nMore text.\n\n## Section two\n\nEnd.\n"
+    },
+    {
+      "id": "agent-bullets",
+      "style": "agent",
+      "features": [
+        "list"
+      ],
+      "markdown": "- one\n- two\n- three\n"
+    },
+    {
+      "id": "agent-numbered",
+      "style": "agent",
+      "features": [
+        "list"
+      ],
+      "markdown": "1. first\n2. second\n3. third\n"
+    },
+    {
+      "id": "agent-nested-lists",
+      "style": "agent",
+      "features": [
+        "nested-list"
+      ],
+      "markdown": "- parent\n  - child a\n  - child b\n    - grandchild\n- sibling\n\n1. step\n   1. sub step\n   2. other sub step\n2. next\n"
+    },
+    {
+      "id": "agent-task-list",
+      "style": "agent",
+      "features": [
+        "list",
+        "task"
+      ],
+      "markdown": "- [ ] open item\n- [x] done item\n"
+    },
+    {
+      "id": "agent-fenced-code",
+      "style": "agent",
+      "features": [
+        "fence"
+      ],
+      "markdown": "```ts\nconst x: number = 1;\nconsole.log(x);\n```\n\nAfter the fence.\n"
+    },
+    {
+      "id": "agent-fence-inner-fences",
+      "style": "agent",
+      "features": [
+        "fence",
+        "inner-fence"
+      ],
+      "markdown": "````markdown\nExample:\n\n```js\nlet a = 1;\n```\n\nEnd of example.\n````\n\nTail.\n"
+    },
+    {
+      "id": "agent-tilde-fence",
+      "style": "agent",
+      "features": [
+        "fence"
+      ],
+      "markdown": "~~~sh\nnpm run build\n~~~\n"
+    },
+    {
+      "id": "agent-table",
+      "style": "agent",
+      "features": [
+        "table"
+      ],
+      "markdown": "| Name | Value |\n| ---- | ----- |\n| a | 1 |\n| b | 2 |\n"
+    },
+    {
+      "id": "agent-table-alignment",
+      "style": "agent",
+      "features": [
+        "table"
+      ],
+      "markdown": "| Left | Center | Right |\n| :--- | :----: | ----: |\n| a | b | c |\n"
+    },
+    {
+      "id": "agent-blockquote",
+      "style": "agent",
+      "features": [
+        "blockquote"
+      ],
+      "markdown": "> Quoted line one.\n> Quoted line two.\n\nOutside.\n"
+    },
+    {
+      "id": "agent-hr",
+      "style": "agent",
+      "features": [
+        "hr"
+      ],
+      "markdown": "Above.\n\n***\n\nBelow.\n"
+    },
+    {
+      "id": "agent-inline-link",
+      "style": "agent",
+      "features": [
+        "link"
+      ],
+      "markdown": "See [the docs](https://example.com/docs) and [mail us](mailto:team@example.com).\n"
+    },
+    {
+      "id": "agent-kb-page-link",
+      "style": "agent",
+      "features": [
+        "link",
+        "kb-page"
+      ],
+      "markdown": "Read [the deploy guide](kb-page:k7Xp3mQ9ab) and [a heading](kb-page:k7Xp3mQ9ab#rollback).\n"
+    },
+    {
+      "id": "agent-kb-attachment-image",
+      "style": "agent",
+      "features": [
+        "image",
+        "kb-attachment"
+      ],
+      "markdown": "![Architecture](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a001)\n"
+    },
+    {
+      "id": "agent-spec-mention",
+      "style": "agent",
+      "features": [
+        "mention"
+      ],
+      "markdown": "Tracked in @ALY-42 and implemented by @ALY-42.4.\n"
+    },
+    {
+      "id": "agent-reference-definitions",
+      "style": "agent",
+      "features": [
+        "reference-definition"
+      ],
+      "markdown": "See [the guide][guide] and [the spec][spec].\n\n[guide]: https://example.com/guide\n[spec]: https://example.com/spec \"Spec title\"\n"
+    },
+    {
+      "id": "agent-front-matter",
+      "style": "agent",
+      "features": [
+        "front-matter"
+      ],
+      "markdown": "---\ntitle: Runbook\ntags: [ops, deploy]\n---\n\n# Runbook\n\nSteps follow.\n"
+    },
+    {
+      "id": "agent-setext-headings",
+      "style": "agent",
+      "features": [
+        "setext"
+      ],
+      "markdown": "Title\n=====\n\nSection\n-------\n\nBody text.\n"
+    },
+    {
+      "id": "agent-emoji-zwj",
+      "style": "agent",
+      "features": [
+        "emoji",
+        "zwj"
+      ],
+      "markdown": "Family 👨‍👩‍👧 and the flag 🏳️‍🌈.\n"
+    },
+    {
+      "id": "agent-pt-br",
+      "style": "agent",
+      "features": [
+        "unicode",
+        "pt-br"
+      ],
+      "markdown": "# Guia de implantação\n\nAção, coração, não, são, pão. Configuração do ambiente: título, índice e referências.\n"
+    },
+    {
+      "id": "agent-mermaid",
+      "style": "agent",
+      "features": [
+        "fence",
+        "mermaid"
+      ],
+      "markdown": "```mermaid\ngraph TD\n  A[Start] --> B{Ok?}\n  B -->|yes| C[Done]\n```\n"
+    },
+    {
+      "id": "agent-long-lines",
+      "style": "agent",
+      "features": [
+        "paragraph"
+      ],
+      "markdown": "Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment. Long sentence segment.\n"
+    },
+    {
+      "id": "agent-empty",
+      "style": "agent",
+      "features": [
+        "empty"
+      ],
+      "markdown": ""
+    },
+    {
+      "id": "editor-crlf-paragraphs",
+      "style": "editor",
+      "features": [
+        "crlf"
+      ],
+      "markdown": "First line.\r\n\r\nSecond paragraph.\r\n\r\n- item\r\n- item two\r\n"
+    },
+    {
+      "id": "editor-crlf-fence",
+      "style": "editor",
+      "features": [
+        "crlf",
+        "fence"
+      ],
+      "markdown": "```js\r\nconst a = 1;\r\n```\r\n\r\nText after.\r\n"
+    },
+    {
+      "id": "editor-star-bullets",
+      "style": "editor",
+      "features": [
+        "list"
+      ],
+      "markdown": "* one\n* two\n    * nested four-space indent\n* three\n"
+    },
+    {
+      "id": "editor-hard-breaks",
+      "style": "editor",
+      "features": [
+        "hard-break"
+      ],
+      "markdown": "Line one  \nLine two  \nLine three\n"
+    },
+    {
+      "id": "editor-setext-pasted",
+      "style": "editor",
+      "features": [
+        "setext",
+        "crlf"
+      ],
+      "markdown": "Heading\r\n=======\r\n\r\nSubheading\r\n----------\r\n\r\nBody.\r\n"
+    },
+    {
+      "id": "editor-nested-quote-list",
+      "style": "editor",
+      "features": [
+        "blockquote",
+        "nested-list"
+      ],
+      "markdown": "> * quoted item\n>   * nested quoted\n> * second\n>\n> Closing quote.\n"
+    },
+    {
+      "id": "editor-table-with-inline",
+      "style": "editor",
+      "features": [
+        "table",
+        "inline"
+      ],
+      "markdown": "| Key | Meaning |\n|-----|---------|\n| `a` | **bold** |\n| _b_ | [link](https://example.com) |\n"
+    },
+    {
+      "id": "editor-ordered-start",
+      "style": "editor",
+      "features": [
+        "list"
+      ],
+      "markdown": "3. third\n4. fourth\n5. fifth\n"
+    },
+    {
+      "id": "editor-loose-list",
+      "style": "editor",
+      "features": [
+        "list",
+        "loose"
+      ],
+      "markdown": "- one\n\n- two\n\n- three\n"
+    },
+    {
+      "id": "editor-reference-shortcut",
+      "style": "editor",
+      "features": [
+        "reference-definition"
+      ],
+      "markdown": "A [shortcut] and a [full][Full Ref].\n\n[shortcut]: https://example.com/a\n[Full Ref]: <https://example.com/b>\n"
+    },
+    {
+      "id": "editor-trailing-whitespace",
+      "style": "editor",
+      "features": [
+        "whitespace"
+      ],
+      "markdown": "Paragraph with trailing spaces.   \n\n\n\nAfter blank lines.\n"
+    },
+    {
+      "id": "editor-emoji-and-accents",
+      "style": "editor",
+      "features": [
+        "emoji",
+        "unicode",
+        "pt-br"
+      ],
+      "markdown": "Reunião às 10h 📅 — pauta: coração ❤️ e ação.\n"
+    },
+    {
+      "id": "editor-code-span-backticks",
+      "style": "editor",
+      "features": [
+        "inline-code"
+      ],
+      "markdown": "Use `` `tick` `` inside and ``a ` b`` too.\n"
+    },
+    {
+      "id": "editor-lone-cr",
+      "style": "editor",
+      "features": [
+        "lone-cr"
+      ],
+      "markdown": "First line.\r\rSecond paragraph after a lone CR pair.\r"
+    },
+    {
+      "id": "editor-mixed-line-endings",
+      "style": "editor",
+      "features": [
+        "crlf",
+        "lone-cr",
+        "mixed-eol"
+      ],
+      "markdown": "# Mixed\r\n\nLF paragraph.\n\r\n- item one\r- item two\n- item three\r\n"
+    },
+    {
+      "id": "editor-tabs",
+      "style": "editor",
+      "features": [
+        "tabs"
+      ],
+      "markdown": "Column\tvalue\n\n\t- tab indented item\n- item\n\t- nested by tab\n\n```\n\tindented code\tkeeps tabs\n```\n"
+    },
+    {
+      "id": "agent-no-trailing-newline",
+      "style": "agent",
+      "features": [
+        "no-trailing-newline"
+      ],
+      "markdown": "# Title\n\nLast line without a newline"
+    },
+    {
+      "id": "editor-image-with-title",
+      "style": "editor",
+      "features": [
+        "image",
+        "kb-attachment"
+      ],
+      "markdown": "![Alt text](kb-attachment:7e7e7e7e-0000-4000-8000-00000000a002 \"Caption\")\n"
+    }
+  ]
+}

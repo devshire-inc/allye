@@ -1,0 +1,661 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) access matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Your Allye access is ready</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Create your Allye account with your personal access link.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Your access is ready</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Your spot in the Allye alpha is reserved. Use the button below to create your account. The link is personal and stays valid for 24 hours.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/create-account#token=tok_abc-123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Create your account</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/create-account#token=tok_abc-123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/create-account#token=tok_abc-123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not ask for access to Allye, you can ignore this email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) access matches the stored snapshot 2`] = `
+"Your access is ready
+
+Your spot in the Allye alpha is reserved. Use the button below to create your account. The link is personal and stays valid for 24 hours.
+
+Create your account: https://app.example.test/hq/create-account#token=tok_abc-123
+
+If you did not ask for access to Allye, you can ignore this email.
+
+This is an automated message from Allye."
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) access with discord matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Your Allye access is ready</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Create your Allye account with your personal access link.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Your access is ready</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Your spot in the Allye alpha is reserved. Use the button below to create your account. The link is personal and stays valid for 72 hours.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/create-account#token=tok_abc-123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Create your account</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/create-account#token=tok_abc-123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/create-account#token=tok_abc-123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Join the Allye community on Discord: <a class="m-a" href="https://discord.gg/allye" style="color:#147B3B;text-decoration:underline;">https://discord.gg/allye</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not ask for access to Allye, you can ignore this email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) access with discord matches the stored snapshot 2`] = `
+"Your access is ready
+
+Your spot in the Allye alpha is reserved. Use the button below to create your account. The link is personal and stays valid for 72 hours.
+
+Create your account: https://app.example.test/hq/create-account#token=tok_abc-123
+
+Join the Allye community on Discord: https://discord.gg/allye
+
+If you did not ask for access to Allye, you can ignore this email.
+
+This is an automated message from Allye."
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) password changed matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Your Allye password was changed</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">If this was you, there is nothing else to do.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Your password was changed</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">The password of your Allye account was changed on December 26, 2026 at 8:53 PM UTC. If this was you, there is nothing else to do.</td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If it was not you, open the Allye sign-in page, choose Forgot password and set a new one now. Allye never asks for your password by email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) password changed matches the stored snapshot 2`] = `
+"Your password was changed
+
+The password of your Allye account was changed on December 26, 2026 at 8:53 PM UTC. If this was you, there is nothing else to do.
+
+If it was not you, open the Allye sign-in page, choose Forgot password and set a new one now. Allye never asks for your password by email.
+
+This is an automated message from Allye."
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) second factor locked matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Wrong codes were entered for your Allye account</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">If this was you, wait and try again.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Wrong codes were entered</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Somebody entered several wrong two-step verification codes for your Allye account on December 28, 2026 at 8:53 PM UTC. New codes are refused for 15 minutes. If this was you, wait and try again.</td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If it was not you, somebody may know your password. Open the Allye sign-in page, choose Forgot password and set a new one now. Allye never asks for your password or a code by email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) second factor locked matches the stored snapshot 2`] = `
+"Wrong codes were entered
+
+Somebody entered several wrong two-step verification codes for your Allye account on December 28, 2026 at 8:53 PM UTC. New codes are refused for 15 minutes. If this was you, wait and try again.
+
+If it was not you, somebody may know your password. Open the Allye sign-in page, choose Forgot password and set a new one now. Allye never asks for your password or a code by email.
+
+This is an automated message from Allye."
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) welcome matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Welcome to Allye</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Your Allye account is ready. Sign in to get started.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Welcome to Allye</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Your account has been created. Sign in to start using Allye.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/login" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Sign in</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/login" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/login</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not create this account, contact the Allye team.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) welcome matches the stored snapshot 2`] = `
+"Welcome to Allye
+
+Your account has been created. Sign in to start using Allye.
+
+Sign in: https://app.example.test/hq/login
+
+If you did not create this account, contact the Allye team.
+
+This is an automated message from Allye."
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) welcome with discord matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Welcome to Allye</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Your Allye account is ready. Sign in to get started.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Welcome to Allye</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Your account has been created. Sign in to start using Allye.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/login" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Sign in</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/login" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/login</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Join the Allye community on Discord: <a class="m-a" href="https://discord.gg/allye" style="color:#147B3B;text-decoration:underline;">https://discord.gg/allye</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not create this account, contact the Allye team.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) welcome with discord matches the stored snapshot 2`] = `
+"Welcome to Allye
+
+Your account has been created. Sign in to start using Allye.
+
+Sign in: https://app.example.test/hq/login
+
+Join the Allye community on Discord: https://discord.gg/allye
+
+If you did not create this account, contact the Allye team.
+
+This is an automated message from Allye."
+`;
+
+exports[`invite layout with tenant matches the stored snapshot (AC-09) 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>You were invited to Acme &amp; Co on Allye</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Accept your invitation to join Allye.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">You have been invited</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">You were invited to join Acme &amp; Co on Allye.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Accept the invitation</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/auth/accept?t=abc123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you were not expecting this invitation, you can ignore this email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`invite layout without tenant matches the stored snapshot (AC-09) 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>You were invited to Allye</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Accept your invitation to join Allye.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">You have been invited</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">You were invited to join Allye.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Accept the invitation</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/auth/accept?t=abc123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you were not expecting this invitation, you can ignore this email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`recovery layout with tenant matches the stored snapshot (AC-09) 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Reset your Allye password</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Choose a new password for your Allye account.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Reset your password</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">We received a request to reset your password for Acme &amp; Co.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Choose a new password</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/auth/accept?t=abc123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not request this, you can ignore this email; your password stays the same.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`recovery layout without tenant matches the stored snapshot (AC-09) 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Reset your Allye password</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Choose a new password for your Allye account.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Reset your password</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">We received a request to reset your Allye password.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Choose a new password</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/auth/accept?t=abc123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not request this, you can ignore this email; your password stays the same.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`signup layout with tenant matches the stored snapshot (AC-09) 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Confirm your Allye account</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Confirm your email to finish creating your Allye account.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Confirm your email</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Confirm your email to finish creating your account for Acme &amp; Co.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Confirm email</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/auth/accept?t=abc123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not create an account, you can ignore this email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`signup layout without tenant matches the stored snapshot (AC-09) 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Confirm your Allye account</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">Confirm your email to finish creating your Allye account.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">Confirm your email</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Confirm your email to finish creating your Allye account.</td></tr>
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:24px 32px 0 32px;background-color:#FFFFFF;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="m-btn" bgcolor="#147B3B" style="background-color:#147B3B;border-radius:12px;padding:14px 28px;"><a class="m-btn-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="display:inline-block;color:#FFFFFF;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;font-weight:600;text-decoration:none;">Confirm email</a></td></tr></table>
+</td></tr>
+<tr><td class="m-card m-m" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;word-break:break-all;">If the button does not work, copy this link into your browser:<br><a class="m-a" href="https://app.example.test/hq/auth/accept?t=abc123" style="color:#147B3B;text-decoration:underline;">https://app.example.test/hq/auth/accept?t=abc123</a></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not create an account, you can ignore this email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`waitlist layout without a call to action (AC-12, D-45) matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>You&#39;re on the Allye waitlist</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">We will email you the access link when your spot is ready.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">You're on the list</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">Thanks for your interest in Allye. We have added you to the waitlist and will email you the access link when it is ready.</td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If you did not ask to join the waitlist, you can ignore this email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;

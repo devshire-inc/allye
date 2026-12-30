@@ -1,0 +1,590 @@
+name: Deploy API to PROD
+
+on:
+  push:
+    branches: ["main"]
+    # Only this part. Docs do not change the running service; other .md files stay in, the build may read them.
+    # GitHub compares at most 300 changed files: after a larger push, start the workflow by hand.
+    paths:
+      - "apps/api/**"
+      - "!apps/api/docs/**"
+      - "!apps/api/*.md"
+      - ".github/workflows/api-prod.yml"
+  workflow_dispatch:
+
+# The logs of this repository are public: print ids, states and counts only.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-allye-api-prod
+  cancel-in-progress: false
+
+# The OAuth Postgres code writes dates into columns without a time zone, so the process runs in UTC like the API.
+env:
+  TZ: UTC
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod
+    # Keep it above the
+    # longest migration limit (up to 60 minutes).
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: apps/api/package.json
+          cache: "npm"
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Tests run locally before merge; the runner only builds and deploys.
+      - name: Build application
+        run: npm run build
+
+      # Without it, the value of the repository would count. The word "unset" stands for: use DATABASE_URL_PROD.
+      - name: Check the migration address setting
+        env:
+          STORED: ${{ secrets.MIGRATION_DATABASE_URL_PROD != '' }}
+        run: |
+          if [ "$STORED" != true ]; then
+            echo "::error::MIGRATION_DATABASE_URL_PROD is not in the GitHub environment; store its value there, or the word unset"
+            exit 1
+          fi
+
+      # These settings, and the first list of "Set Railway variables", need a value: "unset" is refused like an empty one.
+      - name: Check trust proxy deploy setting
+        env:
+          TRUST_PROXY_HOPS: ${{ vars.TRUST_PROXY_HOPS }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$(printf '%s' "${TRUST_PROXY_HOPS:-}" | tr -d '[:space:]')" =~ ^(unset)?$ ]]; then
+            echo "::error::Required GitHub environment variable is not configured: TRUST_PROXY_HOPS"
+            exit 1
+          fi
+
+      - name: Check API token signing deploy settings
+        env:
+          API_JWT_KID: ${{ vars.API_JWT_KID }}
+          API_JWT_PRIVATE_KEY: ${{ secrets.API_JWT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$(printf '%s' "${API_JWT_KID:-}" | tr -d '[:space:]')" =~ ^(unset)?$ ]]; then
+            echo "::error::Required GitHub environment variable is not configured: API_JWT_KID"
+            exit 1
+          fi
+
+          if [[ "$(printf '%s' "${API_JWT_PRIVATE_KEY:-}" | tr -d '[:space:]')" =~ ^(unset)?$ ]]; then
+            echo "::error::Required GitHub environment secret is not configured: API_JWT_PRIVATE_KEY"
+            exit 1
+          fi
+
+      - name: Check skill distribution deploy settings
+        env:
+          SKILL_DISTRIBUTION_EXECUTION_ISSUER: ${{ vars.SKILL_DISTRIBUTION_EXECUTION_ISSUER }}
+          SKILL_DISTRIBUTION_EXECUTION_KID: ${{ vars.SKILL_DISTRIBUTION_EXECUTION_KID }}
+          SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY: ${{ secrets.SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$(printf '%s' "${SKILL_DISTRIBUTION_EXECUTION_ISSUER:-}" | tr -d '[:space:]')" =~ ^(unset)?$ ]]; then
+            echo "::error::Required GitHub environment variable is not configured: SKILL_DISTRIBUTION_EXECUTION_ISSUER"
+            exit 1
+          fi
+
+          if [[ "$(printf '%s' "${SKILL_DISTRIBUTION_EXECUTION_KID:-}" | tr -d '[:space:]')" =~ ^(unset)?$ ]]; then
+            echo "::error::Required GitHub environment variable is not configured: SKILL_DISTRIBUTION_EXECUTION_KID"
+            exit 1
+          fi
+
+          if [[ "$(printf '%s' "${SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY:-}" | tr -d '[:space:]')" =~ ^(unset)?$ ]]; then
+            echo "::error::Required GitHub environment secret is not configured: SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY"
+            exit 1
+          fi
+
+      - name: Install Railway CLI
+        # The version of the lockfile, installed by npm ci. The npm package downloads the program itself, which no
+        # lockfile covers: SHA256 is the file "railway" in railway-v<VERSION>-x86_64-unknown-linux-musl.tar.gz of the
+        # release on github.com/railwayapp/cli. Only this one command goes on PATH.
+        env:
+          VERSION: 5.91.2
+          SHA256: 033be923f1947a7774a557be6f22f88540b310c51419c572b6c02d04bd89e843
+        run: |
+          set -euo pipefail
+          if [ ! -x node_modules/.bin/railway ]; then
+            echo "::error::@railway/cli is not in the lockfile of apps/api"
+            exit 1
+          fi
+          if ! echo "$SHA256  node_modules/@railway/cli/bin/railway" | sha256sum --check --status; then
+            echo "::error::the Railway program is not the published one of version $VERSION"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/railway-bin"
+          ln -s "$PWD/node_modules/.bin/railway" "$RUNNER_TEMP/railway-bin/railway"
+          echo "$RUNNER_TEMP/railway-bin" >> "$GITHUB_PATH"
+
+      - name: "DB migrations: status"
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_PROD != 'unset' && secrets.MIGRATION_DATABASE_URL_PROD || secrets.DATABASE_URL_PROD }}
+        run: node scripts/db/migrate-public.cjs status --phase all
+
+      - name: "DB migrations: apply pre-deploy"
+        id: migrate_pre
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_PROD != 'unset' && secrets.MIGRATION_DATABASE_URL_PROD || secrets.DATABASE_URL_PROD }}
+        run: node scripts/db/migrate-public.cjs apply --phase pre
+
+      - name: Set Railway variables (production)
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_PROD }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL_PROD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL_PROD }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY_PROD }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY_PROD }}
+          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
+          # Decrypt-only key of the ENCRYPTION_KEY rotation (ALY-199 D-24); mapped in this step only (D-20).
+          ENCRYPTION_KEY_PREVIOUS: ${{ secrets.ENCRYPTION_KEY_PREVIOUS }}
+          GOOGLE_AI_API_KEY: ${{ secrets.GOOGLE_AI_API_KEY }}
+          OAUTH_MCP_RESOURCES: '["https://mcp.allye.app/mcp"]'
+          OAUTH_MCP_CLIENT_SECRET: ${{ secrets.OAUTH_MCP_CLIENT_SECRET_PROD }}
+          OAUTH_JWKS: ${{ secrets.OAUTH_JWKS_PROD }}
+          # Live answers (ALY-268); optional: no nonce key means nothing is answerable, no VAPID means no push.
+          LIVE_REQUEST_NONCE_KEY: ${{ secrets.LIVE_REQUEST_NONCE_KEY_PROD }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY_PROD }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY_PROD }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT_PROD }}
+          OAUTH_COOKIE_KEYS: ${{ secrets.OAUTH_COOKIE_KEYS_PROD }}
+          OAUTH_DATABASE_URL: ${{ secrets.DATABASE_URL_PROD }}
+          API_JWT_KID: ${{ vars.API_JWT_KID }}
+          API_JWT_PRIVATE_KEY: ${{ secrets.API_JWT_PRIVATE_KEY }}
+          TRUST_PROXY_HOPS: ${{ vars.TRUST_PROXY_HOPS }}
+          SKILL_DISTRIBUTION_EXECUTION_ISSUER: ${{ vars.SKILL_DISTRIBUTION_EXECUTION_ISSUER }}
+          SKILL_DISTRIBUTION_EXECUTION_KID: ${{ vars.SKILL_DISTRIBUTION_EXECUTION_KID }}
+          SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY: ${{ secrets.SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY }}
+          LLM_CHAT_PROVIDER: ${{ vars.LLM_CHAT_PROVIDER }}
+          EMBEDDING_PROVIDER: ${{ vars.EMBEDDING_PROVIDER }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
+          OPENROUTER_PROVIDER_ONLY: ${{ vars.OPENROUTER_PROVIDER_ONLY }}
+          OPENROUTER_FALLBACK_MODELS: ${{ vars.OPENROUTER_FALLBACK_MODELS }}
+          OPENROUTER_FALLBACKS_VERIFIED: ${{ vars.OPENROUTER_FALLBACKS_VERIFIED }}
+          OPENROUTER_REASONING: ${{ vars.OPENROUTER_REASONING }}
+          LLM_HOLD_BOUND_MS: ${{ vars.LLM_HOLD_BOUND_MS }}
+          EMBEDDING_BOUND_MS: ${{ vars.EMBEDDING_BOUND_MS }}
+          EMBEDDING_BATCH_BOUND_MS: ${{ vars.EMBEDDING_BATCH_BOUND_MS }}
+          EMBEDDING_V2_PREFLIP_BOUND_MS: ${{ vars.EMBEDDING_V2_PREFLIP_BOUND_MS }}
+          MEMORY_SAVE_DEADLINE_MS: ${{ vars.MEMORY_SAVE_DEADLINE_MS }}
+          MEMORY_SAVE_DEADLINE_TOLERANCE_MS: ${{ vars.MEMORY_SAVE_DEADLINE_TOLERANCE_MS }}
+          MEMORY_SAVE_MERGED_DECISION: ${{ vars.MEMORY_SAVE_MERGED_DECISION }}
+          OPENROUTER_EMBEDDING_MODEL: ${{ vars.OPENROUTER_EMBEDDING_MODEL }}
+          OPENROUTER_EMBEDDING_PROVIDER_ONLY: ${{ vars.OPENROUTER_EMBEDDING_PROVIDER_ONLY }}
+          OPENROUTER_EMBEDDING_TASK_TYPE_FIELD: ${{ vars.OPENROUTER_EMBEDDING_TASK_TYPE_FIELD }}
+          EMBEDDING_CANARY_FAILURES: ${{ vars.EMBEDDING_CANARY_FAILURES }}
+          EMBEDDING_CANARY_INTERVAL_MS: ${{ vars.EMBEDDING_CANARY_INTERVAL_MS }}
+          EMBEDDING_V2_PROVIDER: ${{ vars.EMBEDDING_V2_PROVIDER }}
+          EMBEDDING_ACTIVE_VERSION: ${{ vars.EMBEDDING_ACTIVE_VERSION }}
+          KB_EMBEDDING_VERSION: ${{ vars.KB_EMBEDDING_VERSION }}
+          KB_EMBEDDINGS_ENABLED: ${{ vars.KB_EMBEDDINGS_ENABLED }}
+          OPENROUTER_EMBEDDING_V2_PROVIDER_ONLY: ${{ vars.OPENROUTER_EMBEDDING_V2_PROVIDER_ONLY }}
+          STORAGE_CLEANUP_MODE: ${{ vars.STORAGE_CLEANUP_MODE }}
+          TEAM_HEADER_MODE: ${{ vars.TEAM_HEADER_MODE }}
+          PAT_SCOPE_MODE: ${{ vars.PAT_SCOPE_MODE }}
+          PAT_REQUIRE_SCOPES: ${{ vars.PAT_REQUIRE_SCOPES }}
+          TEAM_HEADER_SCOPE: ${{ vars.TEAM_HEADER_SCOPE }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_USER_HASH_SALT: ${{ secrets.OPENROUTER_USER_HASH_SALT }}
+          # Transactional mail (ALY-225 D-02); optional, a missing key makes MailService fail closed.
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          MAIL_REPLY_TO: ${{ vars.MAIL_REPLY_TO }}
+          # Edge proxy shared secret (ALY-200 D-03); optional, one or two comma-separated values.
+          EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET_PROD }}
+          # The limits against abuse (ALPHA_WAVE_CAP, LLM_LIMITER_*, LLM_TENANT_*, OPENROUTER_MAX_PRICE_*,
+          # RATE_LIMIT_MAX) are set on the Railway service only (ALY-368 BR-09): no value of them passes through this public repository.
+          DISCORD_INVITE_URL: ${{ vars.DISCORD_INVITE_URL }}
+        run: |
+          set -euo pipefail
+
+          for name in \
+            RAILWAY_TOKEN \
+            RAILWAY_SERVICE_ID \
+            DATABASE_URL \
+            SUPABASE_URL \
+            SUPABASE_ANON_KEY \
+            SUPABASE_SERVICE_ROLE_KEY \
+            ENCRYPTION_KEY \
+            GOOGLE_AI_API_KEY \
+            OAUTH_MCP_RESOURCES \
+            OAUTH_MCP_CLIENT_SECRET \
+            OAUTH_JWKS \
+            OAUTH_COOKIE_KEYS \
+            OAUTH_DATABASE_URL; do
+            if [[ "${!name:-}" =~ ^[[:space:]]*(unset)?[[:space:]]*$ ]]; then
+              echo "::error::Required GitHub secret is not configured: $name"
+              exit 1
+            fi
+          done
+
+          # OpenRouter secrets (ALY-38.8, D-60), forwarded from the GitHub environment
+          # secrets. The app trims every value and accepts only exact lowercase literals
+          # (llm.config.ts), so the flags and secrets are trimmed and validated the same
+          # way here and a typo fails the deploy early, by name only (never the value).
+          # A missing secret fails the deploy ONLY when a provider flag is "openrouter":
+          # the key is needed by chat, v1 and v2 embeddings (one shared key), the salt
+          # only by chat. With no flag set to openrouter a missing secret is not an
+          # error and nothing is set. Values are never printed.
+          trim_value() {
+            local v="$1"
+            v="${v#"${v%%[![:space:]]*}"}"
+            v="${v%"${v##*[![:space:]]}"}"
+            printf '%s' "$v"
+          }
+
+          # A name that is missing in the environment would silently take the value of the repository
+          # (ALY-368 BR-06). So each one must be there; the word "unset" stands for no value.
+          for setting in \
+            LLM_CHAT_PROVIDER EMBEDDING_PROVIDER OPENROUTER_MODEL OPENROUTER_PROVIDER_ONLY \
+            OPENROUTER_FALLBACK_MODELS OPENROUTER_FALLBACKS_VERIFIED OPENROUTER_REASONING LLM_HOLD_BOUND_MS \
+            EMBEDDING_BOUND_MS EMBEDDING_BATCH_BOUND_MS EMBEDDING_V2_PREFLIP_BOUND_MS MEMORY_SAVE_DEADLINE_MS \
+            MEMORY_SAVE_DEADLINE_TOLERANCE_MS MEMORY_SAVE_MERGED_DECISION OPENROUTER_EMBEDDING_MODEL \
+            OPENROUTER_EMBEDDING_PROVIDER_ONLY OPENROUTER_EMBEDDING_TASK_TYPE_FIELD EMBEDDING_CANARY_FAILURES \
+            EMBEDDING_CANARY_INTERVAL_MS EMBEDDING_V2_PROVIDER EMBEDDING_ACTIVE_VERSION KB_EMBEDDING_VERSION \
+            KB_EMBEDDINGS_ENABLED OPENROUTER_EMBEDDING_V2_PROVIDER_ONLY STORAGE_CLEANUP_MODE TEAM_HEADER_MODE \
+            PAT_SCOPE_MODE PAT_REQUIRE_SCOPES TEAM_HEADER_SCOPE MAIL_FROM \
+            MAIL_REPLY_TO DISCORD_INVITE_URL ENCRYPTION_KEY_PREVIOUS LIVE_REQUEST_NONCE_KEY VAPID_PUBLIC_KEY \
+            VAPID_PRIVATE_KEY VAPID_SUBJECT OPENROUTER_API_KEY OPENROUTER_USER_HASH_SALT RESEND_API_KEY \
+            EDGE_PROXY_SECRET; do
+            if [ -z "$(trim_value "${!setting:-}")" ]; then
+              echo "::error::$setting is not in the GitHub environment; store its value there, or the word unset"
+              exit 1
+            fi
+            if [ "$(trim_value "${!setting}")" = unset ]; then printf -v "$setting" '%s' ''; fi
+          done
+
+          chat_provider="$(trim_value "$LLM_CHAT_PROVIDER")"
+          embedding_provider="$(trim_value "$EMBEDDING_PROVIDER")"
+          embedding_v2_provider="$(trim_value "$EMBEDDING_V2_PROVIDER")"
+          embedding_active_version="$(trim_value "$EMBEDDING_ACTIVE_VERSION")"
+          kb_embedding_version="$(trim_value "$KB_EMBEDDING_VERSION")"
+          kb_embeddings_enabled="$(trim_value "$KB_EMBEDDINGS_ENABLED")"
+
+          case "$chat_provider" in
+            ""|direct|openrouter) ;;
+            *) echo "::error::LLM_CHAT_PROVIDER must be direct or openrouter"; exit 1 ;;
+          esac
+          case "$embedding_provider" in
+            ""|direct|openrouter) ;;
+            *) echo "::error::EMBEDDING_PROVIDER must be direct or openrouter"; exit 1 ;;
+          esac
+          case "$embedding_v2_provider" in
+            ""|none|openrouter) ;;
+            *) echo "::error::EMBEDDING_V2_PROVIDER must be none or openrouter"; exit 1 ;;
+          esac
+          case "$embedding_active_version" in
+            ""|v1) ;;
+            v2)
+              if [ "$embedding_v2_provider" != "openrouter" ]; then
+                echo "::error::EMBEDDING_ACTIVE_VERSION=v2 requires EMBEDDING_V2_PROVIDER=openrouter"
+                exit 1
+              fi
+              ;;
+            *) echo "::error::EMBEDDING_ACTIVE_VERSION must be v1 or v2"; exit 1 ;;
+          esac
+          # ALY-48 (D-112): kb pins its own embedding version. It follows EMBEDDING_ACTIVE_VERSION
+          # unless vars.KB_EMBEDDING_VERSION overrides it; the app itself keeps no default.
+          kb_embedding_version="${kb_embedding_version:-${embedding_active_version:-v1}}"
+          case "$kb_embedding_version" in
+            v1) ;;
+            v2)
+              if [ "$embedding_v2_provider" != "openrouter" ]; then
+                echo "::error::KB_EMBEDDING_VERSION=v2 requires EMBEDDING_V2_PROVIDER=openrouter"
+                exit 1
+              fi
+              ;;
+            *) echo "::error::KB_EMBEDDING_VERSION must be v1 or v2"; exit 1 ;;
+          esac
+          # Global kb embeddings flag (ALY-48, D-114): empty means "true", so deleting the
+          # variable re-enables; the app treats only "false" and "0" as off.
+          kb_embeddings_enabled="${kb_embeddings_enabled:-true}"
+          kb_embeddings_enabled="${kb_embeddings_enabled,,}"
+          case "$kb_embeddings_enabled" in
+            true|false|1|0) ;;
+            *) echo "::error::KB_EMBEDDINGS_ENABLED must be true, false, 1 or 0"; exit 1 ;;
+          esac
+
+          openrouter_api_key="$(trim_value "$OPENROUTER_API_KEY")"
+          openrouter_salt="$(trim_value "$OPENROUTER_USER_HASH_SALT")"
+
+          if [ "$chat_provider" = "openrouter" ] || [ "$embedding_provider" = "openrouter" ] || [ "$embedding_v2_provider" = "openrouter" ]; then
+            if [ -z "$openrouter_api_key" ]; then
+              echo "::error::Required GitHub secret is not configured: OPENROUTER_API_KEY (an OpenRouter provider flag is set to openrouter)"
+              exit 1
+            fi
+            case "$openrouter_api_key" in
+              *[[:space:]]*) echo "::error::GitHub secret OPENROUTER_API_KEY must not contain whitespace"; exit 1 ;;
+            esac
+          fi
+
+          if [ "$chat_provider" = "openrouter" ]; then
+            if [ -z "$openrouter_salt" ]; then
+              echo "::error::Required GitHub secret is not configured: OPENROUTER_USER_HASH_SALT (LLM_CHAT_PROVIDER is openrouter)"
+              exit 1
+            fi
+            case "$openrouter_salt" in
+              *[[:space:]]*) echo "::error::GitHub secret OPENROUTER_USER_HASH_SALT must not contain whitespace"; exit 1 ;;
+            esac
+            if [ "${#openrouter_salt}" -lt 16 ]; then
+              echo "::error::GitHub secret OPENROUTER_USER_HASH_SALT must be at least 16 characters"
+              exit 1
+            fi
+          fi
+
+          # ALY-40 orphan-object cleanup kill switch. Always written; an unset/empty GitHub
+          # variable means "report" (the job only logs what it would delete), so a first deploy
+          # never deletes anything. Switch to "delete" explicitly through the GitHub variable.
+          storage_cleanup_mode="$(trim_value "$STORAGE_CLEANUP_MODE")"
+          storage_cleanup_mode="${storage_cleanup_mode,,}"
+          case "$storage_cleanup_mode" in
+            ""|report) storage_cleanup_mode="report" ;;
+            delete|off) ;;
+            *) echo "::error::STORAGE_CLEANUP_MODE must be report, delete or off"; exit 1 ;;
+          esac
+
+          # Authorization switches (ALY-36 D-06, ALY-15 D-22), optional: an empty GitHub variable
+          # leaves Railway untouched and the API default applies (unset =
+          # enforce). A typo fails the deploy instead of being guessed.
+          team_header_mode="$(trim_value "$TEAM_HEADER_MODE")"
+          team_header_mode="${team_header_mode,,}"
+          case "$team_header_mode" in
+            ""|warn|enforce) ;;
+            *) echo "::error::TEAM_HEADER_MODE must be warn or enforce"; exit 1 ;;
+          esac
+          # PAT scope switches (ALY-213 D-05), optional like the one above (unset = enforce / true).
+          pat_scope_mode="$(trim_value "$PAT_SCOPE_MODE")"
+          pat_scope_mode="${pat_scope_mode,,}"
+          case "$pat_scope_mode" in
+            ""|log|enforce) ;;
+            *) echo "::error::PAT_SCOPE_MODE must be log or enforce"; exit 1 ;;
+          esac
+          pat_require_scopes="$(trim_value "$PAT_REQUIRE_SCOPES")"
+          pat_require_scopes="${pat_require_scopes,,}"
+          case "$pat_require_scopes" in
+            ""|true|false) ;;
+            *) echo "::error::PAT_REQUIRE_SCOPES must be true or false"; exit 1 ;;
+          esac
+          # X-Team-Id validation scope (ALY-222 D-02), optional (unset = memories).
+          team_header_scope="$(trim_value "$TEAM_HEADER_SCOPE")"
+          team_header_scope="${team_header_scope,,}"
+          case "$team_header_scope" in
+            ""|memories|all) ;;
+            *) echo "::error::TEAM_HEADER_SCOPE must be memories or all"; exit 1 ;;
+          esac
+
+          # Non-secret values are collected and sent in one call near the end of this step: one call per
+          # variable took one to two and a half minutes per deploy, and GitHub bills every minute.
+          plain_variables=()
+          set_variable() {
+            plain_variables+=("$1=$2")
+          }
+
+          # Rotated secrets (ALY-199 AC-08, AC-19, D-18): set_secret NAME reads the value from this
+          # step's environment, masks each of its lines, then sends it to Railway only on stdin, never
+          # in a command argument. Non-secret values keep set_variable.
+          set_secret() {
+            local value="${!1}" rest line
+            rest="$value"
+            while [ -n "$rest" ]; do
+              line="${rest%%$'\n'*}"
+              if [ "$line" = "$rest" ]; then rest=""; else rest="${rest#*$'\n'}"; fi
+              if [ -n "$line" ]; then
+                echo "::add-mask::$line"
+              fi
+            done
+            printf '%s' "$value" | railway variable set "$1" --stdin --service "$RAILWAY_SERVICE_ID" --skip-deploys
+          }
+
+          set_secret DATABASE_URL
+          set_variable SUPABASE_URL "$SUPABASE_URL"
+          set_secret SUPABASE_ANON_KEY
+          set_secret SUPABASE_SERVICE_ROLE_KEY
+          set_secret ENCRYPTION_KEY
+          # ENCRYPTION_KEY_PREVIOUS (ALY-199 AC-08): trimmed and sent only when non-empty; an empty
+          # secret sends nothing and never clears the value already on Railway.
+          ENCRYPTION_KEY_PREVIOUS="$(trim_value "${ENCRYPTION_KEY_PREVIOUS:-}")"
+          if [ -n "$ENCRYPTION_KEY_PREVIOUS" ]; then
+            set_secret ENCRYPTION_KEY_PREVIOUS
+          fi
+          set_secret GOOGLE_AI_API_KEY
+          # RESEND_API_KEY (ALY-225 D-02): trimmed and sent only when non-empty; an empty secret sends
+          # nothing and never clears the value already on Railway.
+          RESEND_API_KEY="$(trim_value "${RESEND_API_KEY:-}")"
+          if [ -n "$RESEND_API_KEY" ]; then
+            set_secret RESEND_API_KEY
+          fi
+          # EDGE_PROXY_SECRET (ALY-200 D-03, AC-05): one value, or two separated by a comma during a
+          # rotation. Trimmed; when non-empty every comma-separated value is masked, then the whole
+          # string is sent with set_secret (stdin only). When empty nothing is sent and the deploy goes on.
+          EDGE_PROXY_SECRET="$(trim_value "${EDGE_PROXY_SECRET:-}")"
+          if [ -n "$EDGE_PROXY_SECRET" ]; then
+            edge_rest="$EDGE_PROXY_SECRET,"
+            while [ -n "$edge_rest" ]; do
+              edge_item="$(trim_value "${edge_rest%%,*}")"
+              edge_rest="${edge_rest#*,}"
+              if [ -n "$edge_item" ]; then
+                echo "::add-mask::$edge_item"
+              fi
+            done
+            set_secret EDGE_PROXY_SECRET
+            echo "::notice::EDGE_PROXY_SECRET: configured"
+          else
+            echo "::notice::EDGE_PROXY_SECRET: skipped"
+          fi
+          set_variable PORT "3000"
+          set_variable NODE_ENV "production"
+          set_variable SERVICE_NAME "allye-backend"
+          set_variable LOG_LEVEL "info"
+          set_variable LOG_FORMAT "json"
+          set_variable RATE_LIMIT_WINDOW "60000"
+          set_variable TRUST_PROXY_HOPS "$TRUST_PROXY_HOPS"
+          set_variable CORS_ORIGIN "https://allye.app"
+          set_variable FRONTEND_URL "https://allye.app/hq"
+          set_variable HEALTH_CHECK_INTERVAL "30000"
+          set_variable HEALTH_CHECK_TIMEOUT "5000"
+          set_variable ENABLE_SWAGGER "false"
+          set_variable MEMORY_SCOPE_ENFORCEMENT "on"
+          set_variable OAUTH_ISSUER_URL "https://api.allye.app/oauth/v2"
+          set_variable OAUTH_MCP_RESOURCES "$OAUTH_MCP_RESOURCES"
+          set_variable OAUTH_INTERNAL_RESOURCE "https://api.allye.app/internal/mcp"
+          set_variable OAUTH_MCP_CLIENT_ID "allye-mcp-internal"
+          set_secret OAUTH_MCP_CLIENT_SECRET
+          set_secret OAUTH_JWKS
+          set_secret OAUTH_COOKIE_KEYS
+          set_secret OAUTH_DATABASE_URL
+          for name in LIVE_REQUEST_NONCE_KEY VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT; do
+            if [ -n "${!name}" ]; then
+              set_secret "$name"
+            fi
+          done
+          set_variable OAUTH_DATABASE_SSL_REJECT_UNAUTHORIZED "true"
+
+          # Non-secret gateway tuning (ALY-37, D-52). Forwarded only when the GitHub
+          # variable is set, so an unset value keeps the code default (provider "direct",
+          # merged decision off). The OpenRouter key and salt are secrets and are forwarded
+          # separately below (D-60), never through this helper.
+          # An empty variable is skipped and this step does not unset a value already
+          # on Railway: to roll back, set the variable explicitly (for example
+          # EMBEDDING_PROVIDER=direct) or delete it on the Railway service.
+          set_optional_variable() {
+            if [ -n "${2:-}" ]; then
+              set_variable "$1" "$2"
+            fi
+          }
+
+          set_optional_variable LLM_CHAT_PROVIDER "$LLM_CHAT_PROVIDER"
+          set_optional_variable EMBEDDING_PROVIDER "$EMBEDDING_PROVIDER"
+          set_optional_variable OPENROUTER_MODEL "$OPENROUTER_MODEL"
+          set_optional_variable OPENROUTER_PROVIDER_ONLY "$OPENROUTER_PROVIDER_ONLY"
+          set_optional_variable OPENROUTER_FALLBACK_MODELS "$OPENROUTER_FALLBACK_MODELS"
+          set_optional_variable OPENROUTER_FALLBACKS_VERIFIED "$OPENROUTER_FALLBACKS_VERIFIED"
+          set_optional_variable OPENROUTER_REASONING "$OPENROUTER_REASONING"
+          set_optional_variable LLM_HOLD_BOUND_MS "$LLM_HOLD_BOUND_MS"
+          set_optional_variable EMBEDDING_BOUND_MS "$EMBEDDING_BOUND_MS"
+          set_optional_variable EMBEDDING_BATCH_BOUND_MS "$EMBEDDING_BATCH_BOUND_MS"
+          set_optional_variable EMBEDDING_V2_PREFLIP_BOUND_MS "$EMBEDDING_V2_PREFLIP_BOUND_MS"
+          set_optional_variable MEMORY_SAVE_DEADLINE_MS "$MEMORY_SAVE_DEADLINE_MS"
+          set_optional_variable MEMORY_SAVE_DEADLINE_TOLERANCE_MS "$MEMORY_SAVE_DEADLINE_TOLERANCE_MS"
+          set_optional_variable MEMORY_SAVE_MERGED_DECISION "$MEMORY_SAVE_MERGED_DECISION"
+          set_optional_variable OPENROUTER_EMBEDDING_MODEL "$OPENROUTER_EMBEDDING_MODEL"
+          set_optional_variable OPENROUTER_EMBEDDING_PROVIDER_ONLY "$OPENROUTER_EMBEDDING_PROVIDER_ONLY"
+          set_optional_variable OPENROUTER_EMBEDDING_TASK_TYPE_FIELD "$OPENROUTER_EMBEDDING_TASK_TYPE_FIELD"
+          set_optional_variable EMBEDDING_CANARY_FAILURES "$EMBEDDING_CANARY_FAILURES"
+          set_optional_variable MAIL_FROM "$MAIL_FROM"
+          set_optional_variable MAIL_REPLY_TO "$MAIL_REPLY_TO"
+          set_optional_variable DISCORD_INVITE_URL "$DISCORD_INVITE_URL"
+          set_optional_variable EMBEDDING_CANARY_INTERVAL_MS "$EMBEDDING_CANARY_INTERVAL_MS"
+          set_optional_variable EMBEDDING_V2_PROVIDER "$EMBEDDING_V2_PROVIDER"
+          # Always written (never "optional"): an unset/empty GitHub variable means v1,
+          # so deleting the variable rolls the flag back instead of leaving a stale v2.
+          set_variable EMBEDDING_ACTIVE_VERSION "${embedding_active_version:-v1}"
+          set_variable STORAGE_CLEANUP_MODE "$storage_cleanup_mode"
+          # Authorization switches: written only when the GitHub variable is set (validated above).
+          if [ -n "$team_header_mode" ]; then set_variable TEAM_HEADER_MODE "$team_header_mode"; fi
+          if [ -n "$pat_scope_mode" ]; then set_variable PAT_SCOPE_MODE "$pat_scope_mode"; fi
+          if [ -n "$pat_require_scopes" ]; then set_variable PAT_REQUIRE_SCOPES "$pat_require_scopes"; fi
+          if [ -n "$team_header_scope" ]; then set_variable TEAM_HEADER_SCOPE "$team_header_scope"; fi
+          # Always written (ALY-48): resolved above (override, else the active version, else v1).
+          set_variable KB_EMBEDDING_VERSION "${kb_embedding_version}"
+          # Always written (ALY-48): validated above, "true" when the variable is empty.
+          set_variable KB_EMBEDDINGS_ENABLED "${kb_embeddings_enabled}"
+          set_optional_variable OPENROUTER_EMBEDDING_V2_PROVIDER_ONLY "$OPENROUTER_EMBEDDING_V2_PROVIDER_ONLY"
+
+          # OpenRouter secrets: the GitHub environment secret is the single source of
+          # truth. A present value is written to Railway on every deploy (overwriting any
+          # Railway-only value); an empty or missing secret never clears the Railway value.
+          # Passed by stdin like the skill PEM below (the CLI supports --stdin with a
+          # single KEY), masked before first use, never echoed.
+          if [ -n "$openrouter_api_key" ]; then
+            echo "::add-mask::$openrouter_api_key"
+            printf '%s' "$openrouter_api_key" | railway variable set OPENROUTER_API_KEY --stdin --service "$RAILWAY_SERVICE_ID" --skip-deploys
+          fi
+          if [ -n "$openrouter_salt" ]; then
+            echo "::add-mask::$openrouter_salt"
+            printf '%s' "$openrouter_salt" | railway variable set OPENROUTER_USER_HASH_SALT --stdin --service "$RAILWAY_SERVICE_ID" --skip-deploys
+          fi
+          set_variable API_JWT_KID "$API_JWT_KID"
+          printf '%s' "$API_JWT_PRIVATE_KEY" | railway variable set API_JWT_PRIVATE_KEY --stdin --service "$RAILWAY_SERVICE_ID" --skip-deploys
+          set_variable SKILL_DISTRIBUTION_EXECUTION_ISSUER "$SKILL_DISTRIBUTION_EXECUTION_ISSUER"
+          set_variable SKILL_DISTRIBUTION_EXECUTION_KID "$SKILL_DISTRIBUTION_EXECUTION_KID"
+          railway variable set "${plain_variables[@]}" --service "$RAILWAY_SERVICE_ID" --skip-deploys
+          printf '%s' "$SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY" | railway variable set SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY --stdin --service "$RAILWAY_SERVICE_ID" --skip-deploys
+
+      - name: Stamp release for the post-deploy health check
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_PROD }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+        run: railway variable set "APP_RELEASE_SHA=$GITHUB_SHA" --service "$RAILWAY_SERVICE_ID" --skip-deploys
+
+      - name: Deploy to Railway (production)
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_PROD }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+        # The build output stays out of the public log: it is in the deployment on Railway.
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          railway up apps/api --path-as-root --service "$RAILWAY_SERVICE_ID" --ci > "$RUNNER_TEMP/railway-up.log" 2>&1 || {
+            status=$?
+            echo "::error::Railway production deploy failed with exit status $status; read the build log of the deployment on Railway."
+            exit "$status"
+          }
+          echo "Railway production deploy finished."
+
+      # Post-deploy migrations run only once the new build serves /health with this commit,
+      # so the previous build never sees data it cannot read. Skipped when nothing is pending.
+      - name: Wait for the new build to be healthy
+        id: health
+        if: steps.migrate_pre.outputs.pending_post != '0'
+        env:
+          OAUTH_ISSUER_URL: https://api.allye.app/oauth/v2
+          EXPECTED_RELEASE: ${{ github.sha }}
+        run: node scripts/db/wait-for-health.cjs
+
+      - name: "DB migrations: apply post-deploy"
+        if: steps.health.outputs.healthy == 'true'
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL_PROD != 'unset' && secrets.MIGRATION_DATABASE_URL_PROD || secrets.DATABASE_URL_PROD }}
+        run: node scripts/db/migrate-public.cjs apply --phase post

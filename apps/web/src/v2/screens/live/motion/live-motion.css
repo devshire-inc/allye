@@ -1,0 +1,48 @@
+/* Live accent motion (ALY-259 D-51; ALY-208 BR-04, BR-05, BR-07). Imported statically by LiveScreen.tsx: the
+   arcade stage and its lazy motion driver are gone, only the boards' accent keyframes remain. Rules, enforced
+   by __tests__/motion-guard.test.ts:
+   - only `transform` and `opacity` are animated (compositor only, no layout or paint property);
+   - durations and easings come from motion.css tokens (`--ay-dur-*`, `--ay-ease`, `--ay-ease-in`), scaled
+     with calc(), or `ease`, `ease-out`, `linear` and `steps()`; lengths from `--ay-live-*`;
+   - colors come from `--ay-*` theme variables, no raw color and no px;
+   - under prefers-reduced-motion nothing animates and the status shows through the glyph, word and text
+     that already exist.
+   One-shot effects restart through a changed React `key` on their element, never through duplicated
+   classes. Every loop pauses with `data-motion-paused` (hidden tab). */
+
+/* ---------- bob (LtTreeDesk running call glyph, AC-20): translateY 0 -> --ay-live-bob, 0.8 s = 2 x rise on steps(2) ---------- */
+@keyframes live-bob { from { transform: translateY(0); } to { transform: translateY(var(--ay-live-bob)); } }
+
+.live-bob { animation: live-bob calc(var(--ay-dur-rise) * 2) steps(2) infinite alternate; }
+
+/* ---------- fresh slide-in (wait pill): 0.35 s = 0.875 x rise, ease ---------- */
+@keyframes live-fresh { from { opacity: 0; transform: translateY(var(--ay-live-fresh-in)); } to { opacity: 1; transform: none; } }
+
+.live-fresh { animation: live-fresh calc(var(--ay-dur-rise) * 0.875) ease both; }
+
+/* ---------- flight-log tree accents (ALY-264 AC-29; LtTreeDesk and LtTreePhone v149 17-28) ----------
+   rise: a newly started call row arrives from --ay-live-rise-in (-6), 0.3 s = 0.75 x rise on steps(3).
+   tick: the newest phrase of a trail rises from --ay-live-tick-in (+5) and fades in, 0.32 s = 0.8 x rise on steps(3).
+   The boards' A/B copies (tickA/B) are one keyframe, restarted by a changed React key. The bob above is the running
+   call glyph's (AC-20); the cursor and "live_" blink sits in live-static.css. */
+@keyframes live-rise { from { opacity: 0; transform: translateY(var(--ay-live-rise-in)); } to { opacity: 1; transform: none; } }
+@keyframes live-tick { from { opacity: 0; transform: translateY(var(--ay-live-tick-in)); } to { opacity: 1; transform: none; } }
+
+.live-rise { animation: live-rise calc(var(--ay-dur-rise) * 0.75) steps(3) both; }
+.live-tick { animation: live-tick calc(var(--ay-dur-rise) * 0.8) steps(3) both; }
+
+/* ---------- pause: hidden tab (BR-06) ---------- */
+[data-motion-paused="true"],
+[data-motion-paused="true"] [class^="live-"],
+[data-motion-paused="true"] [class*=" live-"] {
+  animation-play-state: paused;
+}
+
+/* ---------- reduced motion (BR-07, D-04): nothing animates ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [class^="live-"],
+  [class*=" live-"] {
+    animation: none;
+    transition: none;
+  }
+}

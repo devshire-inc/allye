@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "types": ["vitest/globals", "node"],
+    "target": "ES2022",
+    "lib": ["ES2022", "WebWorker"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* The worker is new code: strict, unlike the app config */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src/sw", "src/lib/pwa/sw-protocol.ts", "src/lib/pwa/push-url.ts"]
+}

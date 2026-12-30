@@ -1,0 +1,74 @@
+# Testing (web and desktop)
+
+The API and the MCP server have their own guides: [apps/api/TESTING.md](apps/api/TESTING.md) and
+[apps/mcp-py/TESTING.md](apps/mcp-py/TESTING.md).
+
+## What to test
+
+A test is short, fast and proves that a feature works: the normal case, the error the user sees, and who is
+allowed to do it. Data loss and security rules always get a test. Do not write tests for:
+
+- appearance (class names, sizes, colors, spacing) or drawings;
+- source files, documents or other tests read as text;
+- code no screen uses, demos, or a migration that is finished;
+- the same rule again on another screen, or every combination of options when one of each proves it.
+
+## Run (from `apps/web`)
+
+```bash
+bun run test:related src/path/changed.ts   # only the tests that import those files (seconds)
+bun run test:changed                       # only the tests the branch affects, compared with origin/develop
+bun vitest run src/path/to/file.test.ts    # one file
+bun run test                               # everything: once before a pull request
+bun run test:cov                           # coverage (limit 80%), by hand
+```
+
+- The tests need Node 26 or later. On Node 22 two speed tests fail their limit.
+- Do not run two suites at once: three workers already fill a normal machine.
+- Tests are next to the code in `__tests__/`. Setup and shared fixtures are in `src/test/`.
+
+## Speed
+
+`vitest.config.ts` puts each file in one of three groups, by its content:
+
+| Group | Files | What each file gets |
+| --- | --- | --- |
+| `page` | everything else (screens, hooks) | a new jsdom page, modules loaded again |
+| `logic` | first line is `// @vitest-environment node` | no page, modules loaded again |
+| `pure` | same first line, and no `vi`, `globalThis` or environment variables | no page, modules shared |
+
+- A new `.test.ts` that needs no page starts with `// @vitest-environment node`.
+- The processes are used again for the next file. `src/test/reused-process.ts` puts back globals, timers and spies; a library that
+  keeps state is reset in `src/test/setup.ts`. To check the order: `npx vitest run --sequence.shuffle.files --sequence.seed=<n>`.
+- A test never sleeps. Use `waitFor` or `findBy`, or for a debounce `startRunningClock()` and `passTime(ms)`.
+- After an upgrade of jsdom run `src/test/__tests__/fast-computed-style.test.ts`.
+
+A skipped test is fixed or removed in the same change. A lower coverage limit or an excluded file never replaces a fix.
+
+## Browser flows (Playwright)
+
+The flows in `apps/web/e2e/` are run by hand. They never run in CI and **never against production**: the config refuses the known
+production addresses before a browser starts.
+
+1. Install the browser once: `bunx playwright install chromium`.
+2. Use an account with email and password, a verified email, no second factor, two or more teams and a project for tests.
+3. Keep the credentials in a file outside the repository (`chmod 600`), load it into the shell and run:
+
+```bash
+set -a; . ~/.config/allye/e2e.env; set +a
+bun run test:e2e
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `E2E_BASE_URL` | Required. Address of the web app |
+| `E2E_EMAIL`, `E2E_PASSWORD` | Required. The test account; never on the command line, never in a file of the repository |
+| `E2E_PROJECT_KEY` | Key of the test project, for the spec and task flows |
+| `E2E_ALLOWED_HOSTS` | Optional. More hosts that are not production, separated by commas; a host under `allye.app` needs its exact name |
+| `E2E_RUN_ID` | Optional. Name of the run, else generated |
+
+Traces, videos and screenshots stay off, because they could hold the credentials. What a run creates is named `e2e-<run>-…` and is
+cancelled or moved to the trash at the end.
+
+The `playwright.*-demo.config.ts` files are local checks that need no account: they start their own dev server and answer every
+API call from fixtures. Playwright does not drive Electron: try the desktop app by hand when you change the router or the desktop build.

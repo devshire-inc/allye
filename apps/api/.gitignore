@@ -1,0 +1,98 @@
+# Allye API
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Production builds
+dist/
+build/
+*.tsbuildinfo
+
+
+
+# Prisma generated files
+src/generated/
+prisma/migrations/
+
+# Logs
+logs/
+*.log
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage and testing
+coverage/
+*.lcov
+.nyc_output
+
+# Cache directories
+.npm
+.eslintcache
+.stylelintcache
+.cache
+.parcel-cache
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Local development
+*.local
+local.*
+
+# Railway local files (only the IaC file is tracked)
+.railway/*
+!.railway/railway.ts
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup files
+*.backup
+*.bak
+*.old
+
+# Lock files (manter package-lock.json)
+yarn.lock
+pnpm-lock.yaml
+
+# Secrets and keys
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+# Test data without any value.
+!src/test/fixtures/secrets/
+keys/
+.worktrees/

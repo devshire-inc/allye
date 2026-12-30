@@ -1,0 +1,92 @@
+/* --ay-logo-u is one SVG user unit (the 13x12 grid pixel), set on the root by the component.
+   AllyeLogo motion (ALY-68.8, BR-09). Transform and opacity only; colors via var(--ay-*).
+   State arrives as data attributes: data-motion (none|idle|thrusters|launch, already resolved for
+   prefers-reduced-motion), data-hover, data-cursor (on|off, one clock for visor and wordmark). */
+.ay-logo { cursor: default; }
+.ay-logo svg { overflow: visible; }
+.ay-logo-wm { white-space: nowrap; letter-spacing: -0.03em; }
+.ay-logo-ch { display: inline-block; }
+
+.ay-logo-cursor[data-cursor="off"] { opacity: 0; }
+
+/* antenna pulse + visor scan: idle and thrusters (and launch) */
+@keyframes ay-logo-tip { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.35; } }
+@keyframes ay-logo-scan {
+  0% { opacity: 0.4; transform: translateX(0); }
+  3% { transform: translateX(calc(var(--ay-logo-u) * 1)); }
+  6% { transform: translateX(calc(var(--ay-logo-u) * 2)); }
+  9% { transform: translateX(calc(var(--ay-logo-u) * 3)); }
+  12% { transform: translateX(calc(var(--ay-logo-u) * 4)); }
+  15% { transform: translateX(calc(var(--ay-logo-u) * 5)); }
+  18% { opacity: 0.4; transform: translateX(calc(var(--ay-logo-u) * 6)); }
+  21%, 100% { opacity: 0; transform: translateX(calc(var(--ay-logo-u) * 6)); }
+}
+.ay-logo-scan { opacity: 0; }
+.ay-logo[data-idle="true"] .ay-logo-tip { animation: ay-logo-tip 1.6s steps(1) infinite; }
+.ay-logo[data-idle="true"] .ay-logo-scan { animation: ay-logo-scan 4.2s steps(1) infinite; }
+
+/* bobbing: only while thrusters fire (thrusters, launch, hover) */
+@keyframes ay-logo-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--ay-logo-u) * -1)); } }
+.ay-logo[data-motion="thrusters"] .ay-logo-bob,
+.ay-logo[data-motion="launch"] .ay-logo-bob,
+.ay-logo[data-motion="idle"][data-hover="true"] .ay-logo-bob { animation: ay-logo-bob 0.9s steps(1) infinite; }
+
+/* jets */
+.ay-logo-jets { opacity: 0; transition: opacity var(--ay-dur-dim) var(--ay-ease); }
+.ay-logo[data-motion="thrusters"] .ay-logo-jets,
+.ay-logo[data-motion="launch"] .ay-logo-jets,
+.ay-logo[data-motion="idle"][data-hover="true"] .ay-logo-jets { opacity: 1; }
+.ay-logo-f2, .ay-logo-f3, .ay-logo-spark { opacity: 0; }
+@keyframes ay-logo-fa { 0%, 32% { opacity: 1; } 33%, 100% { opacity: 0; } }
+@keyframes ay-logo-fb { 0%, 32% { opacity: 0; } 33%, 65% { opacity: 1; } 66%, 100% { opacity: 0; } }
+@keyframes ay-logo-fc { 0%, 65% { opacity: 0; } 66%, 100% { opacity: 1; } }
+@keyframes ay-logo-spark { 0% { opacity: 0.9; transform: translateY(0); } 100% { opacity: 0; transform: translateY(calc(var(--ay-logo-u) * 4)); } }
+.ay-logo[data-motion="thrusters"] .ay-logo-f1, .ay-logo[data-motion="launch"] .ay-logo-f1,
+.ay-logo[data-motion="idle"][data-hover="true"] .ay-logo-f1 { animation: ay-logo-fa 0.36s steps(1) infinite; }
+.ay-logo[data-motion="thrusters"] .ay-logo-f2, .ay-logo[data-motion="launch"] .ay-logo-f2,
+.ay-logo[data-motion="idle"][data-hover="true"] .ay-logo-f2 { animation: ay-logo-fb 0.36s steps(1) infinite; }
+.ay-logo[data-motion="thrusters"] .ay-logo-f3, .ay-logo[data-motion="launch"] .ay-logo-f3,
+.ay-logo[data-motion="idle"][data-hover="true"] .ay-logo-f3 { animation: ay-logo-fc 0.36s steps(1) infinite; }
+.ay-logo[data-motion="thrusters"] .ay-logo-spark, .ay-logo[data-motion="launch"] .ay-logo-spark,
+.ay-logo[data-motion="idle"][data-hover="true"] .ay-logo-spark { animation: ay-logo-spark 0.9s steps(4) infinite; }
+
+/* launch: lift-off, flames boost */
+@keyframes ay-logo-lift {
+  0% { transform: translateY(0); } 15% { transform: translateY(calc(var(--ay-logo-u) * -1)); }
+  30%, 75% { transform: translateY(calc(var(--ay-logo-u) * -2)); } 88% { transform: translateY(calc(var(--ay-logo-u) * -1)); } 100% { transform: translateY(0); }
+}
+@keyframes ay-logo-boost {
+  0% { transform: scaleY(0.5); } 15% { transform: scaleY(1); } 30%, 75% { transform: scaleY(1.7); }
+  90% { transform: scaleY(1.2); } 100% { transform: scaleY(1); }
+}
+.ay-logo[data-motion="launch"] .ay-logo-lift { animation: ay-logo-lift 1.8s steps(1) both; }
+.ay-logo[data-motion="launch"] .ay-logo-jets {
+  transform-box: fill-box; transform-origin: 50% 0; animation: ay-logo-boost 1.8s steps(1) both;
+}
+
+/* wordmark: shimmer while the visor scans; letters retype (state set by the component's timer) */
+@keyframes ay-logo-shim { 0%, 3% { opacity: 0.35; } 4%, 100% { opacity: 1; } }
+.ay-logo[data-idle="true"] .ay-logo-sh {
+  animation: ay-logo-shim 4.2s steps(1) infinite; animation-delay: calc(var(--i) * 0.12s + 0.05s);
+}
+/* hover (same moment the jets fire): letters re-type left to right in the accent, then settle */
+@keyframes ay-logo-retype {
+  0% { opacity: 0; color: var(--ay-a); }
+  50% { opacity: 1; color: var(--ay-a); }
+  100% { opacity: 1; color: var(--ay-t); }
+}
+/* launch: the word types in after the alien settles (1.8s); hover wins over it, as in the prototype */
+.ay-logo[data-launch="true"] .ay-logo-ch {
+  animation: ay-logo-retype 0.3s steps(2) both;
+  animation-delay: calc(1.8s + var(--i) * 80ms);
+}
+.ay-logo[data-idle="true"][data-hover="true"] .ay-logo-ch {
+  animation: ay-logo-retype 0.3s steps(2) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ay-logo *, .ay-logo *::before { animation: none !important; transition: none !important; }
+  .ay-logo-ch, .ay-logo-sh { opacity: 1 !important; }
+  .ay-logo-f2, .ay-logo-f3, .ay-logo-spark, .ay-logo-scan { opacity: 0 !important; }
+}

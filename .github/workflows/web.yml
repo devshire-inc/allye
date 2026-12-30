@@ -1,0 +1,141 @@
+name: Deploy web
+
+# Build + deploy only (develop = staging, main = production).
+# No PR runs: lint, typecheck and tests run locally before merging.
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+    # Only this part: the web app and the files of its install and build.
+    # GitHub compares at most 300 changed files: after a larger push, start the workflow by hand.
+    paths:
+      - "apps/web/**"
+      - "package.json"
+      - "bun.lock"
+      - "turbo.json"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+# One deploy per branch at a time, never cancelled mid-flight (newer pushes queue behind it).
+concurrency:
+  group: deploy-allye-web-${{ github.ref }}
+  cancel-in-progress: false
+
+# The logs of this repository are public: print ids, states and counts only.
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy
+    if: ${{ github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'hml' }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      # Only the install cache here: the deploy build always runs fresh (no Turbo cache).
+      # check:bundle needs real Node (Bun's zlib gzips differently), and wrangler needs Node 22.19 or later.
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Cache Bun install
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # A name that is missing in the environment would silently take the value of the repository, which more accounts
+      # can write (ALY-368 BR-06). So each one must be there; the word "unset" stands for no value.
+      # The values are public: they are part of the web app.
+      - name: Read the settings of the environment
+        env:
+          VITE_API_URL: ${{ vars[github.ref == 'refs/heads/develop' && 'ZETA_VITE_API_URL' || 'VITE_API_URL'] }}
+          VITE_OAUTH_ISSUER_URL: ${{ vars[github.ref == 'refs/heads/develop' && 'ZETA_VITE_OAUTH_ISSUER_URL' || 'VITE_OAUTH_ISSUER_URL'] }}
+          VITE_APP_NAME: ${{ vars.VITE_APP_NAME }}
+          VITE_LANDING_URL: ${{ vars[github.ref == 'refs/heads/develop' && 'ZETA_VITE_LANDING_URL' || 'VITE_LANDING_URL'] }}
+          VITE_DISCORD_INVITE_URL: ${{ vars[github.ref == 'refs/heads/develop' && 'ZETA_VITE_DISCORD_INVITE_URL' || 'VITE_DISCORD_INVITE_URL'] }}
+          VITE_PWA_KILL: ${{ vars[github.ref == 'refs/heads/develop' && 'ZETA_VITE_PWA_KILL' || 'VITE_PWA_KILL'] }}
+        run: |
+          set -euo pipefail
+          for name in VITE_API_URL VITE_OAUTH_ISSUER_URL VITE_APP_NAME VITE_LANDING_URL VITE_DISCORD_INVITE_URL VITE_PWA_KILL; do
+            value="${!name}"
+            if [ -z "$value" ]; then
+              echo "::error::$name (staging: ZETA_$name) is not in the GitHub environment; store its value there, or the word unset"
+              exit 1
+            fi
+            if [[ "$value" == *$'\n'* ]]; then
+              echo "::error::$name has more than one line"
+              exit 1
+            fi
+            if [ "$value" = unset ]; then
+              case "$name" in
+                VITE_API_URL | VITE_OAUTH_ISSUER_URL)
+                  echo "::error::$name (staging: ZETA_$name) needs a value, it cannot be unset"
+                  exit 1
+                  ;;
+              esac
+              value=""
+            fi
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      # Kill switch (ALY-273 AC-25): exactly 1 builds the kill worker.
+      - name: Warn when the PWA kill switch is set
+        run: |
+          if [ -n "$VITE_PWA_KILL" ]; then
+            echo "::warning::VITE_PWA_KILL is set: only the exact value 1 builds the kill worker that removes the service worker from every device; any other value is a normal build."
+          fi
+
+      - name: Build
+        run: |
+          test -n "$VITE_API_URL"
+          test -n "$VITE_OAUTH_ISSUER_URL"
+          bun run build:web
+
+      - name: Check bundle budget
+        working-directory: apps/web
+        run: bun run check:bundle
+
+      # dist/.vite/manifest.json is build metadata for check:bundle and is never uploaded.
+      - name: Remove build metadata
+        run: rm -rf apps/web/dist/.vite
+
+      # The version of the lockfile, installed by bun install.
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ github.ref == 'refs/heads/main' && 'allye-app' || secrets.CLOUDFLARE_PAGES_PROJECT_HML }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID PROJECT; do
+            if [[ "${!name:-}" =~ ^[[:space:]]*(unset)?[[:space:]]*$ ]]; then
+              echo "::error::Required GitHub secret is not configured: $name"
+              exit 1
+            fi
+          done
+          if [ ! -x node_modules/.bin/wrangler ]; then
+            echo "::error::wrangler is not in bun.lock"
+            exit 1
+          fi
+          node_modules/.bin/wrangler pages deploy apps/web/dist --project-name="$PROJECT" --commit-dirty=true

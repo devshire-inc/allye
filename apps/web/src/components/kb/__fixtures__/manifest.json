@@ -1,0 +1,13 @@
+{
+  "manifest_version": 1,
+  "files": {
+    "contract.json": {
+      "sha256": "3702d4f566490fc4f4c1c076190b545390e65867f551be3456e717182250f38e",
+      "bytes": 26917
+    },
+    "markdown-corpus.json": {
+      "sha256": "61ea9fe111c53ce5c9fd95d46e4cf87be6523c25a914637feea0cef0134e1d69",
+      "bytes": 10033
+    }
+  }
+}

@@ -1,0 +1,2752 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Source {
+  id         String      @id @default(uuid())
+  tenant_id  String
+  name       String
+  content    String      @default("")
+  created_at DateTime    @default(now())
+  type       source_type
+  tenant     Tenant      @relation(fields: [tenant_id], references: [id])
+
+  @@unique([name, tenant_id])
+  @@map("sources")
+}
+
+// ==================== SKILLS ====================
+// Skills are the only source of truth for internal instructional content.
+
+enum SkillScope {
+  marketplace
+  organization
+  team
+  personal
+}
+
+enum SkillCategory {
+  frontend
+  backend
+  mobile
+  fullstack
+  devops
+  infrastructure
+  architecture
+  code_review
+  testing
+  security
+  documentation
+  performance
+  other
+}
+
+enum SkillSourceType {
+  custom
+  github
+  skillssh
+}
+
+enum SkillRevisionStatus {
+  draft
+  in_review
+  rejected
+  approved
+  deprecated
+  revoked
+}
+
+enum SkillRiskSeverity {
+  info
+  low
+  medium
+  high
+  critical
+}
+
+enum SkillSubmissionStatus {
+  pending
+  approved
+  rejected
+}
+
+// Logical API-owned ledger only. It never asserts a physical installation.
+enum SkillDistributionStatus {
+  pending
+  applied
+  failed
+}
+
+enum SkillOriginKind {
+  manual
+  local_file
+  github
+  skillssh
+  legacy_marketplace
+}
+
+model Skill {
+  id String @id @default(uuid())
+
+  // Scope and ownership
+  scope     SkillScope
+  tenant_id String?
+  team_id   String?
+  author_id String
+
+  // Core data
+  name        String        @db.VarChar(80)
+  slug        String        @db.VarChar(100)
+  description String?       @db.VarChar(500)
+  content     String        @default("")
+  version     String        @default("1.0.0") @db.VarChar(20)
+  category    SkillCategory @default(other)
+
+  // Import/source tracking
+  source_type   SkillSourceType @default(custom)
+  source_repo   String?         @db.VarChar(255) // "owner/repo"
+  source_path   String?         @db.VarChar(500) // "SKILL.md" or "skills/foo/SKILL.md"
+  source_commit String?         @db.VarChar(40) // SHA at import time
+  source_url    String?         @db.VarChar(500) // Full GitHub URL
+  imported_at   DateTime?
+
+  // Fork lineage and immutable source release pin
+  forked_from_id          String?
+  forked_from_revision_id String?
+  install_count           Int      @default(0)
+  fork_count              Int      @default(0)
+  rating                  Decimal? @db.Decimal(3, 2)
+  rating_count            Int      @default(0)
+
+  // Agent compatibility
+  supported_agents String[] @default([])
+
+  // Control
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  // Relationships
+  tenant               Tenant?                     @relation(fields: [tenant_id], references: [id])
+  team                 Team?                       @relation(fields: [team_id], references: [id])
+  author               User                        @relation("SkillAuthor", fields: [author_id], references: [id])
+  forked_from          Skill?                      @relation("SkillFork", fields: [forked_from_id], references: [id])
+  forks                Skill[]                     @relation("SkillFork")
+  forked_from_revision SkillRevision?              @relation("SkillForkSourceRevision", fields: [forked_from_revision_id], references: [id], onDelete: Restrict)
+  ratings              SkillRating[]
+  install_events       SkillInstallEvent[]
+  memory_links         MemorySkillLink[]
+  correlations_as_a    SkillCorrelation[]          @relation("CorrelationSkillA")
+  correlations_as_b    SkillCorrelation[]          @relation("CorrelationSkillB")
+  revisions            SkillRevision[]             @relation("SkillRevisions")
+  maintainer_grants    SkillMaintainerGrant[]      @relation("SkillMaintainerGrants")
+  maintainer_audits    SkillMaintainerGrantAudit[] @relation("SkillMaintainerAudits")
+  submissions          SkillSubmission[]           @relation("SkillSubmissions")
+  distributions        SkillDistribution[]         @relation("SkillDistributions")
+  approved_revision_id String?
+  approved_revision    SkillRevision?              @relation("SkillApprovedRevision", fields: [approved_revision_id, id], references: [id, skill_id], onDelete: Restrict)
+
+  // Namespace enforcement is implemented by partial PostgreSQL unique indexes
+  // in scripts/migrations/20260813_tema2149_skill_namespace/up.sql because
+  // Prisma composite uniques treat NULL values as distinct.
+  @@index([slug, scope, tenant_id, team_id])
+  @@index([scope])
+  @@index([tenant_id])
+  @@index([team_id])
+  @@index([author_id])
+  @@index([forked_from_id])
+  @@index([forked_from_revision_id])
+  @@index([is_active])
+  @@index([source_type])
+  @@index([source_repo])
+  @@index([approved_revision_id])
+  @@map("skills")
+}
+
+model SkillRevision {
+  id                 String              @id @default(uuid())
+  skill_id           String
+  revision_number    Int
+  name               String              @db.VarChar(80)
+  description        String?             @db.VarChar(500)
+  content            String
+  category           SkillCategory
+  version            String              @default("1.0.0") @db.VarChar(20)
+  supported_agents   String[]            @default([])
+  status             SkillRevisionStatus @default(draft)
+  content_digest     String              @db.VarChar(64)
+  origin_kind        SkillOriginKind     @default(manual)
+  source_repo        String?             @db.VarChar(255)
+  source_path        String?             @db.VarChar(500)
+  source_branch      String?             @db.VarChar(255)
+  source_commit      String?             @db.VarChar(40)
+  source_url         String?             @db.VarChar(500)
+  imported_at        DateTime?
+  created_by         String
+  submitted_at       DateTime?
+  reviewed_at        DateTime?
+  reviewer_id        String?
+  rejection_reason   String?             @db.VarChar(1000)
+  changelog          String?             @db.VarChar(2000)
+  deprecated_at      DateTime?
+  deprecated_by      String?
+  deprecation_reason String?             @db.VarChar(2000)
+  revoked_at         DateTime?
+  revoked_by         String?
+  revocation_reason  String?             @db.VarChar(2000)
+  created_at         DateTime            @default(now())
+  updated_at         DateTime            @updatedAt
+
+  skill                  Skill                   @relation("SkillRevisions", fields: [skill_id], references: [id], onDelete: Restrict)
+  approved_skills        Skill[]                 @relation("SkillApprovedRevision")
+  source_forks           Skill[]                 @relation("SkillForkSourceRevision")
+  submissions            SkillSubmission[]       @relation("SkillRevisionSubmissions")
+  distribution_releases  SkillDistribution[]     @relation("SkillDistributionRelease")
+  previous_distributions SkillDistribution[]     @relation("SkillDistributionPreviousRelease")
+  artifact               SkillRevisionArtifact?
+  integrity              SkillRevisionIntegrity?
+
+  @@unique([skill_id, revision_number])
+  @@unique([skill_id, version])
+  @@unique([id, skill_id])
+  @@index([skill_id, status])
+  @@index([skill_id, status, version])
+  @@index([content_digest])
+  @@map("skill_revisions")
+}
+
+// One immutable canonical package per canonical SkillRevision identity. No release ID is introduced.
+model SkillRevisionArtifact {
+  revision_id       String   @id
+  package_digest    String   @db.VarChar(64)
+  manifest          Json
+  origin            Json?
+  license           String?  @db.VarChar(255)
+  compatibility     Json?
+  validation_result Json
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  revision SkillRevision               @relation(fields: [revision_id], references: [id], onDelete: Restrict)
+  files    SkillRevisionArtifactFile[]
+
+  @@index([package_digest])
+  @@map("skill_revision_artifacts")
+}
+
+model SkillRevisionIntegrity {
+  revision_id                      String   @id
+  digest_algorithm                 String   @db.VarChar(16)
+  canonical_hash                   String   @db.VarChar(64)
+  canonicalization_version         String   @db.VarChar(64)
+  canonical_skill_contract_version String   @db.VarChar(16)
+  calculated_at                    DateTime
+  created_at                       DateTime @default(now())
+
+  revision SkillRevision              @relation(fields: [revision_id], references: [id], onDelete: Restrict)
+  findings SkillRevisionRiskFinding[]
+
+  @@index([canonical_hash])
+  @@map("skill_revision_integrities")
+}
+
+model SkillRevisionRiskFinding {
+  id          String            @id @default(uuid())
+  revision_id String
+  code        String            @db.VarChar(100)
+  severity    SkillRiskSeverity
+  evidence    Json
+  blocking    Boolean
+  created_at  DateTime          @default(now())
+
+  integrity SkillRevisionIntegrity @relation(fields: [revision_id], references: [revision_id], onDelete: Restrict)
+
+  @@index([revision_id, blocking])
+  @@index([revision_id, severity])
+  @@map("skill_revision_risk_findings")
+}
+
+model SkillRevisionArtifactFile {
+  id          String   @id @default(uuid())
+  revision_id String
+  path        String   @db.VarChar(1000)
+  content     Bytes
+  byte_length Int
+  sha256      String   @db.VarChar(64)
+  kind        String   @default("file") @db.VarChar(20)
+  created_at  DateTime @default(now())
+
+  artifact SkillRevisionArtifact @relation(fields: [revision_id], references: [revision_id], onDelete: Restrict)
+
+  @@unique([revision_id, path])
+  @@index([revision_id])
+  @@map("skill_revision_artifact_files")
+}
+
+model SkillSubmission {
+  id           String                @id @default(uuid())
+  skill_id     String
+  revision_id  String
+  submitter_id String
+  decided_by   String?
+  owner_id     String
+  tenant_id    String
+  team_id      String?
+  scope        SkillScope
+  status       SkillSubmissionStatus @default(pending)
+
+  // Immutable release snapshot copied from SkillRevision at submission time.
+  name             String    @db.VarChar(80)
+  description      String?   @db.VarChar(500)
+  content          String
+  version          String    @db.VarChar(20)
+  content_digest   String    @db.VarChar(64)
+  comment          String?   @db.VarChar(2000)
+  decision_comment String?   @db.VarChar(2000)
+  submitted_at     DateTime  @default(now())
+  decided_at       DateTime?
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+
+  skill     Skill         @relation("SkillSubmissions", fields: [skill_id], references: [id], onDelete: Restrict)
+  revision  SkillRevision @relation("SkillRevisionSubmissions", fields: [revision_id, skill_id], references: [id, skill_id], onDelete: Restrict)
+  submitter User          @relation("SkillSubmissionSubmitter", fields: [submitter_id], references: [id], onDelete: Restrict)
+  decider   User?         @relation("SkillSubmissionDecider", fields: [decided_by], references: [id], onDelete: Restrict)
+
+  @@index([skill_id, status])
+  @@index([revision_id, status])
+  @@index([submitter_id, status])
+  @@index([owner_id, scope, status])
+  @@map("skill_submissions")
+}
+
+// A distribution is a durable logical update ledger for one runtime/target.
+// Its release IDs are canonical SkillRevision IDs; it has no physical install side effect.
+model SkillDistribution {
+  id                  String                  @id @default(uuid())
+  skill_id            String
+  release_id          String
+  previous_release_id String?
+  runtime             String                  @db.VarChar(100)
+  target              String                  @db.VarChar(500)
+  expected_hash       String                  @db.VarChar(64)
+  base_observed_hash  String                  @db.VarChar(64)
+  observed_hash       String?                 @db.VarChar(64)
+  idempotency_key     String                  @db.VarChar(255)
+  status              SkillDistributionStatus @default(pending)
+  requested_by        String
+  origin              String                  @db.VarChar(100)
+  requested_at        DateTime                @default(now())
+  applied_at          DateTime?
+  applied_by          String?
+  failed_at           DateTime?
+  failed_by           String?
+  failure_code        String?                 @db.VarChar(100)
+  failure_diagnostic  String?                 @db.VarChar(2000)
+  runtime_version     String?                 @db.VarChar(20)
+  created_at          DateTime                @default(now())
+  updated_at          DateTime                @updatedAt
+
+  skill            Skill          @relation("SkillDistributions", fields: [skill_id], references: [id], onDelete: Restrict)
+  release          SkillRevision  @relation("SkillDistributionRelease", fields: [release_id, skill_id], references: [id, skill_id], onDelete: Restrict)
+  previous_release SkillRevision? @relation("SkillDistributionPreviousRelease", fields: [previous_release_id, skill_id], references: [id, skill_id], onDelete: Restrict)
+
+  @@unique([skill_id, idempotency_key])
+  @@index([skill_id, runtime, target, status, applied_at])
+  @@index([skill_id, release_id])
+  @@index([previous_release_id])
+  @@map("skill_distributions")
+}
+
+enum SkillMaintainerGrantAction {
+  grant
+  revoke
+}
+
+model SkillMaintainerGrant {
+  id         String    @id @default(uuid())
+  skill_id   String
+  user_id    String
+  granted_by String
+  revoked_at DateTime?
+  revoked_by String?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  skill   Skill @relation("SkillMaintainerGrants", fields: [skill_id], references: [id], onDelete: Cascade)
+  user    User  @relation("SkillMaintainer", fields: [user_id], references: [id], onDelete: Cascade)
+  grantor User  @relation("SkillMaintainerGrantor", fields: [granted_by], references: [id])
+  revoker User? @relation("SkillMaintainerRevoker", fields: [revoked_by], references: [id])
+
+  @@unique([skill_id, user_id])
+  @@index([skill_id, revoked_at])
+  @@index([user_id, revoked_at])
+  @@map("skill_maintainer_grants")
+}
+
+model SkillMaintainerGrantAudit {
+  id                 String                     @id @default(uuid())
+  skill_id           String
+  maintainer_user_id String
+  actor_user_id      String
+  action             SkillMaintainerGrantAction
+  created_at         DateTime                   @default(now())
+
+  // Option B: audit rows are retained for the skill lifetime; ON DELETE
+  // RESTRICT prohibits hard deletion while they exist. They do not survive delete.
+  skill      Skill @relation("SkillMaintainerAudits", fields: [skill_id], references: [id], onDelete: Restrict)
+  maintainer User  @relation("SkillMaintainerAuditSubject", fields: [maintainer_user_id], references: [id])
+  actor      User  @relation("SkillMaintainerAuditActor", fields: [actor_user_id], references: [id])
+
+  @@index([skill_id, created_at])
+  @@index([maintainer_user_id, created_at])
+  @@map("skill_maintainer_grant_audits")
+}
+
+model SkillRating {
+  id         String   @id @default(uuid())
+  skill_id   String
+  user_id    String
+  rating     Int      @db.SmallInt
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  skill Skill @relation(fields: [skill_id], references: [id], onDelete: Cascade)
+
+  @@unique([skill_id, user_id])
+  @@map("skill_ratings")
+}
+
+model SkillInstallEvent {
+  id         String   @id @default(uuid())
+  skill_id   String
+  user_id    String?
+  source     String?  @db.VarChar(100) // "mcp", "web", "tui", "api"
+  created_at DateTime @default(now())
+
+  skill Skill @relation(fields: [skill_id], references: [id], onDelete: Cascade)
+
+  @@index([skill_id])
+  @@index([user_id])
+  @@index([created_at])
+  @@map("skill_install_events")
+}
+
+model Memory {
+  id                 String                      @id @default(uuid())
+  user_id            String
+  title              String?
+  content            String
+  created_at         DateTime                    @default(now())
+  updated_at         DateTime                    @default(now())
+  access_count       Int                         @default(0)
+  last_accessed      DateTime                    @default(now())
+  priority_score     Float                       @default(0.5)
+  tags               String[]
+  archived_at        DateTime?
+  embedding          Unsupported("vector(768)")?
+  embedding_model    String?                     @default("gemini-embedding-001") @db.VarChar(50)
+  embedded_at        DateTime?
+  embedding_v2       Unsupported("vector(768)")?
+  embedding_model_v2 String?                     @db.VarChar(50)
+  embedded_at_v2     DateTime?
+  search_vector      Unsupported("tsvector")?
+  invalidated_at     DateTime?
+  invalidated_by     String?
+  cluster_id         String?
+  sector             String                      @default("knowledge")
+  scope              String                      @default("personal")
+  team_id            String?
+  tenant_id          String
+  pinned             Boolean                     @default(false)
+  user               User                        @relation(fields: [user_id], references: [id])
+  team               Team?                       @relation(fields: [team_id], references: [id], onDelete: SetNull)
+  outgoing_relations MemoryRelation[]            @relation("MemorySource")
+  incoming_relations MemoryRelation[]            @relation("MemoryTarget")
+  skill_links        MemorySkillLink[]
+
+  @@index([user_id, priority_score])
+  @@index([user_id, last_accessed])
+  @@index([user_id, archived_at])
+  @@index([user_id, tags])
+  @@index([user_id, invalidated_at])
+  @@index([user_id, sector])
+  @@index([team_id, sector])
+  @@index([team_id, scope])
+  // ALY-342 NFR-01: every column the plan count of current memories reads
+  @@index([tenant_id, archived_at, invalidated_at, scope, team_id, user_id], map: "memories_current_per_tenant_idx")
+  @@map("memories")
+}
+
+// Edges of the memory graph. Each relation is typed (similar / extends /
+// caused_by / supersedes / contradicts / depends_on) with a strength in
+// [0, 1]. relation_type is kept as a String for extensibility; the app
+// layer validates against a known list and normalizes LLM output.
+// strength range is enforced via CHECK constraint (see db/migrations/README.md).
+model MemoryRelation {
+  id             String    @id @default(uuid())
+  source_id      String
+  target_id      String
+  relation_type  String    @db.VarChar(50)
+  strength       Float
+  created_by     String    @db.VarChar(50)
+  created_at     DateTime  @default(now())
+  invalidated_at DateTime?
+  invalidated_by String?
+
+  source Memory @relation("MemorySource", fields: [source_id], references: [id], onDelete: Cascade)
+  target Memory @relation("MemoryTarget", fields: [target_id], references: [id], onDelete: Cascade)
+
+  @@unique([source_id, target_id, relation_type])
+  @@index([target_id])
+  @@index([relation_type])
+  @@index([invalidated_at])
+  @@map("memory_relations")
+}
+
+model MemorySkillLink {
+  id            String   @id @default(uuid())
+  memory_id     String
+  skill_id      String
+  relation_type String   @default("references") @db.VarChar(50)
+  strength      Float    @default(0.5)
+  created_by    String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  memory Memory @relation(fields: [memory_id], references: [id], onDelete: Cascade)
+  skill  Skill  @relation(fields: [skill_id], references: [id], onDelete: Cascade)
+
+  @@unique([memory_id, skill_id])
+  @@index([skill_id])
+  @@index([memory_id])
+  @@map("memory_skill_links")
+}
+
+model SkillCorrelation {
+  id         String   @id @default(uuid())
+  skill_a_id String
+  skill_b_id String
+  label      String   @default("") @db.VarChar(120)
+  strength   Float    @default(0.5)
+  created_by String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  skill_a Skill @relation("CorrelationSkillA", fields: [skill_a_id], references: [id], onDelete: Cascade)
+  skill_b Skill @relation("CorrelationSkillB", fields: [skill_b_id], references: [id], onDelete: Cascade)
+
+  @@unique([skill_a_id, skill_b_id])
+  @@index([skill_b_id])
+  @@index([skill_a_id])
+  @@map("skill_correlations")
+}
+
+model TodoItem {
+  id            String       @id @default(uuid())
+  user_id       String
+  title         String       @db.VarChar(200)
+  content       String
+  status        TodoStatus   @default(pending)
+  priority      TodoPriority @default(medium)
+  category      String?      @db.VarChar(100)
+  tags          String[]
+  due_date      DateTime?
+  completed_at  DateTime?
+  // ALY-144: date-only planning day, close time and manual order; nullable until the post-phase backfill
+  // of db/migrations/202610181400_todos_v2_foundation numbers the legacy rows.
+  scheduled_for DateTime?    @db.Date
+  closed_at     DateTime?
+  position      Int?
+  // ALY-145: optional link to a spec; the partial index (user_id, spec_id) is SQL-only.
+  spec_id       String?
+  created_at    DateTime     @default(now())
+  updated_at    DateTime     @default(now())
+  user          User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  spec          Spec?        @relation("TodoSpecLink", fields: [spec_id], references: [id], onDelete: SetNull)
+  checklist     TodoChecklistItem[]
+
+  @@unique([id, user_id])
+  @@index([user_id])
+  @@index([user_id, status])
+  @@index([user_id, priority])
+  @@index([user_id, category])
+  @@index([user_id, due_date])
+  @@index([user_id, position, id])
+  @@map("todo_items")
+}
+
+// ALY-145: checklist items of a todo. The composite FK keeps a row on a todo of the same user.
+model TodoChecklistItem {
+  id         String    @id @default(uuid())
+  todo_id    String
+  user_id    String
+  text       String    @db.VarChar(200)
+  done       Boolean   @default(false)
+  done_at    DateTime?
+  position   Int
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now())
+  todo       TodoItem  @relation(fields: [todo_id, user_id], references: [id, user_id], onDelete: Cascade)
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([todo_id, position, id])
+  @@index([user_id])
+  @@map("todo_checklist_items")
+}
+
+model AuditLog {
+  id          String      @id @default(uuid())
+  action      String
+  entity      String
+  entity_id   String?
+  metadata    String      @default("{}")
+  created_at  DateTime    @default(now())
+  ip_address  String?
+  new_values  String?
+  old_values  String?
+  resource    String
+  tenant_id   String?
+  tenant_type TenantType?
+  user_agent  String?
+  user_id     String?
+  user_type   UserType?
+
+  @@map("audit_logs")
+}
+
+model OAuthProviderArtifact {
+  model               String    @db.VarChar(64)
+  id_hash             String    @db.Char(64)
+  payload_ciphertext  String
+  expires_at          DateTime? @db.Timestamp(3)
+  consumed_at         DateTime? @db.Timestamp(3)
+  grant_id            String?
+  uid_hash            String?   @db.Char(64)
+  created_at          DateTime  @default(now()) @db.Timestamp(3)
+  interaction_user_id String?
+  csrf_hash           String?   @db.Char(64)
+  decided_at          DateTime? @db.Timestamp(3)
+
+  @@id([model, id_hash])
+  @@index([grant_id])
+  // Partial indexes are maintained by the OAuth SQL migration.
+  @@map("oauth_provider_artifacts")
+}
+
+model OAuthGrant {
+  id            String    @id
+  user_id       String
+  tenant_id     String
+  client_id     String
+  resource      String
+  scopes        String[]
+  created_at    DateTime  @db.Timestamp(3)
+  expires_at    DateTime  @db.Timestamp(3)
+  revoked_at    DateTime? @db.Timestamp(3)
+  revoked_by    String?
+  revoke_reason String?
+  owner         User      @relation("OAuthGrantOwner", fields: [user_id], references: [id], onDelete: Restrict)
+  revoker       User?     @relation("OAuthGrantRevoker", fields: [revoked_by], references: [id], onDelete: Restrict)
+  tenant        Tenant    @relation(fields: [tenant_id], references: [id], onDelete: Restrict)
+
+  @@index([user_id, tenant_id, created_at, id])
+  @@index([client_id, resource])
+  // Lifetime and revocation checks are maintained by the OAuth SQL migration.
+  @@map("oauth_grants")
+}
+
+// ALY-193: MCP-started pairing of a hook client. Only hashes are stored (code_hash, challenge).
+// mcp_grant_id has no foreign key (D-17): oauth_grants is rebuilt by the OAuth v2 SQL on the CI database.
+// CHECKs, row level security and the revokes are maintained by db/migrations/202610222341_hook_credentials.
+model HookPairing {
+  id                String          @id @default(uuid())
+  code_hash         String          @unique @db.Char(64)
+  challenge         String          @db.Char(64)
+  user_id           String
+  tenant_id         String
+  mcp_grant_id      String
+  oauth_client_id   String
+  oauth_client_name String          @db.VarChar(200)
+  device_name       String          @db.VarChar(64)
+  client_kind       String          @db.VarChar(16)
+  created_at        DateTime        @db.Timestamp(3)
+  expires_at        DateTime        @db.Timestamp(3)
+  consumed_at       DateTime?       @db.Timestamp(3)
+  user              User            @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  tenant            Tenant          @relation(fields: [tenant_id], references: [id], onDelete: Restrict)
+  credential        HookCredential?
+
+  @@map("hook_pairings")
+}
+
+// ALY-193: hook credential (`alyh_` bearer); only the SHA-256 hex of the token is stored (D-12).
+// mcp_grant_id has no foreign key (D-17). CHECKs (client_kind, scopes, expiry order, revoke_reason), row level
+// security and the revokes are maintained by db/migrations/202610222341_hook_credentials.
+model HookCredential {
+  id                  String      @id @default(uuid())
+  user_id             String
+  tenant_id           String
+  mcp_grant_id        String
+  pairing_id          String      @unique
+  oauth_client_id     String
+  oauth_client_name   String      @db.VarChar(200)
+  device_name         String      @db.VarChar(64)
+  client_kind         String      @db.VarChar(16)
+  scopes              String[]
+  token_hash          String      @unique @db.Char(64)
+  created_at          DateTime    @db.Timestamp(3)
+  expires_at          DateTime    @db.Timestamp(3)
+  absolute_expires_at DateTime    @db.Timestamp(3)
+  last_used_at        DateTime?   @db.Timestamp(3)
+  revoked_at          DateTime?   @db.Timestamp(3)
+  revoked_by          String?
+  revoke_reason       String?     @db.VarChar(32)
+  owner               User        @relation("HookCredentialOwner", fields: [user_id], references: [id], onDelete: Restrict)
+  revoker             User?       @relation("HookCredentialRevoker", fields: [revoked_by], references: [id], onDelete: Restrict)
+  tenant              Tenant      @relation(fields: [tenant_id], references: [id], onDelete: Restrict)
+  pairing             HookPairing @relation(fields: [pairing_id], references: [id], onDelete: Restrict)
+  agent_runs          AgentRun[]
+
+  @@index([user_id, tenant_id])
+  @@index([mcp_grant_id])
+  @@map("hook_credentials")
+}
+
+// ALY-201: one row per agent session reported by a paired hook (metadata only). client_session_hash is the
+// plugin's SHA-256 of the CLI session id, never the raw id. ids and times are given by the application (no DB
+// default). CHECKs (every enumeration, patterns, lengths), row level security and the revokes are maintained by
+// db/migrations/202610230412_agent_runs. last_seq is a BigInt: the repository converts it.
+model AgentRun {
+  id                  String          @id
+  tenant_id           String
+  user_id             String
+  hook_credential_id  String
+  agent_kind          String          @db.VarChar(16)
+  client_session_hash String          @db.Char(64)
+  short_id            String          @db.VarChar(8)
+  role                String?         @db.VarChar(16)
+  bridge_mode         String?         @db.VarChar(16)
+  state               String          @db.VarChar(16)
+  state_since         DateTime        @db.Timestamp(3)
+  started_at          DateTime        @db.Timestamp(3)
+  last_event_at       DateTime        @db.Timestamp(3)
+  received_at         DateTime        @db.Timestamp(3)
+  ended_at            DateTime?       @db.Timestamp(3)
+  end_reason          String?         @db.VarChar(24)
+  current_tool        String?         @db.VarChar(64)
+  note_code           String?         @db.VarChar(48)
+  project_id          String?
+  spec_id             String?
+  task_id             String?
+  team_id             String?
+  binding_source      String?         @db.VarChar(16)
+  gates               Json
+  last_seq            BigInt
+  event_window_started_at DateTime    @db.Timestamp(3)
+  event_window_count  Int
+  created_at          DateTime        @db.Timestamp(3)
+  // ALY-262 (db/migrations/202610291200_live_fixes): run-level trail {items, verbs}, session label and its source,
+  // working directory basename (texts, nulled by the Detailed Live off transaction), the state flips counter and the PR.
+  // Named CHECKs live in the migration.
+  activity            Json?
+  label               String?
+  label_source        String?
+  cwd_base            String?
+  state_flips         Int             @default(0)
+  pr_number           Int?
+  user                User            @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  tenant              Tenant          @relation(fields: [tenant_id], references: [id], onDelete: Restrict)
+  hook_credential     HookCredential  @relation(fields: [hook_credential_id], references: [id], onDelete: Restrict)
+  spec                Spec?           @relation(fields: [spec_id], references: [id], onDelete: SetNull)
+  task                Task?           @relation(fields: [task_id], references: [id], onDelete: SetNull)
+  subagents           AgentSubagent[]
+  events              AgentRunEvent[]
+  run_specs           AgentRunSpec[]
+  live_requests       LiveRequest[]
+
+  @@unique([tenant_id, user_id, agent_kind, client_session_hash])
+  @@index([tenant_id, user_id, ended_at])
+  @@index([state, received_at])
+  @@index([spec_id])
+  @@map("agent_runs")
+}
+
+// ALY-201: a subagent of a run (unique per run and client agent id). Deleted with its run (Cascade).
+model AgentSubagent {
+  id              String    @id
+  run_id          String
+  tenant_id       String
+  client_agent_id String    @db.VarChar(64)
+  agent_type      String    @db.VarChar(64)
+  role            String?   @db.VarChar(16)
+  task_id         String?
+  state           String    @db.VarChar(16)
+  outcome         String?   @db.VarChar(16)
+  outcome_code    String?   @db.VarChar(48)
+  started_at      DateTime  @db.Timestamp(3)
+  ended_at        DateTime? @db.Timestamp(3)
+  last_tool       String?   @db.VarChar(64)
+  last_event_at   DateTime  @db.Timestamp(3)
+  // ALY-257 (db/migrations/202610281200_live_timeline): crew-step texts (scrubbed, at most 140 code points) and chips.
+  // Named CHECKs live in the migration. checks_* and find_* are all-or-nothing; column names are a cross-slice contract.
+  description     String?   @db.VarChar(140)
+  summary         String?   @db.VarChar(140)
+  attempt         Int?
+  next_step       String?   @db.VarChar(24)
+  checks_ok       Int?
+  checks_run      Int?
+  find_critical   Int?
+  find_high       Int?
+  find_medium     Int?
+  find_low        Int?
+  find_info       Int?
+  gate            String?   @db.VarChar(24)
+  // ALY-262 (db/migrations/202610291200_live_fixes): the step segment of an agent id (0 first), the per-segment trail
+  // {items, verbs} (a text, nulled by the Detailed Live off transaction) and the stop phase. Named CHECKs in the migration.
+  segment         Int       @default(0)
+  activity        Json?
+  phase           String?
+  run             AgentRun  @relation(fields: [run_id], references: [id], onDelete: Cascade)
+
+  // ALY-262.7: the old two-column unique key is dropped by 10_drop_old_subagent_key.post.sql; the triple is the key.
+  @@unique([run_id, client_agent_id, segment])
+  @@map("agent_subagents")
+}
+
+// ALY-257: the specs a session worked on (LiveRun.specKeys). No eviction; deleted with its run or its spec (Cascade).
+// The migration backfills it from the bound spec of every open run.
+model AgentRunSpec {
+  run_id        String
+  spec_id       String
+  first_seen_at DateTime @db.Timestamp(3)
+  last_seen_at  DateTime @db.Timestamp(3)
+  run           AgentRun @relation(fields: [run_id], references: [id], onDelete: Cascade)
+  spec          Spec     @relation(fields: [spec_id], references: [id], onDelete: Cascade)
+
+  @@id([run_id, spec_id])
+  @@index([spec_id])
+  @@map("agent_run_specs")
+}
+
+// ALY-201: history of a run (state, subagent start/stop, gate and bind changes only; payload keys allowlisted).
+// Deleted after 30 days and beyond the latest 1000 non-task rows per ended run (ALY-257 D-09), or with its run (Cascade).
+model AgentRunEvent {
+  id          String   @id
+  tenant_id   String
+  user_id     String
+  run_id      String
+  kind        String   @db.VarChar(16)
+  payload     Json
+  occurred_at DateTime @db.Timestamp(3)
+  received_at DateTime @db.Timestamp(3)
+  run         AgentRun @relation(fields: [run_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, received_at])
+  @@index([tenant_id, user_id, received_at])
+  @@index([run_id, received_at])
+  @@map("agent_run_events")
+}
+
+// ALY-268 (db/migrations/<ts>_live_requests): a permission or question a paired agent run asks the owner. Request texts
+// (phrase, questions) live only here and are nulled when the request leaves pending. Deleted with its run (Cascade) and by
+// live_requests_retention_delete_run. Named CHECKs live in the migration. No FK on user_id / credential_id on purpose.
+model LiveRequest {
+  id             String    @id
+  tenant_id      String
+  run_id         String
+  user_id        String
+  credential_id  String
+  kind           String    @db.VarChar(16)
+  tu             String?   @db.VarChar(128)
+  h              String?   @db.Char(64)
+  hash           String    @db.Char(64)
+  risk           String    @db.VarChar(8)
+  tool           String    @db.VarChar(64)
+  phrase         String?
+  questions      Json?
+  state          String    @db.VarChar(16)
+  answerable     Boolean
+  options         Json?
+  options_partial Boolean   @default(false)
+  decision       Json?
+  nonce_failures Int       @default(0)
+  expires_at     DateTime  @db.Timestamp(3)
+  created_at     DateTime  @default(now()) @db.Timestamp(3)
+  resolved_at    DateTime? @db.Timestamp(3)
+  delivered_at   DateTime? @db.Timestamp(3)
+  pushed_at      DateTime? @db.Timestamp(3)
+  run            AgentRun  @relation(fields: [run_id], references: [id], onDelete: Cascade)
+
+  @@index([run_id, state])
+  @@index([expires_at])
+  @@index([tenant_id, user_id, created_at])
+  @@map("live_requests")
+}
+
+// ALY-268: append-only audit trail of a request (opened, answered, delivered, undelivered, terminal, expired). NO foreign key
+// to agent_runs or live_requests: rows leave only through live_requests_retention_delete_run (trigger-enforced), and `seq`
+// is a per-run row sequence so a deleted middle row is detectable. Metadata only, never the request texts.
+model LiveRequestAudit {
+  id               String   @id
+  tenant_id        String
+  request_id       String
+  run_id           String
+  seq              Int
+  event            String   @db.VarChar(16)
+  actor_kind       String   @db.VarChar(16)
+  actor_user_id    String?
+  client_kind      String?  @db.VarChar(16)
+  device           String?  @db.VarChar(100)
+  latency_ms       Int?
+  tool             String   @db.VarChar(64)
+  risk             String   @db.VarChar(8)
+  input_hash       String   @db.Char(64)
+  phrase_hash      String?  @db.Char(64)
+  decision_summary String?  @db.VarChar(64)
+  credential_id    String?
+  option_id        String?  @db.VarChar(32)
+  option_scope     String?  @db.VarChar(16)
+  auth_time        BigInt?
+  at               DateTime @default(now()) @db.Timestamp(3)
+
+  @@unique([run_id, seq])
+  @@index([request_id])
+  @@map("live_request_audit")
+}
+
+// ALY-268: web push subscriptions of a user (owner only). endpoint is validated by the application (SSRF checks);
+// last_ok_at is the last successful send or heartbeat (audience signal).
+model LivePushSubscription {
+  id         String    @id
+  user_id    String
+  endpoint   String
+  keys       Json
+  created_at DateTime  @default(now()) @db.Timestamp(3)
+  last_ok_at DateTime? @db.Timestamp(3)
+
+  @@unique([user_id, endpoint])
+  @@unique([endpoint])
+  @@map("live_push_subscriptions")
+}
+
+// ALY-225: auth bridge store (hashed link tokens, MFA tickets, OAuth state/code records, mail-cap and MFA-lock
+// counters). The named CHECKs (kind vocabulary, attempts >= 0), row level security and the anon/authenticated
+// revokes live in db/migrations/202610250900_auth_bridge_entry, not here. payload is sealed by the application.
+model auth_bridge_entry {
+  id         String   @id
+  kind       String
+  user_id    String?  @db.Uuid
+  payload    Bytes?
+  attempts   Int      @default(0)
+  expires_at DateTime @db.Timestamp(3)
+  created_at DateTime @db.Timestamp(3)
+
+  @@index([expires_at])
+  @@index([user_id, kind])
+}
+
+// ALY-241: append-only evidence of the Terms of Use / Privacy Policy version a user accepted. The named CHECK
+// (document_type in terms, privacy), row level security and the anon/authenticated revokes live in
+// db/migrations/202610260331_terms_acceptances, not here. tenant_id is a plain column on purpose (no FK).
+model TermsAcceptance {
+  id            String   @id @default(uuid())
+  user_id       String
+  tenant_id     String?
+  document_type String
+  terms_version String
+  accepted_at   DateTime @default(now()) @db.Timestamptz(3)
+  ip_address    String?
+  user_agent    String?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, document_type, terms_version])
+  @@index([user_id])
+  @@map("terms_acceptances")
+}
+
+model AuthPat {
+  id           String    @id @default(uuid())
+  user_id      String
+  // ALY-331 D-01, D-07: the one organization the token serves. The code always writes it; an empty one is refused.
+  tenant_id    String?
+  name         String
+  prefix       String    @unique
+  hash         String
+  scopes       String    @default("[]")
+  source       String?
+  expires_at   DateTime?
+  last_used_at DateTime?
+  created_at   DateTime  @default(now())
+
+  tenant Tenant? @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, tenant_id, name])
+  @@map("auth_pats")
+}
+
+model Plan {
+  id            String         @id @default(uuid())
+  name          String         @unique
+  type          PlanType
+  price_monthly Decimal?
+  price_yearly  Decimal?
+  max_users     Int?
+  trial_days    Int            @default(0)
+  is_active     Boolean        @default(true)
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @default(now())
+  plan_features PlanFeature[]
+  price_history PriceHistory[]
+  subscriptions Subscription[]
+  tenants       Tenant[]
+
+  @@map("bko_plans")
+}
+
+model PlanFeature {
+  id           String   @id @default(uuid())
+  plan_id      String
+  feature_name String
+  limit_value  Int?
+  // ALY-342 BR-09: true = limit_value is multiplied by the active and invited people of the organization.
+  is_per_member Boolean @default(false)
+  is_enabled   Boolean  @default(true)
+  created_at   DateTime @default(now())
+  plan         Plan     @relation(fields: [plan_id], references: [id])
+
+  @@unique([plan_id, feature_name])
+  @@map("bko_plan_features")
+}
+
+model Tenant {
+  id                   String              @id @default(uuid())
+  user_id              String
+  name                 String
+  description          String?
+  type                 TenantType
+  status               TenantStatus        @default(active)
+  plan_id              String
+  max_users            Int?
+  trial_ends_at        DateTime?
+  subscription_ends_at DateTime?
+  mfa_required         Boolean             @default(false)
+  created_at           DateTime            @default(now())
+  updated_at           DateTime            @default(now())
+  access_groups        AccessGroup[]
+  activity_events      ActivityEvent[]
+  api_specifications   ApiSpecification[]
+  conversations        Conversation[]
+  skills               Skill[]
+  sources              Source[]
+  teams                Team[]
+  users                TenantUser[]
+  plan                 Plan                @relation(fields: [plan_id], references: [id])
+  resources            Resource[]
+  services             Service[]
+  sse_events           SseEvent[]
+  attachments          Attachment[]
+  comments             Comment[]
+  settings             TenantSettings?
+  oauth_grants         OAuthGrant[]
+  hook_pairings        HookPairing[]
+  hook_credentials     HookCredential[]
+  agent_runs           AgentRun[]
+  projects             Project[]
+  user_tenant_settings UserTenantSettings[]
+  auth_pats            AuthPat[]
+
+  @@map("tenants")
+}
+
+model TenantSettings {
+  id                  String   @id @default(uuid())
+  tenant_id           String   @unique
+  cascade_status_move Boolean  @default(false)
+  created_at          DateTime @default(now())
+  updated_at          DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id])
+
+  @@map("tenant_settings")
+}
+
+model Team {
+  id                  String              @id @default(uuid())
+  tenant_id           String
+  name                String
+  description         String?
+  prefix              String              @db.VarChar(10)
+  next_key_number     Int                 @default(1)
+  created_at          DateTime            @default(now())
+  updated_at          DateTime            @default(now())
+  deleted_at          DateTime?
+  activity_events     ActivityEvent[]
+  api_specifications  ApiSpecification[]
+  skills              Skill[]
+  tenant              Tenant              @relation(fields: [tenant_id], references: [id])
+  members             TeamMember[]        @relation("TeamMembers")
+  resources           Resource[]
+  services            Service[]
+  sse_events          SseEvent[]
+  attachments         Attachment[]
+  comments            Comment[]
+  memories            Memory[]
+  projects            Project[]
+  default_for_users   UserTenantSettings[]
+
+  @@unique([name, tenant_id])
+  @@unique([prefix, tenant_id])
+  @@index([deleted_at])
+  @@map("teams")
+}
+
+model TeamMember {
+  id         String   @id @default(uuid())
+  user_id    String
+  team_id    String
+  role       TeamRole @default(member)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+  team Team @relation("TeamMembers", fields: [team_id], references: [id])
+
+  @@unique([user_id, team_id])
+  @@map("team_members")
+}
+
+// ==================== WORKFLOW PRESETS ====================
+
+model BackofficeUser {
+  id            String                      @id @default(uuid())
+  email         String                      @unique
+  password_hash String
+  name          String
+  role          BackofficeRole              @default(admin)
+  is_active     Boolean                     @default(true)
+  created_at    DateTime                    @default(now())
+  updated_at    DateTime                    @default(now())
+  access_groups BackofficeUserAccessGroup[]
+
+  @@map("bko_users")
+}
+
+model BackofficeAccessGroupPermission {
+  id         String                @id @default(uuid())
+  group_id   String
+  module     BackofficeModule
+  action     ModuleAction
+  is_granted Boolean               @default(true)
+  created_at DateTime              @default(now())
+  group      BackofficeAccessGroup @relation(fields: [group_id], references: [id])
+
+  @@unique([group_id, module, action])
+  @@map("bko_access_group_permissions")
+}
+
+model AccessGroupPermission {
+  id         String       @id @default(uuid())
+  group_id   String
+  module     ClientModule
+  action     ModuleAction
+  is_granted Boolean      @default(true)
+  created_at DateTime     @default(now())
+  group      AccessGroup  @relation(fields: [group_id], references: [id])
+
+  @@unique([group_id, module, action])
+  @@map("access_group_permissions")
+}
+
+model User {
+  id                            String                      @id @default(uuid())
+  email                         String                      @unique
+  name                          String
+  type                          UserType
+  status                        UserStatus                  @default(active)
+  language                      String                      @default("en-US")
+  metadata                      String                      @default("")
+  created_at                    DateTime                    @default(now())
+  updated_at                    DateTime                    @default(now())
+  last_active_at                DateTime?
+  // TEMA-2129: one-time marker for the memory relocation flow (TEMA-2023) —
+  // set the first time the user completes or dismisses the opt-in prompt,
+  // so the agent never offers it again in a later session.
+  memory_relocation_prompted_at DateTime?
+  // sign-ins older than this are refused (set on a password reset or change). Empty = no limit.
+  sessions_valid_from           DateTime?                   @db.Timestamp(3)
+  ended_sessions                EndedSession[]
+  activity_events               ActivityEvent[]
+  api_specifications            ApiSpecification[]          @relation("ApiSpecificationCreator")
+  api_versions                  ApiVersion[]                @relation("ApiVersionCreator")
+  authored_skills               Skill[]                     @relation("SkillAuthor")
+  maintained_skills             SkillMaintainerGrant[]      @relation("SkillMaintainer")
+  granted_skill_maintainers     SkillMaintainerGrant[]      @relation("SkillMaintainerGrantor")
+  revoked_skill_maintainers     SkillMaintainerGrant[]      @relation("SkillMaintainerRevoker")
+  skill_maintainer_audits       SkillMaintainerGrantAudit[] @relation("SkillMaintainerAuditSubject")
+  skill_maintainer_audit_events SkillMaintainerGrantAudit[] @relation("SkillMaintainerAuditActor")
+  skill_submissions             SkillSubmission[]           @relation("SkillSubmissionSubmitter")
+  decided_skill_submissions     SkillSubmission[]           @relation("SkillSubmissionDecider")
+  invite_token                  InviteToken?
+  memories                      Memory[]
+  tenant_users                  TenantUser[]
+  todo_items                    TodoItem[]
+  todo_checklist_items          TodoChecklistItem[]
+  llm_providers                 UserLlmProvider[]
+  conversations                 Conversation[]
+  created_resources             Resource[]                  @relation("ResourceCreator")
+  updated_resources             Resource[]                  @relation("ResourceUpdater")
+  owned_services                Service[]                   @relation("ServiceOwner")
+  created_services              Service[]                   @relation("ServiceCreator")
+  updated_services              Service[]                   @relation("ServiceUpdater")
+  settings                      UserSettings?
+  team_members                  TeamMember[]
+  comments                      Comment[]
+  resolved_comments             Comment[]                   @relation("CommentResolver")
+  oauth_grants                  OAuthGrant[]                @relation("OAuthGrantOwner")
+  revoked_oauth_grants          OAuthGrant[]                @relation("OAuthGrantRevoker")
+  hook_pairings                 HookPairing[]
+  hook_credentials              HookCredential[]            @relation("HookCredentialOwner")
+  revoked_hook_credentials      HookCredential[]            @relation("HookCredentialRevoker")
+  agent_runs                    AgentRun[]
+  owned_specs                   Spec[]                      @relation("SpecOwner")
+  spec_approvals                SpecApproval[]              @relation("SpecApprover")
+  spec_reviews                  SpecReviewer[]              @relation("SpecReviewer")
+  assigned_tasks                Task[]                      @relation("TaskAssignee")
+  tenant_settings               UserTenantSettings[]
+  terms_acceptances             TermsAcceptance[]
+  waitlist_entries              WaitlistEntry[]
+  invite_codes                  InviteCode[]
+  invite_invitations            InviteInvitation[]
+
+  @@map("users")
+}
+
+model UserSettings {
+  id         String   @id @default(uuid())
+  user_id    String   @unique
+  theme      String   @default("system")
+  // ALY-257 D-04/D-22: "Detailed Live" preference (crew-step texts), per user; column added by 202610281200_live_timeline.
+  detailed_live Boolean @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+// ALY-15 BR-08 / D-12 / D-25: per (user, tenant) preferences. default_team_id is the user's default
+// team in that tenant; source is 'user' (PUT /user-settings/default-team) or 'core_doc' (backfill
+// from the MCP core doc allye_mcp_active_team), enforced by a CHECK constraint in the migration.
+model UserTenantSettings {
+  id              String   @id @default(uuid())
+  user_id         String
+  tenant_id       String
+  default_team_id String?
+  source          String   @default("user")
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now()) @updatedAt
+
+  user         User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tenant       Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  default_team Team?  @relation(fields: [default_team_id], references: [id], onDelete: SetNull)
+
+  @@unique([user_id, tenant_id])
+  @@map("user_tenant_settings")
+}
+
+// ==================== CONVERSATIONS ====================
+
+model Conversation {
+  id            String   @id @default(uuid())
+  tenant_id     String
+  user_id       String
+  title         String? // Auto-generated from first message
+  summary       String? // AI-generated summary (optional)
+  message_count Int      @default(0)
+  total_tokens  Int      @default(0)
+  is_archived   Boolean  @default(false)
+  is_pinned     Boolean  @default(false)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  tenant   Tenant                @relation(fields: [tenant_id], references: [id])
+  user     User                  @relation(fields: [user_id], references: [id])
+  messages ConversationMessage[]
+
+  @@index([user_id])
+  @@map("conversations")
+}
+
+model ConversationMessage {
+  id              String   @id @default(uuid())
+  conversation_id String
+  role            String // 'user' | 'assistant' | 'system' | 'tool'
+  content         String // Text content
+  parts           Json? // UIMessage parts (tool calls, attachments, etc)
+  tokens          Int? // Tokens used
+  metadata        Json? // Extra data (model, provider, finish_reason, etc)
+  created_at      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+
+  @@index([conversation_id])
+  @@index([created_at])
+  @@map("conversation_messages")
+}
+
+// ==================== TENANT USERS ====================
+
+model TenantUser {
+  id            String                  @id @default(uuid())
+  tenant_id     String
+  user_id       String
+  email         String
+  name          String
+  status        TenantUserStatus        @default(active)
+  created_at    DateTime                @default(now())
+  updated_at    DateTime                @default(now())
+  // ALY-331 D-08: when the person was last active in this organization.
+  last_active_at DateTime?
+  access_groups TenantUserAccessGroup[]
+  tenant        Tenant                  @relation(fields: [tenant_id], references: [id])
+  user          User                    @relation(fields: [user_id], references: [id])
+
+  @@unique([tenant_id, email])
+  @@map("tenant_users")
+}
+
+model UserLlmProvider {
+  id                String      @id @default(uuid())
+  user_id           String
+  provider          LlmProvider
+  api_key_encrypted String
+  is_active         Boolean     @default(true)
+  last_used_at      DateTime?
+  created_at        DateTime    @default(now())
+  updated_at        DateTime    @default(now())
+  user              User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, provider])
+  @@map("user_llm_providers")
+}
+
+model BackofficeAccessGroup {
+  id                String                            @id @default(uuid())
+  name              String
+  description       String?
+  is_default        Boolean                           @default(false)
+  created_at        DateTime                          @default(now())
+  updated_at        DateTime                          @default(now())
+  group_permissions BackofficeAccessGroupPermission[]
+  users             BackofficeUserAccessGroup[]
+
+  @@map("bko_access_groups")
+}
+
+model AccessGroup {
+  id                String                  @id @default(uuid())
+  tenant_id         String?
+  name              String
+  description       String?
+  is_default        Boolean                 @default(false)
+  created_at        DateTime                @default(now())
+  updated_at        DateTime                @default(now())
+  group_permissions AccessGroupPermission[]
+  tenant            Tenant?                 @relation(fields: [tenant_id], references: [id])
+  tenant_users      TenantUserAccessGroup[]
+
+  @@unique([name, tenant_id])
+  @@map("access_groups")
+}
+
+model BackofficeUserAccessGroup {
+  id         String                @id @default(uuid())
+  user_id    String
+  group_id   String
+  created_at DateTime              @default(now())
+  group      BackofficeAccessGroup @relation(fields: [group_id], references: [id])
+  user       BackofficeUser        @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, group_id])
+  @@map("bko_user_access_groups")
+}
+
+model TenantUserAccessGroup {
+  id         String      @id @default(uuid())
+  user_id    String
+  group_id   String
+  created_at DateTime    @default(now())
+  group      AccessGroup @relation(fields: [group_id], references: [id])
+  user       TenantUser  @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, group_id])
+  @@map("tenant_user_access_groups")
+}
+
+model Subscription {
+  id                   String             @id @default(uuid())
+  tenant_id            String
+  tenant_type          TenantType
+  plan_id              String
+  status               SubscriptionStatus @default(active)
+  current_period_start DateTime
+  current_period_end   DateTime
+  cancel_at_period_end Boolean            @default(false)
+  trial_start          DateTime?
+  trial_end            DateTime?
+  created_at           DateTime           @default(now())
+  updated_at           DateTime           @default(now())
+  invoices             Invoice[]
+  plan                 Plan               @relation(fields: [plan_id], references: [id])
+
+  @@map("bko_subscriptions")
+}
+
+model Invoice {
+  id              String        @id @default(uuid())
+  tenant_id       String
+  tenant_type     TenantType
+  subscription_id String?
+  amount          Decimal
+  currency        String        @default("BRL")
+  status          InvoiceStatus @default(pending)
+  due_date        DateTime
+  paid_at         DateTime?
+  created_at      DateTime      @default(now())
+  subscription    Subscription? @relation(fields: [subscription_id], references: [id])
+
+  @@map("bko_invoices")
+}
+
+model PriceHistory {
+  id             String   @id @default(uuid())
+  plan_id        String
+  price_monthly  Decimal
+  price_yearly   Decimal
+  effective_date DateTime
+  created_at     DateTime @default(now())
+  plan           Plan     @relation(fields: [plan_id], references: [id])
+
+  @@map("bko_price_history")
+}
+
+model UsageMeter {
+  id            String     @id @default(uuid())
+  tenant_id     String
+  tenant_type   TenantType
+  feature_name  String
+  period_start  DateTime
+  period_end    DateTime
+  current_usage Int        @default(0)
+  limit_value   Int?
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @default(now())
+
+  @@unique([tenant_id, tenant_type, feature_name, period_start])
+  @@map("usage_meters")
+}
+
+model UsageLog {
+  id           String     @id @default(uuid())
+  tenant_id    String
+  tenant_type  TenantType
+  user_id      String?
+  feature_name String
+  action       String
+  value        Int
+  metadata     String     @default("{}")
+  created_at   DateTime   @default(now())
+
+  @@map("usage_logs")
+}
+
+model InviteToken {
+  id         String    @id @default(uuid())
+  user_id    String    @unique
+  tenant_id  String
+  token      String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_by String
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now())
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("invite_tokens")
+}
+
+model AuditConfig {
+  id             String        @id @default(uuid())
+  tenant_id      String
+  tenant_type    TenantType
+  is_enabled     Boolean       @default(true)
+  retention_days Int           @default(365)
+  log_level      AuditLogLevel @default(info)
+  created_at     DateTime      @default(now())
+
+  @@unique([tenant_id, tenant_type])
+  @@map("audit_configs")
+}
+
+enum source_type {
+  ide
+  whatsapp
+  api
+  vscode
+  windsurf
+  other
+}
+
+enum UserType {
+  individual
+  enterprise
+}
+
+enum UserStatus {
+  active
+  inactive
+  suspended
+  invited
+  deleted
+}
+
+enum TenantType {
+  individual
+  enterprise
+}
+
+enum TenantStatus {
+  active
+  inactive
+  suspended
+  trial
+  expired
+  cancelled
+}
+
+enum TenantUserStatus {
+  active
+  inactive
+  suspended
+  invited
+}
+
+enum PlanType {
+  free
+  paid
+  enterprise
+}
+
+enum SubscriptionStatus {
+  active
+  past_due
+  cancelled
+  unpaid
+  trialing
+}
+
+enum InvoiceStatus {
+  pending
+  paid
+  overdue
+  cancelled
+  failed
+}
+
+enum AuditLogLevel {
+  debug
+  info
+  warning
+  error
+}
+
+enum BackofficeRole {
+  super_admin
+  admin
+  support
+  billing
+  viewer
+}
+
+enum BackofficeModule {
+  users
+  tenants
+  plans
+  subscriptions
+  invoices
+  audit
+  system
+  backoffice_users
+}
+
+enum ClientModule {
+  documentation_items
+  access_management
+  api_catalog
+  audit
+  organization
+  skills
+  analytics
+  projects
+  memories
+}
+
+enum ModuleAction {
+  select
+  insert
+  update
+  delete
+  export
+  import
+  manage
+}
+
+enum TeamRole {
+  owner
+  admin
+  member
+  viewer
+}
+
+enum WorkPriority {
+  critical
+  high
+  medium
+  low
+}
+
+enum TodoStatus {
+  pending
+  in_progress
+  completed
+  cancelled
+}
+
+enum TodoPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum LlmProvider {
+  openai
+  anthropic
+  google
+  deepseek
+}
+
+// ==================== ACTIVITY HISTORY ====================
+
+enum ActivityEntityType {
+  document
+  project
+  epic
+  spec
+  task
+}
+
+enum ActivityEventType {
+  created
+  deleted
+  title_changed
+  description_changed
+  status_changed
+  priority_changed
+  assignment_changed
+  tags_changed
+  sprint_changed
+  due_date_changed
+  start_date_changed
+  story_points_changed
+  type_changed
+  severity_changed
+  size_changed
+  complexity_changed
+  estimated_hours_changed
+  parent_changed
+  epic_changed
+  blocked_by_changed
+  blocks_changed
+  branch_linked
+  branch_unlinked
+  pr_linked
+  pr_unlinked
+  comment_added
+  comment_updated
+  comment_deleted
+  version_created
+  submitted_for_review
+  approval_added
+  approval_removed
+  reviewer_added
+  reviewer_removed
+  refs_changed
+  files_changed
+  dependency_added
+  dependency_removed
+  app_linked
+  app_unlinked
+}
+
+// ==================== API CATALOG ====================
+
+enum ApiLifecycleStatus {
+  draft
+  published
+  deprecated
+  retired
+}
+
+enum OpenApiFormatVersion {
+  v2_0
+  v3_0
+  v3_1
+}
+
+model ApiSpecification {
+  id                   String             @id @default(uuid())
+  tenant_id            String
+  team_id              String
+  slug                 String             @db.VarChar(255)
+  title                String             @db.VarChar(300)
+  description          String?
+  original_title       String             @db.VarChar(300)
+  original_description String?
+  lifecycle_status     ApiLifecycleStatus @default(draft)
+  tags                 String[]           @default([])
+  current_version_id   String?
+  created_by           String
+  created_at           DateTime           @default(now())
+  updated_at           DateTime           @default(now())
+  deleted_at           DateTime?
+
+  // Relations
+  tenant          Tenant           @relation(fields: [tenant_id], references: [id])
+  team            Team             @relation(fields: [team_id], references: [id])
+  creator         User             @relation("ApiSpecificationCreator", fields: [created_by], references: [id])
+  current_version ApiVersion?      @relation("CurrentVersion", fields: [current_version_id], references: [id])
+  versions        ApiVersion[]     @relation("SpecVersions")
+  environments    ApiEnvironment[]
+
+  @@unique([tenant_id, slug])
+  @@index([tenant_id])
+  @@index([team_id])
+  @@index([deleted_at])
+  @@map("api_specifications")
+}
+
+model ApiVersion {
+  id               String               @id @default(uuid())
+  specification_id String
+  version          String               @db.VarChar(50)
+  openapi_spec     Json
+  openapi_version  OpenApiFormatVersion
+  changelog        String?
+  created_by       String
+  created_at       DateTime             @default(now())
+
+  // Relations
+  specification       ApiSpecification       @relation("SpecVersions", fields: [specification_id], references: [id], onDelete: Cascade)
+  current_for         ApiSpecification[]     @relation("CurrentVersion")
+  creator             User                   @relation("ApiVersionCreator", fields: [created_by], references: [id])
+  endpoint_embeddings ApiEndpointEmbedding[]
+
+  @@unique([specification_id, version])
+  @@map("api_versions")
+}
+
+model ApiEnvironment {
+  id               String   @id @default(uuid())
+  specification_id String
+  name             String   @db.VarChar(100)
+  base_url         String   @db.VarChar(500)
+  variables        Json     @default("{}")
+  position         Int      @default(0)
+  created_at       DateTime @default(now())
+  updated_at       DateTime @default(now())
+
+  // Relations
+  specification ApiSpecification @relation(fields: [specification_id], references: [id], onDelete: Cascade)
+
+  @@unique([specification_id, name])
+  @@map("api_environments")
+}
+
+model ApiEndpointEmbedding {
+  id              String                      @id @default(uuid())
+  version_id      String
+  path            String                      @db.VarChar(500)
+  method          String                      @db.VarChar(10)
+  summary         String?                     @db.VarChar(500)
+  description     String?
+  operation_id    String?                     @db.VarChar(200)
+  tags            String[]                    @default([])
+  embedding       Unsupported("vector(768)")?
+  embedding_model String?                     @default("gemini-embedding-001") @db.VarChar(50)
+  embedded_at     DateTime?
+
+  embedding_v2       Unsupported("vector(768)")?
+  embedding_model_v2 String?                     @db.VarChar(50)
+  embedded_at_v2     DateTime?
+
+  created_at      DateTime                    @default(now())
+
+  // Relations
+  version ApiVersion @relation(fields: [version_id], references: [id], onDelete: Cascade)
+
+  @@index([version_id])
+  @@index([path, method])
+  @@map("api_endpoint_embeddings")
+}
+
+// ==================== SERVICE CATALOG ====================
+
+model CloudProvider {
+  id         String   @id @default(uuid())
+  name       String   @db.VarChar(100)
+  slug       String   @unique @db.VarChar(50)
+  icon       String?  @db.VarChar(255)
+  website    String?  @db.VarChar(255)
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relationships
+  cloud_services CloudService[]
+
+  @@map("cloud_providers")
+}
+
+model ResourceCategory {
+  id          String   @id @default(uuid())
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(50)
+  description String?  @db.VarChar(500)
+  icon        String?  @db.VarChar(255)
+  color       String?  @db.VarChar(20)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  // Relationships
+  cloud_services CloudServiceCategory[]
+
+  @@map("resource_categories")
+}
+
+model CloudService {
+  id          String   @id @default(uuid())
+  name        String   @db.VarChar(150)
+  slug        String   @unique @db.VarChar(100)
+  provider_id String
+  description String?  @db.VarChar(500)
+  doc_url     String?  @db.VarChar(500)
+  icon        String?  @db.VarChar(255)
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  // Relationships
+  provider   CloudProvider          @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+  categories CloudServiceCategory[]
+  resources  Resource[]
+
+  @@map("cloud_services")
+}
+
+model CloudServiceCategory {
+  cloud_service_id String
+  category_id      String
+
+  // Relationships
+  cloud_service CloudService     @relation(fields: [cloud_service_id], references: [id], onDelete: Cascade)
+  category      ResourceCategory @relation(fields: [category_id], references: [id], onDelete: Cascade)
+
+  @@id([cloud_service_id, category_id])
+  @@map("cloud_service_categories")
+}
+
+model Resource {
+  id               String   @id @default(uuid())
+  name             String   @db.VarChar(150)
+  slug             String   @db.VarChar(100)
+  cloud_service_id String
+  tenant_id        String
+  team_id          String?
+  external_id      String?  @db.VarChar(500)
+  environment      String?  @db.VarChar(50)
+  region           String?  @db.VarChar(50)
+  description      String?  @db.VarChar(1000)
+  tags             String[] @default([])
+  criticality      String?  @db.VarChar(20)
+  status           String   @default("active") @db.VarChar(20)
+  config           Json?
+  created_by       String?
+  updated_by       String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  // Relationships
+  cloud_service     CloudService      @relation(fields: [cloud_service_id], references: [id], onDelete: Restrict)
+  tenant            Tenant            @relation(fields: [tenant_id], references: [id], onDelete: Restrict)
+  team              Team?             @relation(fields: [team_id], references: [id])
+  creator           User?             @relation("ResourceCreator", fields: [created_by], references: [id])
+  updater           User?             @relation("ResourceUpdater", fields: [updated_by], references: [id])
+  service_resources ServiceResource[]
+
+  @@unique([slug, tenant_id])
+  @@index([tenant_id, team_id])
+  @@map("resources")
+}
+
+model Service {
+  id             String   @id @default(uuid())
+  name           String   @db.VarChar(150)
+  slug           String   @db.VarChar(100)
+  type           String   @db.VarChar(50)
+  tenant_id      String
+  team_id        String?
+  description    String?  @db.VarChar(1000)
+  repository_url String?  @db.VarChar(500)
+  production_url String?  @db.VarChar(500)
+  owner_id       String?
+  criticality    String?  @db.VarChar(20)
+  tier           String?  @db.VarChar(20)
+  status         String   @default("active") @db.VarChar(20)
+  tags           String[] @default([])
+  metadata       Json?
+  created_by     String?
+  updated_by     String?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  // Relationships
+  tenant            Tenant              @relation(fields: [tenant_id], references: [id], onDelete: Restrict)
+  team              Team?               @relation(fields: [team_id], references: [id])
+  owner             User?               @relation("ServiceOwner", fields: [owner_id], references: [id])
+  creator           User?               @relation("ServiceCreator", fields: [created_by], references: [id])
+  updater           User?               @relation("ServiceUpdater", fields: [updated_by], references: [id])
+  service_resources ServiceResource[]
+  dependencies      ServiceDependency[] @relation("SourceService")
+  dependents        ServiceDependency[] @relation("TargetService")
+
+  @@unique([slug, tenant_id])
+  @@index([tenant_id, team_id])
+  @@index([owner_id])
+  @@map("services")
+}
+
+model ServiceResource {
+  service_id  String
+  resource_id String
+  is_critical Boolean @default(true)
+  usage_type  String? @db.VarChar(20)
+  description String? @db.VarChar(500)
+
+  // Relationships
+  service  Service  @relation(fields: [service_id], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resource_id], references: [id], onDelete: Cascade)
+
+  @@id([service_id, resource_id])
+  @@map("service_resources")
+}
+
+model ServiceDependency {
+  source_service_id  String
+  target_service_id  String
+  communication_type String? @db.VarChar(20)
+  protocol           String? @db.VarChar(50)
+  is_critical        Boolean @default(true)
+  description        String? @db.VarChar(500)
+
+  // Relationships
+  source_service Service @relation("SourceService", fields: [source_service_id], references: [id], onDelete: Cascade)
+  target_service Service @relation("TargetService", fields: [target_service_id], references: [id], onDelete: Cascade)
+
+  @@id([source_service_id, target_service_id])
+  @@map("service_dependencies")
+}
+
+// ==================== ACTIVITY EVENTS ====================
+
+model ActivityEvent {
+  id          String             @id @default(uuid())
+  tenant_id   String
+  team_id     String
+  entity_type ActivityEntityType
+  entity_id   String
+  user_id     String
+  event_type  ActivityEventType
+  batch_id    String?
+  field       String?
+  old_value   String?
+  new_value   String?
+  metadata    Json?              @db.JsonB
+  created_at  DateTime           @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id])
+  team   Team   @relation(fields: [team_id], references: [id])
+  user   User   @relation(fields: [user_id], references: [id])
+
+  @@index([entity_type, entity_id, created_at(sort: Desc)])
+  @@map("activity_events")
+}
+
+// ==================== SSE EVENTS ====================
+
+model SseEvent {
+  id         String   @id @default(uuid())
+  tenant_id  String
+  team_id    String
+  event_type String   @db.VarChar(100)
+  payload    Json     @default("{}")
+  created_at DateTime @default(now())
+  expires_at DateTime
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  team   Team   @relation(fields: [team_id], references: [id], onDelete: Cascade)
+
+  @@index([team_id])
+  @@index([expires_at])
+  @@map("sse_events")
+}
+
+// ==================== COMMENTS ====================
+
+model Comment {
+  id          String             @id @default(uuid())
+  tenant_id   String
+  team_id     String
+  entity_type ActivityEntityType // document, epic, spec, task
+  entity_id   String
+  created_by  String
+  content     String // markdown with mentions
+  mentions    Json               @default("[]") // [{type, id, display}]
+  reactions   Json               @default("{}") // {"emoji": ["userId1","userId2"]}
+  edited_at   DateTime?
+  resolved_at DateTime?
+  resolved_by String?
+  created_at  DateTime           @default(now())
+  updated_at  DateTime           @updatedAt
+
+  tenant   Tenant @relation(fields: [tenant_id], references: [id])
+  team     Team   @relation(fields: [team_id], references: [id])
+  author   User   @relation(fields: [created_by], references: [id])
+  resolver User?  @relation("CommentResolver", fields: [resolved_by], references: [id], onDelete: SetNull)
+
+  @@index([entity_type, entity_id, created_at(sort: Desc)])
+  @@index([tenant_id, entity_type])
+  @@index([entity_type, entity_id, resolved_at])
+  @@map("comments")
+}
+
+// ==================== ATTACHMENTS ====================
+
+model Attachment {
+  id           String   @id @default(uuid())
+  tenant_id    String
+  team_id      String
+  entity_type  String   @db.VarChar(50)
+  entity_id    String
+  storage_path String
+  filename     String   @db.VarChar(255)
+  mime_type    String   @db.VarChar(100)
+  size_bytes   Int
+  width        Int?
+  height       Int?
+  created_by   String
+  created_at   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id])
+  team   Team   @relation(fields: [team_id], references: [id])
+
+  @@index([tenant_id, entity_type, entity_id])
+  @@index([tenant_id, created_by])
+  @@map("attachments")
+}
+
+// ==================== PROJECTS (Project → Epic → Spec → Task) ====================
+
+enum SpecType {
+  functional
+  technical
+  bugfix
+}
+
+enum SpecStatus {
+  draft
+  in_review
+  approved
+  in_progress
+  done
+  cancelled
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  in_review
+  done
+  cancelled
+}
+
+enum EpicStatus {
+  planned
+  in_progress
+  done
+  cancelled
+}
+
+enum ProjectStatus {
+  active
+  archived
+}
+
+enum SpecAnchorKind {
+  BR
+  AC
+  D
+  NFR
+  Q
+}
+
+model Project {
+  id              String        @id @default(uuid())
+  tenant_id       String
+  team_id         String
+  name            String        @db.VarChar(120)
+  key             String        @db.VarChar(10)
+  description     String?
+  status          ProjectStatus @default(active)
+  next_key_number Int           @default(1) // shared counter for epic and spec keys
+  created_by      String
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+  deleted_at      DateTime?
+
+  tenant Tenant       @relation(fields: [tenant_id], references: [id])
+  team   Team         @relation(fields: [team_id], references: [id])
+  apps   ProjectApp[]
+  epics  Epic[]
+  specs  Spec[]
+  tasks  Task[]
+
+  @@unique([tenant_id, key])
+  @@unique([tenant_id, team_id, name])
+  @@index([tenant_id, team_id])
+  @@map("projects")
+}
+
+model ProjectApp {
+  id             String    @id @default(uuid())
+  tenant_id      String
+  project_id     String
+  name           String    @db.VarChar(120)
+  repository_url String?
+  /// ALY-15 D-01/D-21: normalize(repository_url) (`host/path`), null when it cannot be normalized.
+  repository_url_normalized String? @db.VarChar(500)
+  default_branch String?   @db.VarChar(120)
+  description    String?
+  archived_at    DateTime?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+
+  project Project   @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  specs   SpecApp[]
+
+  @@unique([project_id, name])
+  @@index([project_id, archived_at])
+  @@index([tenant_id, repository_url_normalized])
+  @@map("project_apps")
+}
+
+model Epic {
+  id           String     @id @default(uuid())
+  tenant_id    String
+  project_id   String
+  key          String     @db.VarChar(20)
+  title        String     @db.VarChar(300)
+  description  String?
+  status       EpicStatus @default(planned) // cached; only "cancelled" is manual
+  position     Int        @default(0)
+  created_by   String
+  created_at   DateTime   @default(now())
+  updated_at   DateTime   @updatedAt
+  cancelled_at DateTime?
+
+  project Project @relation(fields: [project_id], references: [id])
+  specs   Spec[]
+
+  @@unique([tenant_id, key])
+  @@index([project_id, status])
+  @@map("epics")
+}
+
+model Spec {
+  id               String       @id @default(uuid())
+  tenant_id        String
+  project_id       String
+  epic_id          String?
+  key              String       @db.VarChar(20)
+  title            String       @db.VarChar(300)
+  type             SpecType     @default(functional)
+  status           SpecStatus   @default(draft)
+  priority         WorkPriority @default(medium)
+  owner_id         String
+  content          String       @default("")
+  current_version  Int          @default(1)
+  next_task_number Int          @default(1) // atomic counter for task keys (KEY-7.n)
+  tags             String[]     @default([])
+  submitted_at     DateTime?
+  approved_at      DateTime?
+  started_at       DateTime?
+  done_at          DateTime?
+  cancelled_at     DateTime?
+  created_by       String
+  created_at       DateTime     @default(now())
+  updated_at       DateTime     @updatedAt
+  deleted_at       DateTime?
+
+  project    Project          @relation(fields: [project_id], references: [id])
+  epic       Epic?            @relation(fields: [epic_id], references: [id], onDelete: SetNull)
+  owner      User             @relation("SpecOwner", fields: [owner_id], references: [id])
+  versions   SpecVersion[]
+  approvals  SpecApproval[]
+  reviewers  SpecReviewer[]
+  anchors    SpecAnchor[]
+  depends_on SpecDependency[] @relation("SpecDependsOn")
+  consumers  SpecDependency[] @relation("SpecConsumedBy")
+  apps       SpecApp[]
+  tasks      Task[]
+  agent_runs AgentRun[]
+  agent_run_specs AgentRunSpec[]
+  // back-relation of TodoItem.spec_id (per-user todos); never select or serialize it from spec routes
+  linked_todo_items TodoItem[] @relation("TodoSpecLink")
+
+  @@unique([tenant_id, key])
+  @@index([project_id, status])
+  @@index([epic_id])
+  @@index([tenant_id, owner_id])
+  @@map("specs")
+}
+
+model SpecVersion {
+  id          String   @id @default(uuid())
+  spec_id     String
+  version     Int
+  title       String   @db.VarChar(300)
+  content     String
+  change_note String?
+  created_by  String
+  created_at  DateTime @default(now())
+
+  spec Spec @relation(fields: [spec_id], references: [id], onDelete: Cascade)
+
+  @@unique([spec_id, version])
+  @@map("spec_versions")
+}
+
+model SpecApproval {
+  id         String   @id @default(uuid())
+  spec_id    String
+  version    Int
+  user_id    String
+  comment    String?
+  source     String   @default("web") @db.VarChar(10)
+  created_at DateTime @default(now())
+
+  spec Spec @relation(fields: [spec_id], references: [id], onDelete: Cascade)
+  user User @relation("SpecApprover", fields: [user_id], references: [id])
+
+  @@unique([spec_id, version, user_id])
+  @@index([spec_id, version])
+  @@map("spec_approvals")
+}
+
+model SpecReviewer {
+  spec_id    String
+  user_id    String
+  added_by   String
+  created_at DateTime @default(now())
+
+  spec Spec @relation(fields: [spec_id], references: [id], onDelete: Cascade)
+  user User @relation("SpecReviewer", fields: [user_id], references: [id])
+
+  @@id([spec_id, user_id])
+  @@map("spec_reviewers")
+}
+
+model SpecAnchor {
+  id         String         @id @default(uuid())
+  spec_id    String
+  anchor     String         @db.VarChar(20)
+  kind       SpecAnchorKind
+  text       String
+  deprecated Boolean        @default(false)
+  version    Int
+
+  spec Spec @relation(fields: [spec_id], references: [id], onDelete: Cascade)
+
+  @@unique([spec_id, anchor])
+  @@map("spec_anchors")
+}
+
+model SpecDependency {
+  spec_id            String
+  depends_on_spec_id String
+  created_at         DateTime @default(now())
+
+  spec       Spec @relation("SpecDependsOn", fields: [spec_id], references: [id], onDelete: Cascade)
+  depends_on Spec @relation("SpecConsumedBy", fields: [depends_on_spec_id], references: [id], onDelete: Cascade)
+
+  @@id([spec_id, depends_on_spec_id])
+  @@map("spec_dependencies")
+}
+
+model SpecApp {
+  spec_id String
+  app_id  String
+
+  spec Spec       @relation(fields: [spec_id], references: [id], onDelete: Cascade)
+  app  ProjectApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@id([spec_id, app_id])
+  @@map("spec_apps")
+}
+
+model Task {
+  id           String       @id @default(uuid())
+  tenant_id    String
+  project_id   String
+  spec_id      String
+  key          String       @db.VarChar(24)
+  title        String       @db.VarChar(300)
+  status       TaskStatus   @default(todo)
+  priority     WorkPriority @default(medium)
+  assignee_id  String?
+  refs         String[]     @default([])
+  files        String[]     @default([])
+  verify       String?
+  notes        String?      @db.VarChar(2000)
+  position     Int          @default(0)
+  branch_name  String?
+  pr_url       String?
+  started_at   DateTime?
+  completed_at DateTime?
+  created_by   String
+  created_at   DateTime     @default(now())
+  updated_at   DateTime     @updatedAt
+
+  project    Project          @relation(fields: [project_id], references: [id])
+  spec       Spec             @relation(fields: [spec_id], references: [id])
+  assignee   User?            @relation("TaskAssignee", fields: [assignee_id], references: [id])
+  depends_on TaskDependency[] @relation("TaskDependsOn")
+  blocks     TaskDependency[] @relation("TaskBlocks")
+  agent_runs AgentRun[]
+
+  @@unique([tenant_id, key])
+  @@index([project_id, status])
+  @@index([spec_id, position])
+  @@index([spec_id, title])
+  @@index([assignee_id, status])
+  @@map("tasks")
+}
+
+model TaskDependency {
+  task_id            String
+  depends_on_task_id String
+
+  task       Task @relation("TaskDependsOn", fields: [task_id], references: [id], onDelete: Cascade)
+  depends_on Task @relation("TaskBlocks", fields: [depends_on_task_id], references: [id], onDelete: Cascade)
+
+  @@id([task_id, depends_on_task_id])
+  @@map("task_dependencies")
+}
+
+// ---------------------------------------------------------------------------
+// Knowledge base (kb module). Tables are created by
+// db/migrations/*_kb_core (hand-written SQL); these models only map them.
+// Partial unique indexes, CHECK constraints, triggers, the generated tsv
+// column, the HNSW index and RLS live in the SQL only. Scalar ids to
+// tenants/projects/users/specs carry no relation on purpose (no back-relations
+// on shared models).
+// ---------------------------------------------------------------------------
+
+enum KbSpaceKind {
+  company
+  project
+  personal
+}
+
+enum KbSource {
+  human
+  agent
+  migration
+}
+
+enum KbAttachmentStatus {
+  pending
+  ready
+}
+
+enum KbMigrationStatus {
+  pending
+  approved
+  skipped
+  migrated
+  failed
+}
+
+enum KbMigrationConfidence {
+  high
+  medium
+  none
+}
+
+model KbSpace {
+  id            String      @id @default(uuid())
+  tenant_id     String
+  kind          KbSpaceKind
+  project_id    String?
+  owner_user_id String?
+  inbox_page_id String?
+  orphaned_at   DateTime?
+  deleted_at    DateTime?
+  created_at    DateTime    @default(now())
+  updated_at    DateTime    @default(now()) @updatedAt
+
+  pages           KbPage[]
+  migration_items KbMigrationItem[]
+
+  @@unique([id, tenant_id])
+  @@index([tenant_id, kind])
+  @@map("kb_spaces")
+}
+
+model KbPage {
+  id                    String    @id @default(uuid())
+  tenant_id             String
+  space_id              String
+  parent_id             String?
+  position              String    @db.VarChar(64) // COLLATE "C" in the SQL
+  short_id              String    @unique @db.VarChar(10)
+  title                 String    @default("")
+  content_md            String    @default("")
+  version               Int       @default(1)
+  revision              Int       @default(1)
+  deleted_at            DateTime?
+  deleted_by            String?
+  delete_batch_id       String?
+  created_by            String
+  created_at            DateTime  @default(now())
+  updated_by            String
+  updated_at            DateTime  @default(now()) @updatedAt
+  index_dirty_at        DateTime?
+  index_attempts        Int       @default(0)
+  index_last_attempt_at DateTime?
+
+  space             KbSpace             @relation(fields: [space_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction)
+  parent            KbPage?             @relation("KbPageTree", fields: [parent_id, tenant_id, space_id], references: [id, tenant_id, space_id], onDelete: NoAction)
+  children          KbPage[]            @relation("KbPageTree")
+  versions          KbPageVersion[]
+  revisions         KbPageRevision[]
+  links_out         KbLink[]            @relation("KbLinkSource")
+  links_in          KbLink[]            @relation("KbLinkTarget")
+  attachments       KbAttachment[]
+  chunks            KbChunk[]
+  migration_items   KbMigrationItem[]
+  migration_folders KbMigrationFolder[]
+
+  @@unique([id, tenant_id, space_id])
+  @@unique([id, tenant_id])
+  @@index([parent_id])
+  @@index([tenant_id, space_id, deleted_at])
+  @@index([delete_batch_id])
+  @@map("kb_pages")
+}
+
+model KbPageVersion {
+  id            String    @id @default(uuid())
+  tenant_id     String
+  page_id       String
+  version       Int
+  title         String
+  content_md    String
+  source        KbSource
+  actor_id      String
+  actor_client  String?
+  mission_ref   String?   @db.VarChar(32)
+  started_at    DateTime  @default(now())
+  last_save_at  DateTime  @default(now())
+  closed_at     DateTime?
+  restored_from Int?
+  redacted_at   DateTime?
+
+  page KbPage @relation(fields: [page_id, tenant_id], references: [id, tenant_id], onDelete: Cascade)
+
+  @@unique([page_id, version])
+  @@index([tenant_id, actor_id, last_save_at])
+  @@map("kb_page_versions")
+}
+
+model KbPageRevision {
+  page_id        String
+  revision       Int
+  tenant_id      String
+  content_sha256 String @db.Char(64)
+
+  page KbPage @relation(fields: [page_id, tenant_id], references: [id, tenant_id], onDelete: Cascade)
+
+  @@id([page_id, revision])
+  @@map("kb_page_revisions")
+}
+
+model KbPageEvent {
+  id              String   @id @default(uuid())
+  tenant_id       String
+  page_id         String
+  type            String   @db.VarChar(30)
+  actor_id        String
+  source          KbSource
+  from_parent_id  String?
+  to_parent_id    String?
+  related_page_id String?
+  version         Int?
+  at              DateTime @default(now())
+
+
+  @@index([page_id, at])
+  @@index([tenant_id, actor_id, source, at])
+  @@index([related_page_id])
+  @@map("kb_page_events")
+}
+
+model KbLink {
+  id             String  @id @default(uuid())
+  tenant_id      String
+  source_page_id String
+  target_page_id String?
+  target_spec_id String?
+
+  source KbPage  @relation("KbLinkSource", fields: [source_page_id, tenant_id], references: [id, tenant_id], onDelete: Cascade)
+  target KbPage? @relation("KbLinkTarget", fields: [target_page_id, tenant_id], references: [id, tenant_id], onDelete: Cascade)
+
+  @@unique([source_page_id, target_page_id])
+  @@unique([source_page_id, target_spec_id])
+  @@index([target_page_id])
+  @@index([tenant_id, target_spec_id])
+  @@map("kb_links")
+}
+
+model KbAttachment {
+  id               String             @id @default(uuid())
+  tenant_id        String
+  page_id          String
+  storage_key      String?            @unique
+  staging_key      String?            @unique
+  filename         String
+  mime_type        String             @db.VarChar(100)
+  size_bytes       Int
+  sha256           String?            @db.Char(64)
+  width            Int?
+  height           Int?
+  status           KbAttachmentStatus @default(pending)
+  token_expires_at DateTime?
+  created_by       String
+  created_at       DateTime           @default(now())
+
+  page KbPage @relation(fields: [page_id, tenant_id], references: [id, tenant_id], onDelete: NoAction)
+
+  @@index([page_id, status])
+  @@index([tenant_id, status])
+  @@index([status, token_expires_at])
+  @@map("kb_attachments")
+}
+
+model KbTenantSettings {
+  tenant_id          String    @id
+  embeddings_enabled Boolean   @default(true)
+  embed_day          DateTime? @db.Date
+  embed_chunks_day   Int       @default(0)
+
+  @@map("kb_tenant_settings")
+}
+
+// Single global row (id = 1, CHECK in the SQL).
+model KbEmbeddingState {
+  id                   Int      @id @default(1)
+  model                String   @db.VarChar(100)
+  dimensions           Int      @default(768)
+  candidate_model      String?  @db.VarChar(100)
+  candidate_dimensions Int?
+  candidate_count      Int      @default(0)
+  changed_at           DateTime @default(now())
+
+  @@map("kb_embedding_state")
+}
+
+model KbChunk {
+  id              String                      @id @default(uuid())
+  tenant_id       String
+  space_id        String
+  page_id         String
+  ordinal         Int
+  heading_path    String[]                    @default([])
+  // Outline occurrence index of heading_path (ALY-54 D-04); NULL until the page is re-indexed
+  heading_index   Int?
+  breadcrumb      String
+  text            String
+  content_hash    String                      @db.Char(64)
+  page_revision   Int
+  // GENERATED ALWAYS AS (to_tsvector('simple', breadcrumb || ' ' || text)) STORED
+  tsv             Unsupported("tsvector")?
+  embedding       Unsupported("vector(768)")?
+  embedding_model String?                     @db.VarChar(100)
+  embedding_dim   Int?
+  embedded_at     DateTime?
+
+  page KbPage @relation(fields: [page_id, tenant_id, space_id], references: [id, tenant_id, space_id], onDelete: Cascade)
+
+  @@unique([page_id, ordinal])
+  @@index([tenant_id, space_id])
+  @@index([tsv], type: Gin)
+  @@map("kb_chunks")
+}
+
+model KbMigrationItem {
+  id                String                @id @default(uuid())
+  tenant_id         String
+  old_document_id   String
+  proposed_space_id String?
+  confidence        KbMigrationConfidence @default(none)
+  signals           Json                  @default("[]")
+  status            KbMigrationStatus     @default(pending)
+  reason            String?
+  page_id           String?
+  flags             Json                  @default("[]")
+  created_at        DateTime              @default(now())
+  updated_at        DateTime              @default(now()) @updatedAt
+
+  proposed_space KbSpace? @relation(fields: [proposed_space_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: NoAction)
+  page           KbPage?  @relation(fields: [page_id, tenant_id], references: [id, tenant_id], onDelete: NoAction)
+
+  @@unique([tenant_id, old_document_id])
+  @@index([tenant_id, status])
+  @@index([page_id])
+  @@map("kb_migration_items")
+}
+
+model KbMigrationFolder {
+  id            String @id @default(uuid())
+  tenant_id     String
+  old_folder_id String
+  page_id       String
+
+  page KbPage @relation(fields: [page_id, tenant_id], references: [id, tenant_id], onDelete: Cascade)
+
+  @@unique([tenant_id, old_folder_id])
+  @@index([page_id])
+  @@map("kb_migration_folders")
+}
+
+// ALY-237: public waitlist (email only, pre-account data, no tenant_id). The named CHECKs (status and source
+// vocabularies), row level security and the anon/authenticated revokes live in
+// db/migrations/<ts>_waitlist_entries, not here. identity_key is the canonical key (BR-10); the client IP is never stored.
+model WaitlistEntry {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                 String
+  identity_key          String    @unique
+  status                String    @default("pending")
+  source                String    @default("waitlist")
+  waitlist_mail_sent_at DateTime? @db.Timestamp(3)
+  waitlist_mail_count   Int       @default(0) @db.SmallInt
+  // ALY-243 gated access. approval_mode: auto | manual | invite (named CHECK in the migration).
+  approval_mode         String?
+  approved_at           DateTime? @db.Timestamp(3)
+  access_expires_at     DateTime? @db.Timestamp(3)
+  claimed_at            DateTime? @db.Timestamp(3)
+  access_mail_sent_at   DateTime? @db.Timestamp(3)
+  access_mail_count     Int       @default(0) @db.SmallInt
+  decided_at            DateTime? @db.Timestamp(3)
+  decided_by            String?
+  redeemed_at           DateTime? @db.Timestamp(3)
+  user_id               String?
+  priority              Boolean   @default(false)
+  ip_hash               String?
+  domain_hash           String?
+  created_at            DateTime  @default(now()) @db.Timestamp(3)
+  updated_at            DateTime  @default(now()) @updatedAt @db.Timestamp(3)
+
+  user         User?        @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  invite_codes InviteCode[]
+
+  @@index([status, created_at])
+  @@index([status, access_expires_at])
+  @@index([approval_mode, approved_at])
+  @@index([ip_hash, approved_at])
+  @@index([domain_hash, approved_at])
+  @@index([user_id])
+  @@map("waitlist_entries")
+}
+
+/// ALY-247 (BR-08, D-63): up to 3 single-use invite codes per active user. code is stored normalized (uppercase, no
+/// dashes). The slot CHECK (1..3), row level security and the revokes live in the migration.
+model InviteCode {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code             String    @unique
+  inviter_user_id  String
+  slot             Int       @db.SmallInt
+  used_at          DateTime? @db.Timestamp(3)
+  used_waitlist_id String?   @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamp(3)
+
+  inviter       User           @relation(fields: [inviter_user_id], references: [id], onDelete: Cascade)
+  used_waitlist WaitlistEntry? @relation(fields: [used_waitlist_id], references: [id], onDelete: SetNull)
+
+  @@unique([inviter_user_id, slot])
+  @@index([used_waitlist_id])
+  @@map("invite_codes")
+}
+
+/// ALY-247 (BR-15, D-106): lifetime invitation counter keyed by an HMAC of the invitee email (never the email), so
+/// deleting the invitee and signing up again does not reset it. Lifetime count = rows per inviter.
+model InviteInvitation {
+  inviter_user_id    String
+  invitee_email_hmac String
+  created_at         DateTime @default(now()) @db.Timestamp(3)
+
+  inviter User @relation(fields: [inviter_user_id], references: [id], onDelete: Cascade)
+
+  @@id([inviter_user_id, invitee_email_hmac])
+  @@map("invite_invitations")
+}
+
+/// ALY-243 (BR-04, D-101): one-row table holding the wave cap and the environment marker. The row is seeded by the
+/// API at first boot; the named CHECKs (singleton, cap >= 0), row level security and revokes live in the migration.
+model AlphaSettings {
+  singleton  Boolean @id @default(true)
+  wave_cap   Int
+  env_marker String  @default("")
+
+  @@map("alpha_settings")
+}
+
+// one row per signed-out sign-in, known by the person and the auth_time (seconds) of its tokens.
+// Row level security is maintained by db/migrations.
+model EndedSession {
+  user_id   String
+  auth_time BigInt
+  ended_at  DateTime @default(now()) @db.Timestamp(3)
+  user      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, auth_time])
+  @@map("ended_sessions")
+}

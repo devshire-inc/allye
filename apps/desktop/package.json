@@ -1,0 +1,25 @@
+{
+  "name": "@allye-core/desktop",
+  "private": true,
+  "version": "0.1.0",
+  "main": "dist-main/main.js",
+  "description": "Allye Desktop App",
+  "author": "Devshire <contact@devshire.app>",
+  "homepage": "https://allye.devshire.app",
+  "scripts": {
+    "dev": "tsup src-electron/main.ts src-electron/preload.ts --format cjs --outDir dist-main --external electron --watch --onSuccess \"electron .\"",
+    "prebuild": "node -e \"try{require('fs').rmSync('dist',{recursive:true})}catch{}\" && node -e \"try{require('fs').rmSync('dist-main',{recursive:true})}catch{}\"",
+    "build": "tsup src-electron/main.ts src-electron/preload.ts --format cjs --outDir dist-main --external electron && cd ../web && bun run build:desktop && cd ../desktop && node -e \"require('fs').cpSync('../web/dist','dist',{recursive:true})\" && electron-builder --config electron-builder.yml",
+    "pack": "electron-builder --config electron-builder.yml --dir"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron-log": "^5.4.3",
+    "electron-updater": "^6",
+    "@electron/fuses": "^2.1.0",
+    "electron": "33.4.11",
+    "electron-builder": "^25",
+    "tsup": "^8",
+    "typescript": "^5"
+  }
+}

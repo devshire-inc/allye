@@ -1,0 +1,10 @@
+{
+  "name": "@allye-core/mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Allye Mobile App - Capacitor wrapper",
+  "scripts": {
+    "dev": "echo 'Capacitor not configured yet'",
+    "build": "echo 'Capacitor not configured yet'"
+  }
+}

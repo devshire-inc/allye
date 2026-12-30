@@ -1,0 +1,6 @@
+/* v2 root font size (ALY-70.10, D-06). The ay scales are rem steps of a 16px root (scales.ts:
+   rem(px) = px / 16), while v1 keeps the 14px html rule of index.css. Only @v2/switch puts `ay-v2`
+   on <html>, while a v2 layout or screen is mounted (and the dev gallery, for its whole life), so v1
+   never matches this rule. `html.ay-v2` outranks index.css's `html` rule by specificity, whatever
+   the stylesheet order. Pinned to this one declaration by root-font-size.test.tsx. */
+html.ay-v2 { font-size: 16px; }

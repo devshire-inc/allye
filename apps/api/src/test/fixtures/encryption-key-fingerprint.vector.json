@@ -1,0 +1,26 @@
+{
+  "description": "GENERATED test keys only, never a real key. fingerprint = first 12 lowercase hex of HMAC-SHA256(key = 32 bytes decoded from the trimmed hex, case-insensitive; message = ASCII \"allye-encryption-key-fingerprint-v1\") (ALY-199 D-06).",
+  "message": "allye-encryption-key-fingerprint-v1",
+  "vectors": [
+    {
+      "name": "lowercase",
+      "key": "f05e7f89382d33ecf47f357141cba368c04179a6c8349b243c1110a4768f12e7",
+      "fingerprint": "b391527d8944"
+    },
+    {
+      "name": "uppercase",
+      "key": "F05E7F89382D33ECF47F357141CBA368C04179A6C8349B243C1110A4768F12E7",
+      "fingerprint": "b391527d8944"
+    },
+    {
+      "name": "whitespace-padded",
+      "key": "  f05e7f89382d33ecf47f357141cba368c04179a6c8349b243c1110a4768f12e7\n",
+      "fingerprint": "b391527d8944"
+    },
+    {
+      "name": "second-key",
+      "key": "f403d91dfa160365092f2e578b32dd4dee277d3643bd4d73a2e8471a7298cc78",
+      "fingerprint": "45bd4f800f73"
+    }
+  ]
+}

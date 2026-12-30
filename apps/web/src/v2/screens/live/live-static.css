@@ -1,0 +1,264 @@
+/* Live static styles (ALY-215 D-13, D-17, BR-01, BR-03; ALY-259 D-40). Imported by LiveScreen.tsx with
+   motion/live-motion.css (the accent keyframes). The arcade stage, mini stage and event log geometry are
+   gone with their views. Lengths come only from `--ay-live-*` (tokens/live.css), `%` and `cqw`; colors from
+   `--ay-*` theme variables; spacing steps, sizes, radii and colors that have a Tailwind token stay on the
+   element. Parsed by __tests__/motion-guard.test.ts (one selector per rule). */
+
+/* ---------- session tasks column (ALY-264 AC-30; LtTreeDesk v149 aside): 330 wide beside the flight log ----------
+   Desktop only: the phone has no session tasks (tasks live only in the tree, Q-02). */
+.live-tasks-col {
+  width: var(--ay-live-tasks-col);
+  flex-shrink: 0;
+}
+
+/* ---------- level segments (767-775): design patterns; the inset outline is the span's 1px border ----------
+   todo sits on bg (cancelled tasks are never drawn); the stripes take the --ay-live-stripe-* lengths. */
+.live-seg-done {
+  background: var(--ay-g);
+}
+.live-seg-in_progress {
+  background: repeating-linear-gradient(90deg, var(--ay-cyan) 0 var(--ay-live-stripe-run), transparent var(--ay-live-stripe-run) var(--ay-live-stripe-run-step));
+}
+.live-seg-in_review {
+  background: repeating-linear-gradient(90deg, var(--ay-blue) 0 var(--ay-live-stripe-review), transparent var(--ay-live-stripe-review) var(--ay-live-stripe-review-step));
+}
+.live-seg-blocked {
+  background: repeating-linear-gradient(45deg, var(--ay-red) 0 var(--ay-live-stripe-blocked), transparent var(--ay-live-stripe-blocked) var(--ay-live-stripe-blocked-step));
+}
+.live-seg-todo {
+  background: var(--ay-bg);
+}
+/* The design transitions background-color .3 s; opacity only here (compositor rule): the segment is keyed by
+   its view, so a new view fades in over --ay-dur-sheet (0.3 s). */
+@keyframes live-seg-in { from { opacity: 0; } to { opacity: 1; } }
+
+.live-seg-in {
+  animation: live-seg-in var(--ay-dur-sheet) ease both;
+}
+
+/* ---------- strip card (LtTreeDesk v149 strip): flex 0 0 246 on the list item; the button fills it ----------
+   Phones (LtTreePhone v149): 196, selected by the Live root's data-compact attribute (no second media block). */
+.live-strip-card {
+  flex: 0 0 var(--ay-live-strip-card);
+}
+[data-compact] .live-strip-card {
+  flex: 0 0 var(--ay-live-strip-card-compact);
+}
+/* The card's level row holds a long spec: the segments give up their minimum and the bar clips past its share, so it
+   never runs under the "n/m" and the label tag. */
+.live-strip-card [role="img"] {
+  min-width: 0;
+  overflow: hidden;
+  gap: var(--ay-live-strip-seg-gap);
+}
+.live-strip-card .live-seg {
+  min-width: 0;
+}
+/* Strip card state glyph (200, stStyle): the bare 12 bold glyph in the state color, so the badge's boxed glyph
+   is flattened (ALY-215.16; the word stays for assistive technology). */
+.live-strip-state > [aria-hidden="true"] {
+  width: auto;
+  height: auto;
+  border-width: 0;
+}
+
+/* The captain chip on a phone card (LcTreePhone chipSt: 20 high, pad 6, 9.5 type is 10). */
+[data-compact] .live-strip-chip {
+  height: var(--ay-live-strip-chip-h-phone);
+  padding-inline: var(--ay-live-strip-chip-pad-phone);
+  font-size: var(--ay-live-strip-chip-font-phone);
+}
+
+/* ---------- strip card press (34-36): scale .99 over 0.15 s = 0.375 x rise ease ----------
+   The design also transitions border-color; here the hover border is instant (compositor rule). */
+.live-card {
+  transition: transform calc(var(--ay-dur-rise) * 0.375) ease;
+}
+.live-card:active {
+  transform: scale(0.99);
+}
+
+/* Session card: a minimum, so the wrapping row moves "working on" to its own line instead of squeezing it to nothing
+   past the card's edge when the label is long. */
+.live-card-working {
+  min-width: var(--ay-live-card-working);
+}
+
+/* ---------- timeline list (ALY-259.5): max height 620 with its own scroll ---------- */
+.live-tl-list {
+  max-height: var(--ay-live-tl-max);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* Phones (LV-151): the page is the only scroll, so the list keeps its full height. */
+[data-compact] .live-tl-list {
+  max-height: none;
+  overflow-y: visible;
+}
+
+/* ---------- flight-log tree (ALY-264.7, ALY-264.8; LtTreeDesk and LtTreePhone v149 rows) ----------
+   The 58 time column of every desktop row, the node button's 44 min height (phone 40), and the 22 indent (phone
+   12) of a row one level deeper (a round's later rows, the board's margin-left (d - 1) x IND on the rail). */
+.live-tree-time {
+  width: var(--ay-live-tree-time);
+  flex-shrink: 0;
+}
+.live-tree-node {
+  min-height: var(--ay-live-tree-node-min);
+}
+.live-tree-deep {
+  margin-left: var(--ay-live-tree-indent);
+}
+.live-tree-node-phone {
+  min-height: var(--ay-live-tree-node-min-phone);
+}
+.live-tree-deep-phone {
+  margin-left: var(--ay-live-tree-indent-phone);
+}
+/* Phone touch targets (ALY-286.10, NFR-03): a key link keeps its text-height box (call rows and task lines stay as drawn) and
+   reaches 44 by a centered hit area, as the folds of LV-178 do. The scope is the compact root, or `data-touch` on the phone
+   peek, which is portalled out of it. The filter tabs take `.live-touch` from the timeline only on the phone. */
+[data-compact] [data-key-link] {
+  position: relative;
+}
+[data-touch] [data-key-link] {
+  position: relative;
+}
+[data-compact] [data-key-link]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--ay-live-touch-min);
+  height: var(--ay-live-touch-min);
+  transform: translate(-50%, -50%);
+}
+[data-touch] [data-key-link]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--ay-live-touch-min);
+  height: var(--ay-live-touch-min);
+  transform: translate(-50%, -50%);
+}
+.live-touch {
+  min-height: var(--ay-live-touch-min);
+}
+/* The jump pill's room under the tree list (ALY-264.16, AC-22, AC-30): LtTreeDesk pads the list 60 at the bottom,
+   LtTreePhone 56; the pill floats 18 (desktop, `bottom-ay-16`) or 12 (phone) above the section's bottom. */
+.live-tl-pill-room {
+  padding-bottom: var(--ay-live-tree-pill-room);
+}
+.live-tl-pill-room-phone {
+  padding-bottom: var(--ay-live-tree-pill-room-phone);
+}
+/* The desktop pill's sticky anchor (ALY-286.9): no in-flow height, so the section's bottom geometry stays as designed;
+   the pill sits inside it, 16 above the anchor (the section's bottom at rest, the viewport's bottom while sticking). */
+.live-jump-anchor {
+  height: 0;
+}
+/* ---------- Captain card (ALY-284 AC-12, AC-15; LcTreeDesk v163 `capRow`) ----------
+   Pips: 26 at most, the row at least 30. The expanded list of an ended card has its own scroll: taller than the list
+   it would stay pinned over the whole tree. The scroll margin is the card's height, written on the list by CaptainCard: on every row and on all that
+   focus can reach, the answer panels' inputs included, and not on the card's own fold, which is never under itself. */
+.live-pips {
+  min-width: var(--ay-live-captain-pips-min);
+}
+.live-pip {
+  max-width: var(--ay-live-captain-pip-max);
+}
+.live-captain-list {
+  max-height: var(--ay-live-captain-list-max);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.live-tl-list li[data-node-id] {
+  scroll-margin-top: var(--ay-live-captain-h);
+}
+.live-tl-list [data-answer-row] {
+  scroll-margin-top: var(--ay-live-captain-h);
+}
+.live-tl-list :is(button:not([data-captain-fold]), input, textarea, a, [tabindex]) {
+  scroll-margin-top: var(--ay-live-captain-h);
+}
+
+/* The jump lands on the card itself (AC-22): the margin is for what it covers, and the `[tabindex]` above would give it
+   its own height. */
+.live-tl-list [role="region"][tabindex] {
+  scroll-margin-top: 0;
+}
+
+/* ---------- Now card (ALY-284 AC-35, AC-36; LcShipDesk v163 `now`) ----------
+   The shared pip row in its own size. The board's line has no cursor: `CaptainHeadline` draws one, its last child. */
+.live-now-card {
+  max-width: var(--ay-live-now-max);
+}
+.live-now-pad {
+  padding-block: var(--ay-live-now-pad-y);
+}
+.live-now-pill {
+  padding-block: var(--ay-live-now-pill-pad-y);
+}
+.live-now-pips {
+  min-width: var(--ay-live-now-pips-min);
+}
+.live-now-pips .live-pip {
+  height: var(--ay-live-now-pip-h);
+  max-width: var(--ay-live-now-pip-max);
+}
+.live-now-line > [aria-hidden]:last-child {
+  display: none;
+}
+
+/* Agent-said text (AC-25): 140 unbroken characters wrap anywhere, so nothing overflows at 390 px. */
+.live-said {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- key peek (ALY-259.7; LtDesk boards.py:106-150, LtPhone peek sheet) ----------
+   Desktop dialog 620 wide and 78 % high (the doubled class wins over the Dialog size class); "in this session"
+   rows `40px 64px minmax(0,1fr) auto`, on the phone `40px minmax(0,1fr) auto` with the text on its own row;
+   the spec task list's short key is 44 wide. The peek is portalled out of the Live root, so these are classes. */
+.live-peek.live-peek {
+  max-width: var(--ay-live-peek);
+  max-height: 78%;
+}
+.live-peek-row {
+  display: grid;
+  grid-template-columns: var(--ay-live-peek-time) var(--ay-live-peek-role) minmax(0, 1fr) auto;
+}
+.live-peek-row-compact {
+  display: grid;
+  grid-template-columns: var(--ay-live-peek-time) minmax(0, 1fr) auto;
+}
+.live-peek-row-text {
+  grid-column: 1 / -1;
+}
+.live-peek-key {
+  width: var(--ay-live-peek-key);
+  flex-shrink: 0;
+}
+
+/* ---------- always-on blinks (60-61, 127, 134, 238; ALY-264 AC-29): header "live_", the wait "?" and the trail cursor
+   after a running trail's newest phrase. 1 s = 2.5 x rise on steps(1). */
+@keyframes live-blink { 50% { opacity: 0; } }
+
+.live-blink {
+  animation: live-blink calc(var(--ay-dur-rise) * 2.5) steps(1) infinite;
+}
+
+/* ---------- pause: the Live root carries data-motion-paused while hidden (BR-06) ---------- */
+[data-motion-paused="true"] [class^="live-"],
+[data-motion-paused="true"] [class*=" live-"] {
+  animation-play-state: paused;
+}
+
+/* ---------- reduced motion (BR-06, D-04): nothing animates, "_" and "?" stay visible and static ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [class^="live-"],
+  [class*=" live-"] {
+    animation: none;
+    transition: none;
+  }
+}

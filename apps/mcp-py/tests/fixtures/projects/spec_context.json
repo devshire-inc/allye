@@ -1,0 +1,300 @@
+{
+  "project": {
+    "id": "22222222-2222-2222-2222-222222222222",
+    "key": "ALY",
+    "name": "Allye"
+  },
+  "spec": {
+    "id": "66666666-6666-6666-6666-666666666666",
+    "key": "ALY-7",
+    "project_id": "22222222-2222-2222-2222-222222222222",
+    "epic": {
+      "id": "55555555-5555-5555-5555-555555555555",
+      "key": "ALY-3",
+      "title": "Results pipeline"
+    },
+    "title": "Placement projections reprocessing",
+    "type": "functional",
+    "status": "approved",
+    "priority": "high",
+    "owner": {
+      "id": "33333333-3333-3333-3333-333333333333",
+      "name": "Bento Ferreira"
+    },
+    "tags": [
+      "results"
+    ],
+    "apps": [
+      {
+        "id": "44444444-4444-4444-4444-444444444441",
+        "name": "allye-api",
+        "archived": false
+      },
+      {
+        "id": "44444444-4444-4444-4444-444444444443",
+        "name": "allye-legacy",
+        "archived": true
+      }
+    ],
+    "current_version": 4,
+    "approvals_on_current": 1,
+    "task_stats": {
+      "total": 5,
+      "done": 2,
+      "cancelled": 0
+    },
+    "updated_at": "2026-10-01T14:02:00.000Z",
+    "content": "# Placement projections\n\n## Business rules\n- [BR-01] Only current results.\n\n## Acceptance criteria\n- [AC-01] WHEN a result is reprocessed THE SYSTEM SHALL create a new version.\n- [AC-04] WHEN the projection fails THE SYSTEM SHALL retry.\n",
+    "submitted_at": "2026-10-01T14:02:00.000Z",
+    "approved_at": "2026-10-01T14:02:00.000Z",
+    "started_at": null,
+    "done_at": null,
+    "cancelled_at": null,
+    "created_by": "33333333-3333-3333-3333-333333333333",
+    "created_at": "2026-10-01T14:02:00.000Z",
+    "open_items": [],
+    "dependencies": {
+      "depends_on": [
+        {
+          "id": "77777777-7777-7777-7777-777777777775",
+          "key": "ALY-5",
+          "title": "Results versioning",
+          "status": "done"
+        }
+      ],
+      "consumers": []
+    },
+    "warnings": {
+      "uncovered_acs": [
+        "AC-04"
+      ]
+    }
+  },
+  "epic": {
+    "id": "55555555-5555-5555-5555-555555555555",
+    "key": "ALY-3",
+    "title": "Results pipeline",
+    "description": "Goal: reprocess results.\n\nOut of scope: billing.",
+    "status": "in_progress"
+  },
+  "anchors": [
+    {
+      "anchor": "BR-01",
+      "kind": "BR",
+      "text": "Only current results.",
+      "deprecated": false,
+      "resolved": false,
+      "version": 1,
+      "referenced_by": [
+        "ALY-7.1"
+      ]
+    },
+    {
+      "anchor": "AC-01",
+      "kind": "AC",
+      "text": "WHEN a result is reprocessed THE SYSTEM SHALL create a new version.",
+      "deprecated": false,
+      "resolved": false,
+      "version": 1,
+      "referenced_by": [
+        "ALY-7.1",
+        "ALY-7.2"
+      ]
+    },
+    {
+      "anchor": "AC-04",
+      "kind": "AC",
+      "text": "WHEN the projection fails THE SYSTEM SHALL retry.",
+      "deprecated": false,
+      "resolved": false,
+      "version": 3,
+      "referenced_by": []
+    },
+    {
+      "anchor": "D-01",
+      "kind": "D",
+      "text": "Postgres persistence; no external queue in v1.",
+      "deprecated": false,
+      "resolved": false,
+      "version": 1,
+      "referenced_by": []
+    },
+    {
+      "anchor": "Q-01",
+      "kind": "Q",
+      "text": "(resolved) Which SLA? → 5 min",
+      "deprecated": false,
+      "resolved": true,
+      "version": 4,
+      "referenced_by": []
+    }
+  ],
+  "open_items": [],
+  "tasks": [
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000001",
+      "key": "ALY-7.1",
+      "title": "Add result_versions table",
+      "status": "done",
+      "position": 1,
+      "refs": [
+        "BR-01",
+        "AC-01"
+      ],
+      "files": [],
+      "verify": null,
+      "assignee": null,
+      "blocked": false,
+      "blocked_by": []
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000002",
+      "key": "ALY-7.2",
+      "title": "Reprocess endpoint",
+      "status": "in_progress",
+      "position": 2,
+      "refs": [
+        "AC-01"
+      ],
+      "files": [
+        "allye-api:src/modules/results/results.service.ts"
+      ],
+      "verify": "bun run test:unit -- results",
+      "assignee": {
+        "id": "33333333-3333-3333-3333-333333333333",
+        "name": "Bento Ferreira"
+      },
+      "blocked": false,
+      "blocked_by": []
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000003",
+      "key": "ALY-7.3",
+      "title": "Projection fan-out",
+      "status": "todo",
+      "position": 3,
+      "refs": [
+        "AC-03"
+      ],
+      "files": [],
+      "verify": null,
+      "assignee": null,
+      "blocked": true,
+      "blocked_by": [
+        {
+          "key": "ALY-7.2",
+          "status": "in_progress"
+        }
+      ]
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000004",
+      "key": "ALY-7.4",
+      "title": "Retry on failure",
+      "status": "todo",
+      "position": 4,
+      "refs": [
+        "AC-04"
+      ],
+      "files": [],
+      "verify": null,
+      "assignee": null,
+      "blocked": false,
+      "blocked_by": []
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000005",
+      "key": "ALY-7.5",
+      "title": "Cleanup",
+      "status": "cancelled",
+      "position": 5,
+      "refs": [],
+      "files": [],
+      "verify": null,
+      "assignee": null,
+      "blocked": false,
+      "blocked_by": []
+    }
+  ],
+  "apps": [
+    {
+      "id": "44444444-4444-4444-4444-444444444441",
+      "project_id": "22222222-2222-2222-2222-222222222222",
+      "name": "allye-api",
+      "repository_url": "github.com/allye/allye-api",
+      "default_branch": "develop",
+      "description": "Backend API",
+      "archived_at": null,
+      "created_at": "2026-10-01T14:02:00.000Z",
+      "updated_at": "2026-10-01T14:02:00.000Z"
+    },
+    {
+      "id": "44444444-4444-4444-4444-444444444443",
+      "project_id": "22222222-2222-2222-2222-222222222222",
+      "name": "allye-legacy",
+      "repository_url": null,
+      "default_branch": null,
+      "description": null,
+      "archived_at": "2026-09-20T10:00:00.000Z",
+      "created_at": "2026-10-01T14:02:00.000Z",
+      "updated_at": "2026-10-01T14:02:00.000Z"
+    }
+  ],
+  "dependencies": {
+    "depends_on": [
+      {
+        "id": "77777777-7777-7777-7777-777777777775",
+        "key": "ALY-5",
+        "title": "Results versioning",
+        "status": "done"
+      }
+    ],
+    "consumers": []
+  },
+  "approvals": {
+    "count": 1,
+    "approvers": [
+      {
+        "id": "33333333-3333-3333-3333-333333333333",
+        "name": "Bento Ferreira",
+        "self_approval": true
+      }
+    ]
+  },
+  "coverage": {
+    "covered": [
+      {
+        "anchor": "AC-01",
+        "text": "WHEN a result is reprocessed THE SYSTEM SHALL create a new version.",
+        "task_keys": [
+          "ALY-7.1",
+          "ALY-7.2"
+        ]
+      }
+    ],
+    "uncovered": [
+      {
+        "anchor": "AC-04",
+        "text": "WHEN the projection fails THE SYSTEM SHALL retry."
+      }
+    ],
+    "tasks_without_refs": [
+      {
+        "id": "aaaaaaaa-0000-0000-0000-000000000005",
+        "key": "ALY-7.5",
+        "title": "Cleanup"
+      }
+    ],
+    "deprecated_refs": [
+      {
+        "task_key": "ALY-7.3",
+        "anchor": "AC-02"
+      }
+    ]
+  },
+  "warnings": {
+    "uncovered_acs": [
+      "AC-04"
+    ]
+  }
+}

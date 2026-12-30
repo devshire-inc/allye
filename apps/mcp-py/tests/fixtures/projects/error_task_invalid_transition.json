@@ -1,0 +1,23 @@
+{
+  "status": 409,
+  "body": {
+    "timestamp": "2026-10-01T14:02:00.000Z",
+    "path": "/api/x",
+    "error": {
+      "statusCode": 409,
+      "message": {
+        "code": "TASK_INVALID_TRANSITION",
+        "message": "cannot complete task ALY-7.3 in status in_progress (allowed actions: stop, submit, cancel)",
+        "details": {
+          "from": "in_progress",
+          "action": "complete",
+          "allowed_actions": [
+            "stop",
+            "submit",
+            "cancel"
+          ]
+        }
+      }
+    }
+  }
+}

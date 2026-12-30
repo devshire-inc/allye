@@ -1,0 +1,196 @@
+/* The Ship view (ALY-325 D-01, panel 1), in the ship's lazy chunk. Colours come from the theme's `--ay-*` and from `--ship-team`, which
+   a card or a name sets from art/palette.ts; lengths from `--ay-live-ship-*` (tokens/live.css). */
+
+.live-ship[data-layout="phone"] {
+  flex-direction: column;
+}
+.live-ship[data-layout="desk"] .live-ship-panel {
+  width: var(--ay-live-ship-panel);
+  flex-shrink: 0;
+  margin: 0 0 var(--ay-live-ship-margin) var(--ay-live-ship-margin);
+  border-radius: var(--ay-live-ship-radius);
+}
+.live-ship[data-layout="phone"] .live-ship-view {
+  flex: 0 0 var(--ay-live-ship-phone-view);
+}
+.live-ship[data-layout="phone"] .live-ship-view[data-now="expanded"] {
+  flex-basis: calc(var(--ay-live-ship-phone-view) + var(--ay-live-ship-phone-now));
+}
+.live-ship[data-layout="phone"] .live-ship-view[data-replay] {
+  flex-basis: var(--ay-live-ship-phone-replay);
+}
+.live-ship[data-layout="phone"] .live-ship-panel {
+  flex: 1 1 0;
+  border-width: 1px 0 0;
+  border-radius: var(--ay-live-ship-radius) var(--ay-live-ship-radius) 0 0;
+}
+
+/* A phone on its side: the picture keeps a height worth looking at, and the whole view scrolls. */
+@media (max-height: 520px) {
+  .live-ship[data-layout="phone"] {
+    overflow-y: auto;
+  }
+  .live-ship[data-layout="phone"] .live-ship-view,
+  .live-ship[data-layout="phone"] .live-ship-view[data-now],
+  .live-ship[data-layout="phone"] .live-ship-view[data-replay] {
+    flex: 0 0 auto;
+  }
+  .live-ship[data-layout="phone"] [data-part="ship-scene"] {
+    flex: 0 0 var(--ay-live-ship-phone-low);
+  }
+  .live-ship[data-layout="phone"] .live-ship-panel {
+    flex: 0 0 auto;
+  }
+}
+
+.live-ship-pixels {
+  image-rendering: pixelated;
+}
+.live-ship-stage {
+  cursor: grab;
+  touch-action: none;
+}
+/* On its side the picture fills the screen: a finger up or down moves the page to the cards. */
+@media (max-height: 520px) {
+  .live-ship[data-layout="phone"] .live-ship-stage {
+    touch-action: pan-y;
+  }
+}
+.live-ship-controls {
+  right: var(--ay-live-ship-margin);
+  bottom: var(--ay-live-ship-margin);
+  flex-direction: column;
+}
+[data-layout="phone"] .live-ship-control {
+  height: var(--ay-live-touch-min);
+  width: var(--ay-live-touch-min);
+}
+
+.live-ship-controls[data-top] {
+  top: var(--ay-live-ship-margin);
+  bottom: auto;
+}
+
+/* Readable where the hull is behind it. */
+.live-ship-control:not(:hover) {
+  background: var(--ay-p);
+}
+
+.live-ship-now {
+  top: var(--ay-live-ship-margin);
+  max-width: var(--ay-live-now-max);
+  margin-inline: auto;
+}
+
+/* A name over a head: on the ink of the art in every theme, so the team's light text reads on it. */
+.live-ship-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  padding: 2px 6px 3px;
+  border: 2px solid var(--ship-team);
+  background: var(--ay-live-ship-ink);
+  color: var(--ship-team);
+  white-space: nowrap;
+}
+.live-ship-tag[data-shown="true"] {
+  visibility: visible;
+}
+.live-ship-tag-name {
+  font-size: 11px;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+.live-ship-tag[data-badge] {
+  padding: 1px 2px 1px 3px;
+  border-width: 1px;
+}
+.live-ship-tag[data-badge="small"] {
+  padding: 0 1px 0 2px;
+}
+.live-ship-tag[data-badge="small"] .live-ship-tag-name {
+  font-size: 9px;
+  line-height: 11px;
+}
+.live-ship-tag-words {
+  font-size: 11px;
+  line-height: 1.35;
+}
+.live-ship-tag-words[hidden] {
+  display: none;
+}
+
+.live-ship-card {
+  border-color: var(--ay-b);
+}
+.live-ship-card[data-open] {
+  border-color: color-mix(in srgb, var(--ship-team) 65%, var(--ay-p));
+}
+.live-ship-card[data-need] {
+  border-color: var(--ay-warn);
+}
+.live-ship-letter {
+  display: inline-flex;
+  min-width: 18px;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid var(--ship-team);
+  background: var(--ay-live-ship-ink);
+  color: var(--ay-live-ship-ink-text);
+}
+.live-ship-face {
+  display: inline-grid;
+  flex: none;
+  place-items: end center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ship-team) 13%, var(--ay-live-ship-ink));
+}
+.live-ship-face canvas {
+  display: block;
+  width: 39px;
+  height: 36px;
+  max-width: none;
+  image-rendering: pixelated;
+}
+.live-ship-face-big {
+  width: 52px;
+  height: 50px;
+  border-radius: 12px;
+}
+.live-ship-face-big canvas {
+  width: 52px;
+  height: 48px;
+}
+.live-ship-row:hover {
+  background: color-mix(in srgb, var(--ship-team) 10%, var(--ay-p));
+}
+.live-ship-row[data-picked] {
+  background: color-mix(in srgb, var(--ship-team) 14%, var(--ay-p));
+}
+.live-ship-crew {
+  border-top: 1px solid var(--ay-b);
+  padding-top: 6px;
+}
+
+.live-ship-bar {
+  display: flex;
+  gap: 3px;
+}
+.live-ship-bar i {
+  flex: 1;
+  height: 6px;
+  min-width: 1px;
+  background: var(--ay-b2);
+}
+.live-ship-bar i[data-pip="done"] {
+  background: var(--ship-team);
+}
+.live-ship-bar i[data-pip="live"] {
+  background: repeating-linear-gradient(90deg, var(--ship-team) 0 4px, var(--ay-b2) 4px 8px);
+}

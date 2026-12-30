@@ -1,0 +1,389 @@
+{
+  "filters": {
+    "query": "deploy",
+    "scope": "team",
+    "category": "backend",
+    "ownerId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    "lifecycle": "approved",
+    "runtime": "codex",
+    "limit": 10,
+    "offset": 0,
+    "orderBy": "updated_at"
+  },
+  "orderBy": [
+    {
+      "updated_at": "desc"
+    },
+    {
+      "id": "asc"
+    }
+  ],
+  "mixed": [
+    {
+      "id": "personal-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "personal",
+      "category": "backend",
+      "author_id": "user-1",
+      "tenant_id": "tenant-1",
+      "team_id": null,
+      "owner": {
+        "type": "personal",
+        "id": "user-1"
+      },
+      "approved_revision_id": "revision-approved",
+      "revision_id": "revision-approved",
+      "approved_revision": {
+        "id": "revision-approved",
+        "status": "approved",
+        "supported_agents": [
+          "codex"
+        ]
+      },
+      "revisions": [
+        {
+          "id": "revision-approved",
+          "status": "approved",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "approved",
+      "is_current": true
+    },
+    {
+      "id": "team-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "team",
+      "category": "backend",
+      "author_id": "author-1",
+      "tenant_id": "tenant-1",
+      "team_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      "owner": {
+        "type": "team",
+        "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+      },
+      "approved_revision_id": "revision-approved",
+      "revision_id": "revision-approved",
+      "approved_revision": {
+        "id": "revision-approved",
+        "status": "approved",
+        "supported_agents": [
+          "codex"
+        ]
+      },
+      "revisions": [
+        {
+          "id": "revision-approved",
+          "status": "approved",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "approved",
+      "is_current": true
+    },
+    {
+      "id": "organization-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "organization",
+      "category": "backend",
+      "author_id": "author-1",
+      "tenant_id": "tenant-1",
+      "team_id": null,
+      "owner": {
+        "type": "organization",
+        "id": "tenant-1"
+      },
+      "approved_revision_id": "revision-approved",
+      "revision_id": "revision-approved",
+      "approved_revision": {
+        "id": "revision-approved",
+        "status": "approved",
+        "supported_agents": [
+          "codex"
+        ]
+      },
+      "revisions": [
+        {
+          "id": "revision-approved",
+          "status": "approved",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "approved",
+      "is_current": true
+    },
+    {
+      "id": "unauthorized-homonym",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "team",
+      "category": "backend",
+      "author_id": "other-user",
+      "tenant_id": "other-tenant",
+      "team_id": "other-team",
+      "owner": {
+        "type": "team",
+        "id": "other-team"
+      },
+      "approved_revision_id": "revision-approved",
+      "revision_id": "revision-approved",
+      "approved_revision": {
+        "id": "revision-approved",
+        "status": "approved",
+        "supported_agents": [
+          "codex"
+        ]
+      },
+      "revisions": [
+        {
+          "id": "revision-approved",
+          "status": "approved",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "approved",
+      "is_current": true
+    },
+    {
+      "id": "draft-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "personal",
+      "category": "backend",
+      "author_id": "user-1",
+      "tenant_id": "tenant-1",
+      "team_id": null,
+      "owner": {
+        "type": "personal",
+        "id": "user-1"
+      },
+      "approved_revision_id": null,
+      "approved_revision": null,
+      "revisions": [
+        {
+          "id": "revision-draft",
+          "status": "draft",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "draft",
+      "is_current": false
+    },
+    {
+      "id": "in-review-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "personal",
+      "category": "backend",
+      "author_id": "user-1",
+      "tenant_id": "tenant-1",
+      "team_id": null,
+      "owner": {
+        "type": "personal",
+        "id": "user-1"
+      },
+      "approved_revision_id": null,
+      "approved_revision": null,
+      "revisions": [
+        {
+          "id": "revision-in-review",
+          "status": "in_review",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "in_review",
+      "is_current": false
+    },
+    {
+      "id": "rejected-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "personal",
+      "category": "backend",
+      "author_id": "user-1",
+      "tenant_id": "tenant-1",
+      "team_id": null,
+      "owner": {
+        "type": "personal",
+        "id": "user-1"
+      },
+      "approved_revision_id": null,
+      "approved_revision": null,
+      "revisions": [
+        {
+          "id": "revision-rejected",
+          "status": "rejected",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "rejected",
+      "is_current": false
+    },
+    {
+      "id": "archived-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "personal",
+      "category": "backend",
+      "author_id": "user-1",
+      "tenant_id": "tenant-1",
+      "team_id": null,
+      "owner": {
+        "type": "personal",
+        "id": "user-1"
+      },
+      "approved_revision_id": "revision-approved",
+      "revision_id": "revision-approved",
+      "approved_revision": {
+        "id": "revision-approved",
+        "status": "approved",
+        "supported_agents": [
+          "codex"
+        ]
+      },
+      "revisions": [
+        {
+          "id": "revision-approved",
+          "status": "approved",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": false,
+      "lifecycle_status": "approved",
+      "is_current": false,
+      "archived": true
+    },
+    {
+      "id": "revoked-deploy",
+      "name": "Deploy",
+      "description": "deploy workflow",
+      "scope": "personal",
+      "category": "backend",
+      "author_id": "user-1",
+      "tenant_id": "tenant-1",
+      "team_id": null,
+      "owner": {
+        "type": "personal",
+        "id": "user-1"
+      },
+      "approved_revision_id": null,
+      "approved_revision": null,
+      "revisions": [
+        {
+          "id": "revision-approved",
+          "status": "approved",
+          "supported_agents": [
+            "codex"
+          ]
+        }
+      ],
+      "supported_agents": [
+        "codex"
+      ],
+      "is_active": true,
+      "lifecycle_status": "approved",
+      "is_current": false,
+      "maintainer_grants": [
+        {
+          "revoked_at": "2026-01-02T00:00:00Z"
+        }
+      ],
+      "revoked": true
+    }
+  ],
+  "officialPage": {
+    "data": [
+      {
+        "id": "team-deploy",
+        "name": "Deploy",
+        "description": "deploy workflow",
+        "scope": "team",
+        "category": "backend",
+        "author_id": "author-1",
+        "tenant_id": "tenant-1",
+        "team_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "owner": {
+          "type": "team",
+          "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        },
+        "approved_revision_id": "revision-approved",
+        "revision_id": "revision-approved",
+        "approved_revision": {
+          "id": "revision-approved",
+          "status": "approved",
+          "supported_agents": [
+            "codex"
+          ]
+        },
+        "revisions": [
+          {
+            "id": "revision-approved",
+            "status": "approved",
+            "supported_agents": [
+              "codex"
+            ]
+          }
+        ],
+        "supported_agents": [
+          "codex"
+        ],
+        "is_active": true,
+        "lifecycle_status": "approved",
+        "is_current": true
+      }
+    ],
+    "total": 1,
+    "limit": 10,
+    "offset": 0
+  }
+}

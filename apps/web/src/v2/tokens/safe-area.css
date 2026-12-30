@@ -1,0 +1,11 @@
+/* Safe-area tokens (ALY-272 D-09, AC-11): the device insets (notch, home indicator, rounded corners) as four
+   custom properties, 0px where the device reports none. The only file in src with env(); everything else reads
+   these through the ay Tailwind keys (ay-safe-top, ay-safe-right, ay-safe-bottom, ay-safe-left) or var().
+   Excluded from the token guard like live.css; safe-area-tokens.test.ts pins the four declarations and fails on
+   any other env( under src. */
+:root {
+  --ay-safe-top: env(safe-area-inset-top, 0px);
+  --ay-safe-right: env(safe-area-inset-right, 0px);
+  --ay-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ay-safe-left: env(safe-area-inset-left, 0px);
+}

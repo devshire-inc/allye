@@ -1,0 +1,137 @@
+name: Deploy MCP to Staging
+
+on:
+  push:
+    branches: ["develop"]
+    # Only this part. Docs do not change the running service; other .md files stay in, the build may read them.
+    # GitHub compares at most 300 changed files: after a larger push, start the workflow by hand.
+    paths:
+      - "apps/mcp-py/**"
+      - "!apps/mcp-py/docs/**"
+      - "!apps/mcp-py/*.md"
+      - ".github/workflows/mcp-hml.yml"
+  workflow_dispatch:
+
+# The logs of this repository are public: print ids, states and counts only.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-allye-mcp-hml
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Railway Staging
+    runs-on: ubuntu-latest
+    environment: hml
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: apps/mcp-py
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: apps/api/package.json
+          cache: "npm"
+          cache-dependency-path: apps/mcp-py/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Railway CLI
+        # The version of the lockfile, installed by npm ci. The npm package downloads the program itself, which no
+        # lockfile covers: SHA256 is the file "railway" in railway-v<VERSION>-x86_64-unknown-linux-musl.tar.gz of the
+        # release on github.com/railwayapp/cli. Only this one command goes on PATH.
+        env:
+          VERSION: 5.91.2
+          SHA256: 033be923f1947a7774a557be6f22f88540b310c51419c572b6c02d04bd89e843
+        run: |
+          set -euo pipefail
+          if [ ! -x node_modules/.bin/railway ]; then
+            echo "::error::@railway/cli is not in the lockfile of apps/mcp-py"
+            exit 1
+          fi
+          if ! echo "$SHA256  node_modules/@railway/cli/bin/railway" | sha256sum --check --status; then
+            echo "::error::the Railway program is not the published one of version $VERSION"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/railway-bin"
+          ln -s "$PWD/node_modules/.bin/railway" "$RUNNER_TEMP/railway-bin/railway"
+          echo "$RUNNER_TEMP/railway-bin" >> "$GITHUB_PATH"
+
+      - name: Set Railway variables (staging)
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_HML }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_MCP_SERVICE_ID }}
+          ALLYE_API_URL: ${{ secrets.ALLYE_API_URL_HML }}
+          ALLYE_MCP_CLIENT_SECRET: ${{ secrets.ALLYE_MCP_CLIENT_SECRET_HML }}
+          # Public addresses of staging, shared with the API deploy. WEB_ORIGIN is scheme and host, no slash at the end.
+          OAUTH_ISSUER_URL: ${{ secrets.OAUTH_ISSUER_URL_HML }}
+          OAUTH_INTERNAL_RESOURCE: ${{ secrets.OAUTH_INTERNAL_RESOURCE_HML }}
+          MCP_RESOURCE: ${{ secrets.MCP_RESOURCE_HML }}
+          WEB_ORIGIN: ${{ secrets.WEB_ORIGIN_HML }}
+        run: |
+          set -euo pipefail
+
+          for name in OAUTH_ISSUER_URL OAUTH_INTERNAL_RESOURCE MCP_RESOURCE WEB_ORIGIN \
+            RAILWAY_TOKEN RAILWAY_SERVICE_ID ALLYE_API_URL ALLYE_MCP_CLIENT_SECRET; do
+            # The word "unset" stands for no value, and each of these needs one.
+            if [[ "${!name:-}" =~ ^[[:space:]]*(unset)?[[:space:]]*$ ]]; then
+              echo "::error::Required GitHub secret is not configured: $name"
+              exit 1
+            fi
+          done
+
+          # Browsers compare the origin letter by letter, so a slash at the end would block the staging web app.
+          if [[ ! "${WEB_ORIGIN:-}" =~ ^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]]; then
+            echo "::error::WEB_ORIGIN_HML must be https:// and the host in small letters, without a slash or a path at the end"
+            exit 1
+          fi
+
+          # Non-secret values are collected and sent in one call at the end of this step.
+          plain_variables=()
+          set_variable() {
+            plain_variables+=("$1=$2")
+          }
+
+          # ALLYE_API_URL must address the API's private listener.
+          set_variable ALLYE_API_URL "$ALLYE_API_URL"
+          set_variable ALLYE_AUTH_SERVER_URL "$OAUTH_ISSUER_URL"
+          set_variable ALLYE_JWKS_URL "$OAUTH_ISSUER_URL/jwks"
+          set_variable ALLYE_MCP_RESOURCE "$MCP_RESOURCE"
+          set_variable ALLYE_INTERNAL_RESOURCE "$OAUTH_INTERNAL_RESOURCE"
+          set_variable ALLYE_MCP_CLIENT_ID "allye-mcp-internal"
+          # The secret goes masked and only on stdin, never as a command argument (ALY-198).
+          echo "::add-mask::$ALLYE_MCP_CLIENT_SECRET"
+          printf '%s' "$ALLYE_MCP_CLIENT_SECRET" | railway variable set ALLYE_MCP_CLIENT_SECRET --stdin --service "$RAILWAY_SERVICE_ID" --skip-deploys
+          set_variable ALLYE_ALLOWED_ORIGINS "[\"$WEB_ORIGIN\"]"
+          # Public web app base of the knowledge base: page URLs given to the kb tool must start with it.
+          set_variable ALLYE_KB_BASE_URL "$WEB_ORIGIN/hq"
+          set_variable ALLYE_HTTP_HOST "0.0.0.0"
+          set_variable ALLYE_HTTP_PORT "3000"
+          set_variable ALLYE_TRANSPORT_MODE "http"
+          set_variable PORT "3000"
+          railway variable set "${plain_variables[@]}" --service "$RAILWAY_SERVICE_ID" --skip-deploys
+
+      - name: Deploy to Railway (staging)
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_HML }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_MCP_SERVICE_ID }}
+        # The build output stays out of the public log: it is in the deployment on Railway.
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          railway up apps/mcp-py --path-as-root --service "$RAILWAY_SERVICE_ID" --ci > "$RUNNER_TEMP/railway-up.log" 2>&1 || {
+            status=$?
+            echo "::error::Railway staging deploy failed with exit status $status; read the build log of the deployment on Railway."
+            exit "$status"
+          }
+          echo "Railway staging deploy finished."

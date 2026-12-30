@@ -1,0 +1,31 @@
+{
+  "covered": [
+    {
+      "anchor": "AC-01",
+      "text": "WHEN a result is reprocessed THE SYSTEM SHALL create a new version.",
+      "task_keys": [
+        "ALY-7.1",
+        "ALY-7.2"
+      ]
+    }
+  ],
+  "uncovered": [
+    {
+      "anchor": "AC-04",
+      "text": "WHEN the projection fails THE SYSTEM SHALL retry."
+    }
+  ],
+  "tasks_without_refs": [
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000005",
+      "key": "ALY-7.5",
+      "title": "Cleanup"
+    }
+  ],
+  "deprecated_refs": [
+    {
+      "task_key": "ALY-7.3",
+      "anchor": "AC-02"
+    }
+  ]
+}

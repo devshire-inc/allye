@@ -1,0 +1,104 @@
+name: Desktop publish
+
+# A tag vX.Y.Z, which only the owner can create, publishes the desktop app as a GitHub release (ALY-368 D-24, D-39).
+# verify: the commit is on main and its checks are green. build: no publishing right. publish: no code of the
+# repository or of a dependency runs, only the files of the build are uploaded, after the owner's approval.
+# A tag cannot be moved, so look at the commit before you create it: it needs at least one green check and none that
+# failed or still runs. A commit that changes only docs or the mobile app has none: tag a later or earlier commit, or
+# first start desktop-build.yml by hand on main while that commit is its last one.
+#   gh api "repos/devshire-inc/allye/commits/<commit>/check-runs?filter=latest" --jq '.check_runs[] | [.name, .conclusion]'
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: desktop-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      actions: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Check the tag, the branch and the checks of the commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::a release tag must look like v1.2.3"
+            exit 1
+          fi
+          # The branch is read as a branch, so a tag with the name "main" cannot stand in for it. Compared with its
+          # last commit, a commit of main is behind it or is the same.
+          main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          position="$(gh api "repos/$GITHUB_REPOSITORY/compare/$main...$GITHUB_SHA" --jq .status)"
+          case "$position" in
+            identical | behind) ;;
+            *) echo "::error::the commit of the tag is not on main"; exit 1 ;;
+          esac
+          # The checks of this run itself are left out.
+          own="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .check_suite_id)"
+          results="$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?filter=latest&per_page=100" \
+            --jq ".check_runs[] | select(.check_suite.id != $own) | .conclusion // \"running\"")"
+          if ! grep -qx success <<<"$results"; then
+            echo "::error::no green check exists for the commit of the tag"
+            exit 1
+          fi
+          if grep -qvxE 'success|skipped|neutral' <<<"$results"; then
+            echo "::error::a check of the commit of the tag failed or still runs"
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: verify
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      version: ${{ needs.verify.outputs.version }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Get the files of the build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: files
+
+      # The release stays a draft until every file is there. A published release cannot be changed, so an existing
+      # one is an error. Only a release with the desktop files is marked as latest: the app reads its update there.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for file in latest.yml latest-mac.yml latest-linux.yml; do
+            if [ ! -f "files/$file" ]; then
+              echo "::error::the build has no $file"
+              exit 1
+            fi
+          done
+          gh release create "$TAG" files/* --verify-tag --draft --title "Allye $TAG" --notes "Allye $TAG"
+          gh release edit "$TAG" --draft=false --latest
+          echo "Release $TAG published."

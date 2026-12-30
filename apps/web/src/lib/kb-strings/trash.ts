@@ -1,0 +1,21 @@
+/** KB `trash` copy: delete confirmation and the trash view (ALY-44.10). */
+export const trashStrings = {
+  deleteAction: 'Move to trash',
+  deleteTitle: 'Move this page to the trash?',
+  deleteBody: 'The page and its sub-pages leave the tree. You can restore them from the trash.',
+  deleteConfirm: 'Move to trash',
+  deleteCancel: 'Cancel',
+  deletedNotice: 'Moved to the trash.',
+  restoredNotice: 'Restored from the trash.',
+  viewTitle: 'Trash',
+  viewLabel: 'Trashed pages',
+  loading: 'Loading...',
+  emptyTitle: 'The trash is empty',
+  emptyBody: 'Deleted pages you are allowed to restore appear here.',
+  restoreAction: 'Restore',
+  restoreLabel: 'Restore {title}',
+  deletedBy: 'Deleted {when} by {name}',
+  loadError: 'Could not load the trash.',
+  retry: 'Try again',
+  untitled: 'Untitled',
+} as const

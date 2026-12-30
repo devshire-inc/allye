@@ -1,0 +1,81 @@
+/* Live length tokens (ALY-215 D-12, AC-01; pruned with the arcade stage and the event log in
+   ALY-259 D-40): the one-off lengths of the Live design that kept elements use in live-static.css and
+   live-motion.css. Values are the design's, never normalized; live-tokens.test.ts pins each one and
+   fails on any var(--ay-live-*) under src/v2 that is not declared here. Excluded from the token guard. */
+:root {
+  /* Bob magnitude (42-44; LtTreeDesk v149 bob -2). */
+  --ay-live-bob: -2px;
+  /* Fresh slide-in (73-76). */
+  --ay-live-fresh-in: -6px;
+  /* Level segment stripes (767-775): in_progress 4/7, in_review 2/5, blocked 2/6. */
+  --ay-live-stripe-run: 4px;
+  --ay-live-stripe-run-step: 7px;
+  --ay-live-stripe-review: 2px;
+  --ay-live-stripe-review-step: 5px;
+  --ay-live-stripe-blocked: 2px;
+  --ay-live-stripe-blocked-step: 6px;
+  /* Strip card basis (LtTreeDesk v149 strip `flex: 0 0 246px`; LtTreePhone 196; ALY-264 AC-30). */
+  --ay-live-strip-card: 246px;
+  --ay-live-strip-card-compact: 196px;
+  --ay-live-strip-chip-h-phone: 20px;
+  --ay-live-strip-chip-pad-phone: 6px;
+  --ay-live-strip-chip-font-phone: 10px;
+  /* Gap of the strip card's level segments, tighter than the bar's 2 so a 35-task spec fits. */
+  --ay-live-strip-seg-gap: 1px;
+  /* Session card: "working on" keeps room for its key and the start of the title. */
+  --ay-live-card-working: 220px;
+  /* Session tasks column (ALY-264 AC-30; LtTreeDesk v149 aside): 330 wide beside the flight log, desktop only. */
+  --ay-live-tasks-col: 330px;
+  /* Timeline (ALY-259.5): the list max height 620 with its own scroll. Tree motion (ALY-264 AC-29; LtTreeDesk v149):
+     a new call row rises from -6, the newest phrase ticks from +5. */
+  --ay-live-tl-max: 620px;
+  --ay-live-rise-in: -6px;
+  --ay-live-tick-in: 5px;
+  /* Flight-log tree (ALY-264.7; LtTreeDesk v149 IND, the time column and the node button): 22 indent per level,
+     58 time column, node row min height 44. */
+  --ay-live-tree-indent: 22px;
+  --ay-live-tree-time: 58px;
+  --ay-live-tree-node-min: 44px;
+  /* Phone tree (ALY-264.8; LtTreePhone v149 IND and the node button): 12 indent per level; the node row min height is
+     the 44 touch target (ALY-286.10, the board draws 40). */
+  --ay-live-tree-indent-phone: 12px;
+  --ay-live-tree-node-min-phone: 44px;
+  /* Phone touch target (ALY-286.10): key links and the filter tabs reach 44. */
+  --ay-live-touch-min: 44px;
+  /* Jump pill room (ALY-264.16, AC-22, AC-30; LtTreeDesk v149 list padding 10/16/60, LtTreePhone 8/8/56): the
+     bottom padding of the tree list that the floating "↓ jump to active" pill sits over. */
+  --ay-live-tree-pill-room: 60px;
+  --ay-live-tree-pill-room-phone: 56px;
+  /* Captain card (ALY-284 AC-12, AC-15; LcTreeDesk v163 `capRow`): pip 26 wide at most, the pip row at least 30, the
+     expanded list of an ended card capped at 240 (not on the board, LV row), and the card's height as the rows' scroll
+     margin (0 until a card writes it on the list). */
+  --ay-live-captain-pip-max: 26px;
+  --ay-live-captain-pips-min: 30px;
+  --ay-live-captain-list-max: 240px;
+  --ay-live-captain-h: 0px;
+  /* Now card (ALY-284 AC-35, AC-36): 560 wide at most, padding 9 open and 5 slim, pip 22 by 5, the pip row at least 20. */
+  --ay-live-now-max: 560px;
+  --ay-live-now-pad-y: 9px;
+  --ay-live-now-pill-pad-y: 5px;
+  --ay-live-now-pip-max: 22px;
+  --ay-live-now-pip-h: 5px;
+  --ay-live-now-pips-min: 20px;
+  /* Key peek (ALY-259.7; LtDesk boards.py:106-150, LtPhone peek sheet): dialog width 620, row grid columns
+     40 (time) and 64 (role), spec task short key 44. */
+  --ay-live-peek: 620px;
+  --ay-live-peek-time: 40px;
+  --ay-live-peek-role: 64px;
+  --ay-live-peek-key: 44px;
+  /* The ship (ALY-325 D-01, the prototype's panel 1): the panel 308 wide, 12 from the edges; on the phone the picture takes two fifths.
+     The ink is the art's own dark, behind names and faces in every theme. */
+  --ay-live-ship-panel: 320px;
+  --ay-live-ship-margin: 12px;
+  --ay-live-ship-radius: 16px;
+  --ay-live-ship-phone-view: 52%;
+  --ay-live-ship-phone-replay: 72%;
+  --ay-live-ship-phone-now: 62px;
+  --ay-live-ship-phone-low: 200px;
+  --ay-live-ship-log-time: 56px;
+  --ay-live-ship-ink: #0a0f0d;
+  --ay-live-ship-ink-text: #dfe9e3;
+}

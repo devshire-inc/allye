@@ -1,0 +1,158 @@
+{
+  "created": [
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000001",
+      "key": "ALY-7.1",
+      "project_id": "22222222-2222-2222-2222-222222222222",
+      "team": {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Development",
+        "prefix": "TEMA"
+      },
+      "spec": {
+        "id": "66666666-6666-6666-6666-666666666666",
+        "key": "ALY-7",
+        "title": "Placement projections reprocessing",
+        "status": "in_progress"
+      },
+      "title": "Add result_versions table",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": null,
+      "refs": [
+        "BR-01",
+        "AC-01"
+      ],
+      "files": [],
+      "verify": null,
+      "notes": null,
+      "position": 1,
+      "branch_name": null,
+      "pr_url": null,
+      "blocked": false,
+      "blocked_by": [],
+      "started_at": null,
+      "completed_at": null,
+      "created_at": "2026-10-01T14:02:00.000Z",
+      "updated_at": "2026-10-01T14:02:00.000Z"
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000002",
+      "key": "ALY-7.2",
+      "project_id": "22222222-2222-2222-2222-222222222222",
+      "team": {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Development",
+        "prefix": "TEMA"
+      },
+      "spec": {
+        "id": "66666666-6666-6666-6666-666666666666",
+        "key": "ALY-7",
+        "title": "Placement projections reprocessing",
+        "status": "in_progress"
+      },
+      "title": "Expose reprocess endpoint",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": null,
+      "refs": [
+        "AC-01"
+      ],
+      "files": [],
+      "verify": null,
+      "notes": null,
+      "position": 2,
+      "branch_name": null,
+      "pr_url": null,
+      "blocked": true,
+      "blocked_by": [
+        {
+          "key": "ALY-7.1",
+          "status": "todo"
+        }
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "created_at": "2026-10-01T14:02:00.000Z",
+      "updated_at": "2026-10-01T14:02:00.000Z"
+    }
+  ],
+  "existing": [
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000003",
+      "key": "ALY-7.3",
+      "project_id": "22222222-2222-2222-2222-222222222222",
+      "team": {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Development",
+        "prefix": "TEMA"
+      },
+      "spec": {
+        "id": "66666666-6666-6666-6666-666666666666",
+        "key": "ALY-7",
+        "title": "Placement projections reprocessing",
+        "status": "in_progress"
+      },
+      "title": "Projection fan-out",
+      "status": "todo",
+      "priority": "medium",
+      "assignee": null,
+      "refs": [
+        "AC-03"
+      ],
+      "files": [],
+      "verify": null,
+      "notes": null,
+      "position": 3,
+      "branch_name": null,
+      "pr_url": null,
+      "blocked": false,
+      "blocked_by": [],
+      "started_at": null,
+      "completed_at": null,
+      "created_at": "2026-10-01T14:02:00.000Z",
+      "updated_at": "2026-10-01T14:02:00.000Z"
+    }
+  ],
+  "temp_id_map": {
+    "t1": "aaaaaaaa-0000-0000-0000-000000000001",
+    "t2": "aaaaaaaa-0000-0000-0000-000000000002",
+    "t3": "aaaaaaaa-0000-0000-0000-000000000003"
+  },
+  "coverage": {
+    "covered": [
+      {
+        "anchor": "AC-01",
+        "text": "WHEN a result is reprocessed THE SYSTEM SHALL create a new version.",
+        "task_keys": [
+          "ALY-7.1",
+          "ALY-7.2"
+        ]
+      }
+    ],
+    "uncovered": [
+      {
+        "anchor": "AC-04",
+        "text": "WHEN the projection fails THE SYSTEM SHALL retry."
+      }
+    ],
+    "tasks_without_refs": [
+      {
+        "id": "aaaaaaaa-0000-0000-0000-000000000005",
+        "key": "ALY-7.5",
+        "title": "Cleanup"
+      }
+    ],
+    "deprecated_refs": [
+      {
+        "task_key": "ALY-7.3",
+        "anchor": "AC-02"
+      }
+    ]
+  },
+  "warnings": {
+    "uncovered_acs": [
+      "AC-04"
+    ]
+  }
+}
