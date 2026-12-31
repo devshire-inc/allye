@@ -2,6 +2,15 @@ const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
 const fs = require('fs');
 const path = require('path');
 
+/** The fuses of every packed app; check-start.js compares them with the result. */
+const fuses = {
+  [FuseV1Options.RunAsNode]: false,
+  [FuseV1Options.EnableCookieEncryption]: true,
+  [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+  [FuseV1Options.EnableNodeCliInspectArguments]: false,
+  [FuseV1Options.OnlyLoadAppFromAsar]: true,
+};
+
 module.exports = async function afterPack(context) {
   const productFilename = context.packager.appInfo.productFilename;
   const executableName = context.packager.executableName || productFilename;
@@ -22,12 +31,6 @@ module.exports = async function afterPack(context) {
     throw new Error(`Could not find packaged executable in ${appOutDir}. Available: ${available}`);
   }
 
-  await flipFuses(electronBinaryPath, {
-    version: FuseVersion.V1,
-    [FuseV1Options.RunAsNode]: false,
-    [FuseV1Options.EnableCookieEncryption]: true,
-    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
-    [FuseV1Options.EnableNodeCliInspectArguments]: false,
-    [FuseV1Options.OnlyLoadAppFromAsar]: true,
-  });
+  await flipFuses(electronBinaryPath, { version: FuseVersion.V1, ...fuses });
 };
+module.exports.fuses = fuses;

@@ -9,7 +9,7 @@ directories:
 
 files:
   - "dist/**/*"
-  # Vite manifest copied from ../web/dist: build metadata for check:bundle, never shipped.
+  # Vite manifest of the web app: build metadata for check:bundle, never shipped.
   - "!dist/.vite{,/**/*}"
   - "dist-main/**/*.js"
   - "!node_modules/.cache"
@@ -33,6 +33,8 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
 
 linux:
+  # Without it the name comes from the package, and electron-builder 26 refuses its "@".
+  executableName: allye
   target:
     - AppImage
     - deb

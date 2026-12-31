@@ -72,7 +72,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          node-version-file: .node-version
 
       # Every tool (electron, electron-builder, tsup) has the version of bun.lock.
       - name: Install dependencies
@@ -84,16 +84,10 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: node -e 'const fs = require("node:fs"); const file = "apps/desktop/package.json"; const json = JSON.parse(fs.readFileSync(file, "utf8")); json.version = process.env.VERSION; fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");'
 
-      - name: Build frontend
-        working-directory: apps/web
-        run: bun run build:desktop
-
-      - name: Compile Electron main process
+      # The web app and the main process, the same as in `bun run build` and `bun run pack`.
+      - name: Compile
         working-directory: apps/desktop
-        run: bun run --bun tsup src-electron/main.ts src-electron/preload.ts --format cjs --outDir dist-main --external electron --external electron-updater
-
-      - name: Copy frontend dist
-        run: cp -r apps/web/dist apps/desktop/dist
+        run: bun run compile
 
       - name: Build Electron package
         working-directory: apps/desktop
@@ -102,6 +96,16 @@ jobs:
           # No signing certificate yet: signing comes with the desktop update spec.
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: bun run electron-builder "$PLATFORM_FLAG" --config electron-builder.yml --publish never
+
+      # The runner allows no sandbox for a program outside the system folders, so it is off for this start only.
+      - name: Start the packed app
+        if: matrix.platform == 'linux'
+        working-directory: apps/desktop
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth x11-utils
+          xvfb-run --auto-servernum --server-args="-screen 0 1600x1200x24" node scripts/check-start.js dist-electron/linux-unpacked --no-sandbox
 
       - name: Keep the files of this platform
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

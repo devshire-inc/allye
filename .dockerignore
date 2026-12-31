@@ -1,0 +1,22 @@
+# Only what apps/api/Dockerfile copies.
+*
+!package.json
+!bun.lock
+!bunfig.toml
+!.node-version
+!tsconfig.base.json
+!scripts/check-tools.mjs
+!scripts/patches
+!apps/*/package.json
+!apps/api/tsconfig.json
+!apps/api/certs
+!apps/api/prisma/schema.prisma
+!apps/api/src
+apps/api/src/test
+
+# Never, wherever they are.
+**/node_modules
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

@@ -32,6 +32,7 @@ async function bootstrap() {
     logger: isProduction ? ['error', 'warn', 'log'] : ['error', 'warn', 'log', 'debug', 'verbose'],
   });
   LoggerService.logInfo("deployment_mode", { data: { mode: deployment } });
+  LoggerService.logInfo("node_version", { data: { version: process.versions.node } });
   // ALY-192 D-11: req.ip is the address TRUST_PROXY_HOPS hops from the right of X-Forwarded-For.
   applyTrustProxy(app, env.TRUST_PROXY_HOPS);
   // ALY-200 D-12/BR-10: a request carrying a configured edge secret may override req.ip with CF-Connecting-IP;

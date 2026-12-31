@@ -10,7 +10,7 @@ import { describeDb } from '../modules/projects/projects-db.harness.js';
  * ALY-300 AC-07, AC-08, AC-10, AC-12 on real PostgreSQL: the tenant lock, the holder queries and the rollback, which
  * the unit tests only see on a fake. Needs the disposable loopback *_oauth_test database (DATABASE_URL =
  * OAUTH_DATABASE_URL, `node scripts/oauth-v2/database.cjs prepare`); a skipped run is never evidence.
- * Run alone: npx jest --runInBand --forceExit --testPathPatterns "access-groups-last-holder"
+ * Run alone: bunx jest --runInBand --forceExit --testPathPatterns "access-groups-last-holder"
  */
 // ciOnly
 describeDb('last permission holder on PostgreSQL (ALY-300)', () => {

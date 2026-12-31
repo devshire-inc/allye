@@ -8,7 +8,7 @@
 //   WAITLIST_OPS_DATABASE_URL=... node scripts/db/waitlist-ops.cjs list [--limit N]
 //   WAITLIST_OPS_DATABASE_URL=... node scripts/db/waitlist-ops.cjs approve <id|short-id>... | --next N
 //   WAITLIST_OPS_DATABASE_URL=... node scripts/db/waitlist-ops.cjs reject <id|short-id>...
-//   npm run waitlist:ops -- list
+//   bun run waitlist:ops list
 // Connection: WAITLIST_OPS_DATABASE_URL only (never DATABASE_URL); transaction-pooler URLs are refused.
 // Only the host and database name are printed, never the user, password or connection string.
 // Dry run by default: list is read only; approve/reject print what would happen and change nothing. They apply

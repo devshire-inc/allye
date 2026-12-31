@@ -1256,7 +1256,7 @@ describe("skill distribution install over HTTP (INSTALL, reinstall, ledger, roll
         { algorithm: "RS256", keyid: KID, expiresIn: "10m" },
       )}`;
 
-    it("rejects a present wrong issuer or audience with 401 and accepts a token without either claim (this release only)", async () => {
+    it("rejects a wrong issuer or audience with 401, also a token without either claim", async () => {
       const id = (await requestInstall("member")).body.operationId as string;
 
       const wrongIssuer = await http(null, "post", `${dist()}/${id}/preflight`, { authorization: handBuiltToken(id, { iss: "https://evil.example" }) });
@@ -1264,8 +1264,8 @@ describe("skill distribution install over HTTP (INSTALL, reinstall, ledger, roll
       const wrongAudience = await http(null, "post", `${dist()}/${id}/preflight`, { authorization: handBuiltToken(id, { iss: ISSUER, aud: "someone-else" }) });
       expect(wrongAudience.status).toBe(401);
 
-      const legacy = await http(null, "post", `${dist()}/${id}/preflight`, { authorization: handBuiltToken(id) });
-      expect(legacy.status).toBe(201);
+      const without = await http(null, "post", `${dist()}/${id}/preflight`, { authorization: handBuiltToken(id) });
+      expect(without.status).toBe(401);
       const current = await http(null, "post", `${dist()}/${id}/preflight`, { authorization: handBuiltToken(id, { iss: ISSUER, aud: SKILL_DISTRIBUTION_EXECUTION_AUDIENCE }) });
       expect(current.status).toBe(201);
     });

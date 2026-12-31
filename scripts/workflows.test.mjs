@@ -1,15 +1,18 @@
-// What web.yml and the desktop workflows do, with stand-ins for wrangler and gh. Needs the packages of the root.
+// The rules of every workflow, and what the web, desktop, check and audit workflows do, with stand-ins for wrangler, gh and
+// the package registry. Needs the packages of the root and bun on PATH.
 // Run: node --test scripts/workflows.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import yaml from 'js-yaml';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = name => yaml.load(fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8'));
+const all = Object.fromEntries(fs.readdirSync(path.join(root, '.github/workflows')).map(name => [name, read(name)]));
 const web = read('web.yml');
 const build = read('desktop-build.yml');
 const publish = read('desktop-publish.yml');
@@ -46,8 +49,145 @@ const DEVELOP = 'refs/heads/develop';
 const MAIN = 'refs/heads/main';
 const deploy = web.jobs.deploy;
 
+/** Every job of every workflow, as [name, job, workflow]. */
+const jobs = Object.entries(all).flatMap(([file, workflow]) => Object.entries(workflow.jobs).map(([name, job]) => [`${file} ${name}`, job, workflow]));
+const uses = (job, action) => (job.steps ?? []).filter(item => item.uses?.startsWith(`${action}@`));
+
+test('every workflow: no dangerous start, pinned actions, no kept credentials, and a write right only where it is listed', () => {
+  // The jobs that may write, and what.
+  const WRITES = { 'codeql.yml analyze': ['security-events'], 'desktop-publish.yml publish': ['contents'] };
+  for (const [file, workflow] of Object.entries(all)) {
+    const starts = typeof workflow.on === 'string' ? [workflow.on] : Array.isArray(workflow.on) ? workflow.on : Object.keys(workflow.on);
+    assert.ok(!starts.some(start => ['pull_request_target', 'workflow_run'].includes(start)), file);
+    assert.deepEqual(workflow.permissions, { contents: 'read' }, file);
+  }
+  for (const [name, job] of jobs) {
+    const writes = typeof job.permissions === 'string' ? [job.permissions] : Object.entries(job.permissions ?? {}).filter(([, right]) => right === 'write').map(([right]) => right);
+    assert.deepEqual(writes, WRITES[name] ?? [], name);
+    if (job.uses) assert.match(job.uses, /^\.\/\.github\/workflows\//, name);
+    for (const { uses: action } of job.steps ?? []) if (action) assert.match(action, /^[\w.-]+(\/[\w.-]+)+@[0-9a-f]{40}$/, name);
+    for (const checkout of uses(job, 'actions/checkout')) assert.equal(checkout.with?.['persist-credentials'], false, name);
+  }
+});
+
+test('every workflow: Node and Bun have the versions of the repository, and a job with an environment uses no cache', () => {
+  for (const [name, job] of jobs) {
+    // desktop-build.yml is called by the release, so it counts like a job with an environment.
+    const strict = job.environment !== undefined || name.startsWith('desktop-');
+    for (const setup of uses(job, 'oven-sh/setup-bun')) assert.deepEqual(setup.with, { 'bun-version-file': 'package.json', ...(strict && { 'no-cache': true }) }, name);
+    for (const setup of uses(job, 'actions/setup-node')) assert.deepEqual(setup.with, { 'node-version-file': '.node-version' }, name);
+    if (strict) assert.deepEqual(uses(job, 'actions/cache'), [], name);
+    for (const { run: command = '' } of job.steps ?? []) {
+      for (const [install] of command.matchAll(/\bbun install\b.*/g)) assert.match(install, /--frozen-lockfile/, name);
+    }
+  }
+});
+
+test('a check of a pull request uses no secret, no environment and only runners of GitHub', () => {
+  const checks = jobs.filter(([, , workflow]) => 'pull_request' in workflow.on);
+  assert.ok(checks.length > 2);
+  for (const [name, job, workflow] of checks) {
+    assert.doesNotMatch(JSON.stringify([job, workflow.env ?? null]), /secrets\s*[.[]|\bvars\s*[.[]/, name);
+    assert.equal(job.environment, undefined, name);
+    assert.equal(job['runs-on'], 'ubuntu-latest', name);
+  }
+});
+
+const checkWorkflow = read('check.yml');
+test('check: starts for every pull request and every push to develop and main; only an older run of a pull request is cancelled', () => {
+  assert.deepEqual(checkWorkflow.on, { pull_request: null, push: { branches: ['develop', 'main'] } });
+  assert.deepEqual(checkWorkflow.concurrency, { group: 'check-${{ github.event.pull_request.number || github.sha }}', 'cancel-in-progress': "${{ github.event_name == 'pull_request' }}" });
+});
+
+test('check: the last job waits for all others and fails when one failed, was cancelled, or was skipped although its part changed', () => {
+  const { check: last, ...others } = checkWorkflow.jobs;
+  assert.deepEqual([last.if, [...last.needs].sort()], ['always()', Object.keys(others).sort()]);
+  const [decide] = last.steps;
+  const parts = { api: 'api', 'api-unit': 'api', 'api-integration': 'api', image: 'api', web: 'web', 'web-test': 'web', desktop: 'desktop' };
+  for (const [name, part] of Object.entries(parts)) assert.equal(others[name].if, `contains(needs.parts.outputs.parts, ' ${part} ')`, name);
+  assert.deepEqual(Object.keys(others).filter(name => !(name in parts)).sort(), ['parts', 'repository'], 'only these run always');
+  /** The jobs of a run in which `changed` are the parts, with other results on top. */
+  const result = (changed, results = {}) => run(decide, {
+    NEEDS: JSON.stringify(Object.fromEntries(Object.keys(others).map(name => [name, {
+      result: results[name] ?? (name in parts && !changed.includes(parts[name]) ? 'skipped' : 'success'),
+      outputs: name === 'parts' && results.parts === undefined ? { parts: ` ${changed.join(' ')} ` } : {},
+    }]))),
+  });
+  for (const changed of [['api', 'desktop', 'scripts', 'web'], ['web'], []]) assert.equal(result(changed).status, 0, changed.join());
+  for (const [changed, results] of [
+    [['web'], { 'web-test': 'failure' }], [['web'], { web: 'cancelled' }], [['web'], { 'web-test': 'skipped' }], [['web'], { repository: 'skipped' }],
+    [['api'], { image: 'skipped' }], [['web'], { api: 'failure' }], [[], { parts: 'failure' }], [[], { parts: 'cancelled', repository: 'success' }],
+  ]) {
+    const r = result(changed, results);
+    assert.equal(r.status, 1, JSON.stringify([changed, results]));
+    assert.ok(r.out.includes(`${Object.keys(results)[0]}: ${Object.values(results)[0]}`), r.out);
+  }
+});
+
+test('check: the parts are those of the local check; a push checks everything', () => {
+  const find = step(checkWorkflow.jobs.parts, 'Find the parts');
+  const script = { 'scripts/check-push.sh': '#!/bin/sh\necho "$*" >> "$LOG"\nprintf "api\\nweb\\n"\n' };
+  const request = run(find, { EVENT: 'pull_request' }, script);
+  assert.deepEqual([request.status, request.output, request.log], [0, 'parts= api web  \n', 'parts HEAD^1\n']);
+  assert.equal(run(find, { EVENT: 'push' }, script).output, 'parts= api desktop scripts web \n');
+});
+
+test('check: lint, types, tests and build of each app, all scripts tests, and the image with files that must stay out', () => {
+  const commands = names => names.flatMap(name => checkWorkflow.jobs[name].steps.map(item => item.run ?? '')).join('\n');
+  for (const [names, wanted] of [
+    [['api', 'api-unit', 'api-integration'], [/bun run lint$/m, /bun run typecheck$/m, /bun run build$/m, /bun run test:unit /, /bun run test:integration /]],
+    [['web', 'web-test'], [/bun run lint$/m, /bun run typecheck$/m, /bun run build$/m, /bun run test /]],
+    [['desktop'], [/bun run lint$/m, /bun run typecheck$/m, /bun run build$/m]],
+    [['repository'], [/^node scripts\/check-tools\.mjs --repository$/m, /^node --test scripts\/\*\.test\.mjs$/m]],
+    [['image'], [/docker build --file apps\/api\/Dockerfile /, /\.env apps\/api\/\.env \S+\.pem \S+\.key;/, /node scripts\/check-image\.mjs /, /node scripts\/start-image\.mjs allye-api /]],
+  ]) for (const pattern of wanted) assert.match(commands(names), pattern, names.join());
+  for (const [name, job] of Object.entries(checkWorkflow.jobs)) if (job.strategy) assert.match(commands([name]), new RegExp(`--shard="\\$SHARD/${job.strategy.matrix.shard.length}"`), name);
+});
+
+test('audit: every day, and it fails on a high or critical weakness only', async () => {
+  assert.equal(all['audit.yml'].on.schedule.length, 1);
+  assert.match(all['audit.yml'].on.schedule[0].cron, /^\d+ \d+ \* \* \*$/);
+  const { run: command } = step(all['audit.yml'].jobs.audit, 'Look for');
+  for (const [severity, expected] of [[null, 0], ['moderate', 0], ['high', 1], ['critical', 1]]) {
+    const answer = severity ? { yaml: [{ id: 1, url: 'https://example.invalid/1', title: 'a weakness', severity, vulnerable_versions: '<99.0.0', cwe: [], cvss: { score: 1, vectorString: null } }] } : {};
+    const registry = http.createServer((request, response) => {
+      request.resume();
+      request.on('end', () => response.setHeader('content-type', 'application/json').end(JSON.stringify(answer)));
+    });
+    await new Promise(resolve => registry.listen(0, '127.0.0.1', resolve));
+    try {
+      const child = spawn('bash', ['-ec', command], { cwd: root, env: { ...process.env, BUN_CONFIG_REGISTRY: `http://127.0.0.1:${registry.address().port}/` } });
+      const status = await new Promise(resolve => child.on('close', resolve));
+      assert.equal(status, expected, severity ?? 'none');
+    } finally {
+      registry.close();
+    }
+  }
+});
+
+test('code scanning: pull requests, develop and main, the TypeScript code and the workflows', () => {
+  const { on, jobs: { analyze } } = all['codeql.yml'];
+  assert.deepEqual([on.pull_request, on.push], [null, { branches: ['develop', 'main'] }]);
+  assert.deepEqual(analyze.strategy.matrix.language, ['javascript-typescript', 'actions']);
+});
+
+test('updates: grouped, every month, to develop, for the packages, the actions and the images of the API', () => {
+  const { updates } = yaml.load(fs.readFileSync(path.join(root, '.github/dependabot.yml'), 'utf8'));
+  assert.deepEqual(updates.map(item => [item['package-ecosystem'], item.directory]), [['bun', '/'], ['github-actions', '/'], ['docker', '/apps/api']]);
+  for (const item of updates) {
+    assert.deepEqual([item.schedule.interval, item['target-branch'], Object.values(item.groups)], ['monthly', 'develop', [{ patterns: ['*'] }]]);
+  }
+});
+
+test('issues: a form for a bug and for an idea, and security weaknesses go to the private address of SECURITY.md', () => {
+  const load = name => yaml.load(fs.readFileSync(path.join(root, '.github/ISSUE_TEMPLATE', name), 'utf8'));
+  for (const name of ['bug.yml', 'idea.yml']) assert.ok(load(name).body.some(item => item.validations?.required), name);
+  const { contact_links: [link] } = load('config.yml');
+  assert.ok(fs.readFileSync(path.join(root, 'SECURITY.md'), 'utf8').includes(`<${link.url}>`));
+});
+
 test('web: starts for the web app only, and each branch has its own environment and project', () => {
-  assert.deepEqual(web.on.push, { branches: ['develop', 'main'], paths: ['apps/web/**', 'package.json', 'bun.lock', 'turbo.json', '.github/workflows/web.yml'] });
+  assert.deepEqual(web.on.push, { branches: ['develop', 'main'], paths: ['apps/web/**', 'package.json', 'bun.lock', 'bunfig.toml', '.node-version', 'tsconfig.base.json', 'turbo.json', '.github/workflows/web.yml'] });
   assert.equal(deploy.if, "${{ github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' }}");
   const { PROJECT } = step(deploy, 'Deploy to Cloudflare').env;
   assert.deepEqual([DEVELOP, MAIN].map(ref => evaluate(deploy.environment, ref)), ['hml', 'prod']);
@@ -58,8 +198,7 @@ test('web: Node is new enough for the locked wrangler', () => {
   const { version, engines } = JSON.parse(fs.readFileSync(path.join(root, 'node_modules/wrangler/package.json'), 'utf8'));
   assert.equal(version, JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).devDependencies.wrangler, 'the installed one is the locked one');
   const least = Number(/^>=(\d+)\./.exec(engines.node)[1]);
-  const major = Number(step(deploy, 'Setup Node').with['node-version']);
-  // setup-node takes the newest release of the major version.
+  const major = Number(fs.readFileSync(path.join(root, step(deploy, 'Setup Node').with['node-version-file']), 'utf8').split('.')[0]);
   assert.ok(major >= least, `Node ${major}, wrangler needs ${engines.node}`);
 });
 
@@ -174,24 +313,43 @@ test('desktop: only the publishing job may write, after the approval, and it run
   assert.doesNotMatch(JSON.stringify(build) + JSON.stringify(publish), /actions\/cache|secrets\./);
 });
 
-test('desktop: publishes only with the update files of the three systems, as a draft until every file is there', () => {
+test('desktop: makes a draft release with the notes of the merged pull requests, only with the update files of the three systems', () => {
   const release = step(publish.jobs.publish, 'Publish the release');
   const tool = (failOn = 'never') => ({ 'bin/gh': `#!/bin/sh\necho "$*" >> "$LOG"\ncase "$*" in *${failOn}*) exit 1 ;; esac\n` });
   const files = Object.fromEntries(['latest.yml', 'latest-mac.yml', 'latest-linux.yml', 'Allye-1.2.3-win.exe'].map(name => [`files/${name}`, 'x']));
   const ok = run(release, { TAG: 'v1.2.3' }, { ...tool(), ...files });
   assert.equal(ok.status, 0, ok.out);
   assert.deepEqual(ok.log.trim().split('\n'), [
-    'release create v1.2.3 files/Allye-1.2.3-win.exe files/latest-linux.yml files/latest-mac.yml files/latest.yml --verify-tag --draft --title Allye v1.2.3 --notes Allye v1.2.3',
-    'release edit v1.2.3 --draft=false --latest',
+    'release create v1.2.3 files/Allye-1.2.3-win.exe files/latest-linux.yml files/latest-mac.yml files/latest.yml --verify-tag --draft --title Allye v1.2.3 --generate-notes',
   ]);
   const existing = run(release, { TAG: 'v1.2.3' }, { ...tool('create'), ...files });
   assert.equal(existing.status, 1);
-  assert.doesNotMatch(existing.log, /edit/, 'a release that exists is not touched');
+  assert.doesNotMatch(existing.log, /edit|delete/, 'a release that exists is not touched');
   for (const name of ['latest.yml', 'latest-mac.yml', 'latest-linux.yml']) {
     const { [`files/${name}`]: _, ...rest } = files;
     const r = run(release, { TAG: 'v1.2.3' }, { ...tool(), ...rest });
     assert.deepEqual([r.status, r.log], [1, ''], name);
   }
+});
+
+test('desktop: Bun installs from the lockfile, no npm runs, Node runs the tools, and Linux starts the packed app', () => {
+  const { steps } = build.jobs.build;
+  const commands = steps.map(({ run: command }) => command ?? '').join('\n');
+  assert.match(commands, /^bun install --frozen-lockfile$/m);
+  assert.doesNotMatch(commands, /\bnpm\b|\bnpx\b|\bbunx\b|--bun\b/);
+  assert.equal(step(build.jobs.build, 'Setup Node').with['node-version-file'], '.node-version');
+  assert.equal(step(build.jobs.build, 'Setup Bun').with['no-cache'], true);
+  // One script compiles the app here, in `build` and in `pack`.
+  assert.equal(step(build.jobs.build, 'Compile').run, 'bun run compile');
+  const { scripts } = JSON.parse(fs.readFileSync(path.join(root, 'apps/desktop/package.json'), 'utf8'));
+  for (const name of ['build', 'pack']) assert.match(scripts[name], /^bun run compile && electron-builder /, name);
+  assert.doesNotMatch(JSON.stringify(scripts), /\bnpm\b|--bun\b/);
+  const start = step(build.jobs.build, 'Start the packed app');
+  assert.equal(start.if, "matrix.platform == 'linux'");
+  assert.match(start.run, /xvfb-run .*node scripts\/check-start\.js dist-electron\/linux-unpacked --no-sandbox$/m);
+  assert.ok(steps.indexOf(start) > steps.indexOf(step(build.jobs.build, 'Build Electron package')));
+  // The sandbox is off only in this check: the app itself never asks for it.
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'apps/desktop/src-electron/main.ts'), 'utf8') + fs.readFileSync(path.join(root, 'apps/desktop/electron-builder.yml'), 'utf8'), /no-sandbox/);
 });
 
 test('desktop: a push to main that changes the app gives the commit a check; only that build has no version', () => {

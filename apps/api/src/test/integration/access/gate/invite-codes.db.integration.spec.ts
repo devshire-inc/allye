@@ -14,7 +14,7 @@ import { describeDb } from '../../modules/projects/projects-db.harness.js';
  * ALY-247.6 AC-12..AC-16, AC-22, AC-23 on real PostgreSQL (ciOnly: skipped locally without OAUTH_DATABASE_URL).
  * Real InviteCodesService, repositories, AuthBridgeStore and advisory lock; the access mail port and MailService are
  * fakes. Run alone:
- * OAUTH_DATABASE_URL=<url> DATABASE_URL=<url> NODE_ENV=test npx jest --runInBand --forceExit --testPathPatterns "test/integration/access/gate/invite-codes"
+ * OAUTH_DATABASE_URL=<url> DATABASE_URL=<url> NODE_ENV=test bunx jest --runInBand --forceExit --testPathPatterns "test/integration/access/gate/invite-codes"
  */
 // ciOnly
 describeDb('invite codes on PostgreSQL (ALY-247.6)', () => {

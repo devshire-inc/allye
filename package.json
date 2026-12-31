@@ -2,13 +2,25 @@
   "name": "allye-core",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "workspaces": [
+    "apps/api",
     "apps/web",
     "apps/desktop",
     "apps/mobile",
     "packages/*"
   ],
+  "catalog": {
+    "@eslint/js": "^9.32.0",
+    "@types/node": "^22.16.5",
+    "eslint": "^9.32.0",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.38.0",
+    "zod": "^3.25.76"
+  },
   "scripts": {
+    "preinstall": "node scripts/check-tools.mjs",
+    "postinstall": "node scripts/check-tools.mjs --installed",
     "dev": "turbo dev",
     "dev:web": "turbo dev --filter=@allye-core/web",
     "dev:desktop": "turbo dev --filter=@allye-core/web --filter=@allye-core/desktop",
@@ -16,18 +28,54 @@
     "build": "turbo build",
     "build:web": "turbo build --filter=@allye-core/web",
     "build:desktop": "turbo build --filter=@allye-core/desktop",
-    "build:mobile": "turbo build --filter=@allye-core/mobile",
     "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
     "check:push": "bash scripts/check-push.sh",
     "clean": "turbo clean && rm -rf node_modules"
   },
   "devDependencies": {
+    "@eslint/js": "catalog:",
     "@playwright/test": "^1.58.2",
+    "@railway/cli": "5.91.2",
     "@types/js-yaml": "^4.0.9",
+    "eslint": "catalog:",
+    "railway": "3.16.0",
     "turbo": "^2",
+    "typescript-eslint": "catalog:",
     "wrangler": "4.177.0"
   },
-  "packageManager": "bun@1.3.8",
+  "packageManager": "bun@1.5.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "onFail": "error"
+    }
+  },
+  "trustedDependencies": [
+    "@prisma/engines",
+    "@railway/cli",
+    "electron"
+  ],
+  "patchedDependencies": {
+    "fd-slicer@1.1.0": "scripts/patches/fd-slicer@1.1.0.patch"
+  },
+  "overrides": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@nestjs/platform-express": {
+      "express": "4.22.3",
+      "body-parser": "1.20.9",
+      "multer": "2.5.0"
+    },
+    "@nestjs/config": {
+      "lodash": "4.18.1"
+    },
+    "@nestjs/swagger": {
+      "js-yaml": "4.3.2",
+      "lodash": "4.18.1"
+    }
+  },
   "dependencies": {
     "@tiptap/extension-image": "3.32.0",
     "@tiptap/extension-link": "3.32.0",
@@ -42,6 +90,6 @@
     "browser-image-compression": "^2.0.2",
     "js-yaml": "^4.3.2",
     "qrcode.react": "^4.2.0",
-    "typescript": "^5.8.3"
+    "typescript": "catalog:"
   }
 }

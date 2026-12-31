@@ -21,7 +21,7 @@ import {
  * src/test/fixtures/route-inventory.json; a difference fails and names the added, removed and changed routes.
  *
  * Regenerate after an intentional route change (reviewable diff, preserves reviewed dispositions):
- *   UPDATE_ROUTE_INVENTORY=1 npx jest --maxWorkers=4 --testPathPatterns=test/unit/architecture/route-inventory.census
+ *   UPDATE_ROUTE_INVENTORY=1 bunx jest --maxWorkers=4 --testPathPatterns=test/unit/architecture/route-inventory.census
  * Disposition, reason and coverageId are human-owned (ALY-95.2); regeneration merges them by key and never clears them.
  */
 

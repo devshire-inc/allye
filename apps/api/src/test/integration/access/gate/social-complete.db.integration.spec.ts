@@ -19,7 +19,7 @@ import { describeDb } from '../../modules/projects/projects-db.harness.js';
  * ALY-247.4 AC-06, AC-07, AC-20, AC-21 on real PostgreSQL (ciOnly: skipped locally without OAUTH_DATABASE_URL).
  * Real SocialCompleteService, RedeemService.createAccountTx, repositories, AuthBridgeStore and advisory lock; GoTrue
  * and mail are fakes. Run alone:
- * OAUTH_DATABASE_URL=<url> DATABASE_URL=<url> NODE_ENV=test npx jest --runInBand --forceExit --testPathPatterns "test/integration/access/gate/social-complete"
+ * OAUTH_DATABASE_URL=<url> DATABASE_URL=<url> NODE_ENV=test bunx jest --runInBand --forceExit --testPathPatterns "test/integration/access/gate/social-complete"
  */
 // ciOnly
 describeDb('social complete on PostgreSQL (ALY-247.4 AC-06, AC-07, AC-20, AC-21)', () => {

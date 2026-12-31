@@ -3,6 +3,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
+import { typescript } from "../../eslint.config.js";
 import v2Boundary from "./eslint-rules/v2-boundary.js";
 
 // Run lint with the working directory in apps/web (as CI does): the `files` patterns below are
@@ -46,7 +47,7 @@ const DOCUMENT_WRITE = `[callee.property.name=/^(write|writeln)$/]:matches(${["n
 export default tseslint.config(
   { ignores: ["dist", "coverage"] },
   {
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    extends: typescript.extends,
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
       ecmaVersion: 2020,
@@ -57,9 +58,11 @@ export default tseslint.config(
       "react-refresh": reactRefresh,
     },
     rules: {
+      ...typescript.rules,
       ...reactHooks.configs.recommended.rules,
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
-      "@typescript-eslint/no-unused-vars": "off",
+      // An error, like every rule: eslint-suppressions.json holds only errors.
+      "react-hooks/exhaustive-deps": "error",
+      "react-refresh/only-export-components": ["error", { allowConstantExport: true }],
     },
   },
   {

@@ -15,18 +15,30 @@ A project management product for people and coding agents: projects, specs, task
 | `apps/mobile` | Placeholder, not configured yet. |
 | [`apps/api`](apps/api/README.md) | The API: NestJS, Prisma, PostgreSQL. |
 | [`apps/mcp-py`](apps/mcp-py/README.md) | The MCP server that connects coding agents to Allye. |
-| `.github/workflows` | The deploys and the desktop build. |
+| `.github/workflows` | The checks of a pull request, the deploys and the desktop build. |
 
 ## Requirements
 
-- **bun 1.3.8** for the web and desktop apps, and **Node 26 or later** for the web tests.
-- **Node 22** and npm for `apps/api`, **Python 3.10 or later** for `apps/mcp-py`.
-- PostgreSQL with pgvector for the API.
+- **Node** in the version of [`.node-version`](.node-version) and **Bun** in the version of `packageManager` in
+  [`package.json`](package.json). With [mise](https://mise.jdx.dev), `mise install` in this folder gets both. Bun installs the
+  packages and starts the scripts, Node runs the programs. npm, pnpm and yarn do not work here.
+- PostgreSQL with pgvector for the API, and **Python 3.10 or later** for `apps/mcp-py`.
+
+## Commands
+
+One install for the whole repository. The same names work in the root for everything, and in the folder of one app:
+
+```bash
+bun install            # every app
+bun run lint           # ESLint; only new findings fail
+bun run typecheck
+bun run test
+bun run build
+```
 
 ## Run the web app
 
 ```bash
-bun install            # from the root
 bun run dev:web        # http://localhost:3000/hq/
 bun run dev:desktop    # the desktop app with the web dev server
 ```
@@ -34,17 +46,18 @@ bun run dev:desktop    # the desktop app with the web dev server
 The dev server sends `/api` to `http://localhost:3001`, where the API runs ([apps/api](apps/api/README.md)). To use another API,
 copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_API_URL`. That file explains every setting.
 
-## Test and build
+## Before a push
 
 ```bash
 bun run check:push     # from the root: lint, types, affected tests and build of what your branch changes
 ```
 
-GitHub Actions runs no tests, it only deploys. More: [TESTING.md](TESTING.md) and [AGENTS.md](AGENTS.md) (conventions).
+GitHub checks every pull request again. More: [TESTING.md](TESTING.md), [AGENTS.md](AGENTS.md) (conventions) and
+[docs/runbooks/deploy.md](docs/runbooks/deploy.md) (deploys).
 
 ## Contribute
 
-Pull requests go to `develop`. Report a security weakness in private: [SECURITY.md](SECURITY.md).
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests go to `develop`. Report a security weakness in private: [SECURITY.md](SECURITY.md).
 
 ## License
 

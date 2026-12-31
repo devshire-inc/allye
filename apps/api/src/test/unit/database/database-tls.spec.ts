@@ -260,7 +260,7 @@ describe('database certificate check', () => {
         const before = trusted.logins();
         const child = spawn(
           process.execPath,
-          [path.join(REPO, 'node_modules/ts-node/dist/bin.js'), '--transpile-only', path.join(REPO, 'scripts', script), ...args],
+          [require.resolve('ts-node/dist/bin.js'), '--transpile-only', path.join(REPO, 'scripts', script), ...args],
           {
             cwd: certificates.dir,
             env: {

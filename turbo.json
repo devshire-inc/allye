@@ -1,12 +1,23 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  // turbo cannot read the overrides per parent package of bun.lock yet, so a change of the file itself ends every cache.
+  "globalDependencies": ["package.json", "bun.lock", ".node-version", "bunfig.toml", "tsconfig.base.json"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
+    // It also builds the web app, straight into its own dist: files that turbo does not see as its input.
+    "@allye-core/desktop#build": {
+      "cache": false,
+      "outputs": ["dist/**", "dist-main/**", "dist-electron/**"],
+      "passThroughEnv": ["CI", "VITE_*", "CSC_*"]
+    },
     "lint": {
       "dependsOn": ["^lint"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
     },
     "dev": {
       "cache": false,
@@ -14,6 +25,10 @@
     },
     "test": {
       "dependsOn": ["^test"]
+    },
+    "@allye-core/api#test": {
+      "cache": false,
+      "passThroughEnv": ["CI", "DATABASE_URL", "OAUTH_DATABASE_URL"]
     }
   }
 }

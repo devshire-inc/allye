@@ -24,7 +24,7 @@
  * GITHUB_REF, BASELINE_UNREADABLE, ROTATION_STARTED_AT (ISO 8601), MAX_ROWS,
  * MIGRATION_DATABASE_SSL_REJECT_UNAUTHORIZED.
  *
- * Usage (dry by default): npm run -s db:reencrypt-secrets
+ * Usage (dry by default): bun run --silent db:reencrypt-secrets
  */
 
 import path from 'path';

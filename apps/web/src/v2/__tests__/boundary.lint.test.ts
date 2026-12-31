@@ -11,7 +11,8 @@ const eslint = new ESLint({ cwd: APP });
 
 async function errorsOf(file: string, code: string, engine = eslint, root = APP) {
   const [res] = await engine.lintText(code, { filePath: path.join(root, file) });
-  return res.messages.filter((m) => m.severity === 2);
+  // The fixtures export more than components, which another rule refuses; it says nothing about the boundary.
+  return res.messages.filter((m) => m.severity === 2 && m.ruleId !== "react-refresh/only-export-components");
 }
 async function expectViolation(file: string, code: string, text: RegExp, engine?: ESLint, root?: string) {
   const errors = await errorsOf(file, code, engine, root);

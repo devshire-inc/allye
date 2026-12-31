@@ -1,0 +1,12 @@
+{
+  "src-electron/main.ts": {
+    "no-empty": {
+      "count": 1
+    }
+  },
+  "src-electron/preload.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  }
+}
