@@ -191,8 +191,8 @@ describe("guide content (AC-10 to AC-14)", () => {
   });
 
   it.each([
-    ["pi", 'pi install npm:allye-pi@"$VERSION"'],
-    ["omp", 'omp plugin install allye-pi@"$VERSION"'],
+    ["pi", 'pi install npm:@allye/pi@"$VERSION"'],
+    ["omp", 'omp plugin install @allye/pi@"$VERSION"'],
   ] as const)("%s resolves the latest release before installing, with no literal version", async (id, install) => {
     renderDialog(id);
     await openSteps();

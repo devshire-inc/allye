@@ -146,7 +146,7 @@ const GUIDES: Readonly<Record<HarnessId, Omit<HarnessGuide, "id" | "name">>> = {
       {
         title: "Install the package",
         description: "Pinned to the latest release.",
-        code: lines(RESOLVE_VERSION, 'pi install npm:allye-pi@"$VERSION"'),
+        code: lines(RESOLVE_VERSION, 'pi install npm:@allye/pi@"$VERSION"'),
         group: "install",
       },
       {
@@ -171,7 +171,7 @@ const GUIDES: Readonly<Record<HarnessId, Omit<HarnessGuide, "id" | "name">>> = {
       {
         title: "Install the plugin",
         description: "Pinned to the latest release.",
-        code: lines(RESOLVE_VERSION, 'omp plugin install allye-pi@"$VERSION"'),
+        code: lines(RESOLVE_VERSION, 'omp plugin install @allye/pi@"$VERSION"'),
         group: "install",
       },
       {

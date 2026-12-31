@@ -127,7 +127,7 @@ const EXPECTED = {
       {
         title: "Install the package",
         description: "Pinned to the latest release.",
-        code: `${VERSION_LINE}\npi install npm:allye-pi@"$VERSION"`,
+        code: `${VERSION_LINE}\npi install npm:@allye/pi@"$VERSION"`,
         group: "install",
       },
       {
@@ -160,7 +160,7 @@ const EXPECTED = {
       {
         title: "Install the plugin",
         description: "Pinned to the latest release.",
-        code: `${VERSION_LINE}\nomp plugin install allye-pi@"$VERSION"`,
+        code: `${VERSION_LINE}\nomp plugin install @allye/pi@"$VERSION"`,
         group: "install",
       },
       {
@@ -243,7 +243,7 @@ describe("harness guides (BR-03, AC-10..AC-14)", () => {
       expect(text).not.toMatch(/todo/i);
       expect(text).not.toMatch(/needs api/i);
       expect(text).not.toMatch(/\d+\.\d+\.\d+/);
-      expect(text).not.toContain("allye-pi@0");
+      expect(text).not.toMatch(/allye-(pi|opencode)/); // the old package names
     }
     expect(MCP_SERVER_LABEL).toBe("mcp.allye.app/mcp");
     expect(MCP_URL).toBe(`https://${MCP_SERVER_LABEL}`);
