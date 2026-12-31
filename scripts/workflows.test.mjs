@@ -83,11 +83,28 @@ test('every workflow: Node and Bun have the versions of the repository, and a jo
   }
 });
 
+/** A secret or a variable of GitHub in a workflow: `secrets.X`, `secrets['X']`, or the whole list, as in `toJSON(secrets)`. */
+const READS_SECRETS = /\b(?:secrets|vars)\s*[.[]|\$\{\{(?:(?!\}\}).)*\b(?:secrets|vars)\b/;
+
+test('every way to read a secret is seen', () => {
+  for (const text of ['${{ secrets.A }}', "${{ secrets['A'] }}", '${{ toJSON(secrets) }}', "${{ format('{0}', toJSON( secrets )) }}", "secrets.A != ''", '${{ vars.A }}']) assert.match(text, READS_SECRETS, text);
+  for (const text of ['It uses no secrets', '${{ github.sha }} and secrets', '${{ needs.parts.outputs.parts }}']) assert.doesNotMatch(text, READS_SECRETS, text);
+});
+
+test('turbo: the cached results follow the lint setup, the lockfile and the desktop files that the web tests read', () => {
+  const { status, stdout, stderr } = spawnSync(path.join(root, 'node_modules/.bin/turbo'), ['run', 'test', '--filter=@allye-core/web', '--dry=json'], { cwd: root, encoding: 'utf8', env: { ...process.env, TURBO_TELEMETRY_DISABLED: '1' }, maxBuffer: 1 << 28 });
+  assert.equal(status, 0, stderr);
+  const plan = JSON.parse(stdout.slice(stdout.indexOf('{')));
+  for (const file of ['eslint.config.js', 'bun.lock', 'package.json', '.node-version']) assert.ok(file in plan.globalCacheInputs.files, file);
+  const inputs = Object.keys(plan.tasks.find(({ taskId }) => taskId === '@allye-core/web#test').inputs);
+  for (const file of ['package.json', 'src/main.tsx', '../desktop/src-electron/main.ts', '../desktop/electron-builder.yml']) assert.ok(inputs.includes(file), file);
+});
+
 test('a check of a pull request uses no secret, no environment and only runners of GitHub', () => {
   const checks = jobs.filter(([, , workflow]) => 'pull_request' in workflow.on);
   assert.ok(checks.length > 2);
   for (const [name, job, workflow] of checks) {
-    assert.doesNotMatch(JSON.stringify([job, workflow.env ?? null]), /secrets\s*[.[]|\bvars\s*[.[]/, name);
+    assert.doesNotMatch(JSON.stringify([job, workflow.env ?? null]), READS_SECRETS, name);
     assert.equal(job.environment, undefined, name);
     assert.equal(job['runs-on'], 'ubuntu-latest', name);
   }

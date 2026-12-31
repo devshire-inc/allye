@@ -44,6 +44,12 @@ function repository() {
   const listed = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
   if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`);
   const problems = [];
+  /** The images of Node and Bun that a text names, in a Dockerfile or for a job of a workflow. */
+  const images = (text, wrong) => {
+    for (const [, image, version] of text.matchAll(/\b(node|oven\/bun):v?(\d[\w.]*)/g)) {
+      if (version !== (image === 'node' ? NODE : BUN)) wrong(`${image}:${version}`);
+    }
+  };
   for (const file of [...new Set(listed.stdout.split('\0'))].filter(item => item && fs.existsSync(path.join(root, item)))) {
     const name = path.basename(file);
     const wrong = text => problems.push(`${file}: ${text}`);
@@ -61,10 +67,9 @@ function repository() {
       for (const [, key, value] of read(file).matchAll(/^[\s-]*(node-version(?:-file)?|bun-version(?:-file)?)\s*:\s*["']?([^"'#\n]*?)["']?\s*(?:#.*)?$/gm)) {
         if (value !== { 'node-version-file': '.node-version', 'bun-version-file': 'package.json' }[key]) wrong(`${key}: ${value}`);
       }
+      images(read(file), wrong);
     } else if (/^(.*\.)?Dockerfile(\..+)?$/.test(name)) {
-      for (const [, image, version] of read(file).matchAll(/\b(node|oven\/bun):v?(\d[\w.]*)/g)) {
-        if (version !== (image === 'node' ? NODE : BUN)) wrong(`${image}:${version}`);
-      }
+      images(read(file), wrong);
       for (const [, tool, version] of read(file).matchAll(/\b(NODE|BUN)_VERSION[=\s]+["']?v?(\d[\w.]*)/g)) {
         if (version !== (tool === 'NODE' ? NODE : BUN)) wrong(`${tool}_VERSION ${version}`);
       }

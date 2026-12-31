@@ -18,6 +18,11 @@ The build folder is the root of the repository, because the image needs `bun.loc
 `.dockerignore` what the build sees: both are lists of what may go in. A new file that the image needs must be in the Dockerfile and
 in both lists. The image runs `node dist/main` as the user `node`, and holds no secret.
 
+`EMBEDDING_PROVIDER=openrouter` makes the API read two files from its folder at the start:
+`scripts/memory-eval/attestation/embedding-openrouter.json` and `scripts/memory-eval/reports/parity.md` (in `apps/api`). Neither
+exists today, so neither is in the image. Whoever adds such a record adds both paths, in the same change, to the Dockerfile,
+`.dockerignore` and `.railwayignore`: without them the API does not start with that setting.
+
 Try it from the root, with a throwaway PostgreSQL on this computer:
 
 ```bash

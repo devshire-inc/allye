@@ -116,7 +116,7 @@ function scan(files) {
 test('the repository sets a Node or Bun version nowhere else', () => {
   const right = scan({
     'Dockerfile': `FROM oven/bun:${BUN}-slim@sha256:1 AS bun\nFROM node:${NODE}-slim@sha256:2\n`,
-    '.github/workflows/a.yml': 'steps:\n  - with:\n      node-version-file: .node-version\n      bun-version-file: package.json\n',
+    '.github/workflows/a.yml': `container: node:${NODE}-slim\nsteps:\n  - with:\n      node-version-file: .node-version\n      bun-version-file: package.json\n  - run: node -e 'require("node:fs")'\n`,
     'README.md': `Node ${NODE} and Bun ${BUN}, or Node 26. Electron 33 ships Node 20.\n`,
     'mise.toml': read('mise.toml'),
     'apps/mcp-py/Dockerfile': 'FROM python:3.12-slim\n',
@@ -128,6 +128,8 @@ test('the repository sets a Node or Bun version nowhere else', () => {
     ['mise.toml', '[tools]\nnode = "26.15.1"\n'],
     ['.github/workflows/a.yml', 'steps:\n  - with:\n      node-version: 22\n'], ['.github/workflows/a.yml', 'steps:\n  - with: \n      node-version-file: "apps/api/package.json" # old\n'],
     ['.github/workflows/a.yml', 'steps:\n  - with:\n      bun-version: 1.5.0\n'],
+    ['.github/workflows/a.yml', 'jobs:\n  a:\n    container: node:22\n'], ['.github/workflows/a.yml', 'jobs:\n  a:\n    services:\n      b:\n        image: node:22-slim\n'],
+    ['.github/workflows/a.yml', 'jobs:\n  a:\n    container:\n      image: "oven/bun:1.4.0"\n'],
     ['Dockerfile', 'FROM node:26.1.0-slim\n'], ['apps/api/Dockerfile', 'FROM node:22-slim\n'], ['Dockerfile.dev', 'FROM oven/bun:1.4.0\n'], ['Dockerfile', `FROM x\nARG NODE_VERSION=22\n`],
     ['README.md', 'Needs **Node 22** and npm.\n'], ['docs/a.md', '| Node.js | >=22.12.0 <23 |\n'], ['docs/a.md', '**bun 1.3.8** for the web app\n'],
   ]) {

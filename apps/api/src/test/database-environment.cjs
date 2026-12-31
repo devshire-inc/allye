@@ -12,8 +12,9 @@ const { Pool } = require('pg');
  */
 const FOLDERS = /[\\/]src[\\/]test[\\/](integration|e2e)[\\/]/;
 
-function disposable(address) {
-  if (!address || address !== process.env.DATABASE_URL) return null;
+/** The address as a URL when both settings name the same disposable database, else null. */
+function disposableDatabase(address, databaseUrl) {
+  if (!address || address !== databaseUrl) return null;
   let url;
   try {
     url = new URL(address);
@@ -27,7 +28,7 @@ function disposable(address) {
 module.exports = class DatabaseEnvironment extends TestEnvironment {
   constructor(config, context) {
     super(config, context);
-    this.source = FOLDERS.test(context.testPath) ? disposable(process.env.OAUTH_DATABASE_URL) : null;
+    this.source = FOLDERS.test(context.testPath) ? disposableDatabase(process.env.OAUTH_DATABASE_URL, process.env.DATABASE_URL) : null;
   }
 
   async admin(sql) {
@@ -59,3 +60,4 @@ module.exports = class DatabaseEnvironment extends TestEnvironment {
     await super.teardown();
   }
 };
+module.exports.disposableDatabase = disposableDatabase;
