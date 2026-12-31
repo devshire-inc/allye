@@ -154,7 +154,7 @@ describe("guide content (AC-10 to AC-14)", () => {
       expect(d.getByText(title)).toBeInTheDocument();
     }
     expect(d.getByText(/sign in, pick Acme, approve/)).toBeInTheDocument();
-    expect(d.getByText("/plugin marketplace add allye-app/allye-plugin")).toBeInTheDocument();
+    expect(d.getByText("/plugin marketplace add devshire-inc/allye-plugin")).toBeInTheDocument();
   });
 
   it("a tenant name is plain text, and a missing tenant reads 'your organization'", async () => {
@@ -176,7 +176,7 @@ describe("guide content (AC-10 to AC-14)", () => {
   ] as const)("%s: guided setup card, then a collapsed disclosure with the manual steps", async (id, tool, description, manual) => {
     renderDialog(id);
     const d = within(dialog());
-    expect(d.getByText(`Set up Allye for my projects in ${tool}: read docs/setup-tools.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.`)).toBeInTheDocument();
+    expect(d.getByText(`Set up Allye for my projects in ${tool}: read docs/setup-tools.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.`)).toBeInTheDocument();
     const toggle = d.getByRole("button", { name: /OR STEP BY STEP/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(d.getByText(description)).toBeInTheDocument();
@@ -197,7 +197,7 @@ describe("guide content (AC-10 to AC-14)", () => {
     renderDialog(id);
     await openSteps();
     const text = dialog().textContent ?? "";
-    expect(text).toContain("VERSION=$(curl -fsSL https://api.github.com/repos/allye-app/allye-plugin/releases/latest | jq -r '.tag_name // empty')");
+    expect(text).toContain("VERSION=$(curl -fsSL https://api.github.com/repos/devshire-inc/allye-plugin/releases/latest | jq -r '.tag_name // empty')");
     expect(text).toContain(install);
     expect(text.indexOf("VERSION=$(curl")).toBeLessThan(text.indexOf(install));
     expect(text).not.toMatch(/\d+\.\d+\.\d+/);
@@ -217,7 +217,7 @@ describe("guide content (AC-10 to AC-14)", () => {
 
 describe("OpenBot (ALY-335)", () => {
   const SENTENCE =
-    "Set up Allye for my projects: read docs/install-openbot.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.";
+    "Set up Allye for my projects: read docs/install-openbot.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.";
 
   it("shows the card and the smoke row only, links its docs and copies the sentence as waiting", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -328,7 +328,7 @@ describe("copy and waiting (AC-15, AC-16, BR-06)", () => {
       fireEvent.click(copies[0]);
     });
     expect(writeText).toHaveBeenCalledWith(
-      "Set up Allye for my projects in Claude Code: read docs/setup-tools.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
+      "Set up Allye for my projects in Claude Code: read docs/setup-tools.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
     );
     await openSteps();
     expect(connectStore.getState().waiting).toBe("claude-code");

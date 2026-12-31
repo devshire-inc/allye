@@ -37,7 +37,7 @@ export const SMOKE_PROMPT = "Initialize Allye";
 export const SMOKE_EXPECTATION = "The response should show your user, your tenant and your teams.";
 
 const TENANT_PLACEHOLDER = "<tenant>";
-const RELEASE_URL = "https://api.github.com/repos/allye-app/allye-plugin/releases/latest";
+const RELEASE_URL = "https://api.github.com/repos/devshire-inc/allye-plugin/releases/latest";
 const RESOLVE_VERSION = `VERSION=$(curl -fsSL ${RELEASE_URL} | jq -r '.tag_name // empty'); VERSION="\${VERSION#v}"`;
 
 const lines = (...parts: string[]) => parts.join("\n");
@@ -45,7 +45,7 @@ const lines = (...parts: string[]) => parts.join("\n");
 const guidedSetup = (description: string, scope: string, doc: string, disclosure: string | null): FastPath => ({
   title: "Guided setup: paste one sentence",
   description,
-  prompt: `Set up Allye for my projects${scope}: read docs/${doc} of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.`,
+  prompt: `Set up Allye for my projects${scope}: read docs/${doc} of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.`,
   disclosure,
 });
 const toolSetup = (tool: string, installs: string, disclosure: string) =>
@@ -69,7 +69,7 @@ const GUIDES: Readonly<Record<HarnessId, Omit<HarnessGuide, "id" | "name">>> = {
       {
         title: "Add the Allye marketplace",
         description: "In Claude Code, run:",
-        code: "/plugin marketplace add allye-app/allye-plugin",
+        code: "/plugin marketplace add devshire-inc/allye-plugin",
         group: "install",
       },
       {
