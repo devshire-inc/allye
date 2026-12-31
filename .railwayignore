@@ -9,6 +9,7 @@
 !/.dockerignore
 !/scripts/
 /scripts/*
+!/scripts/check-image.mjs
 !/scripts/check-tools.mjs
 !/scripts/patches/
 !/apps/

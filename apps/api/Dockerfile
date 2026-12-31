@@ -14,7 +14,7 @@ WORKDIR /app
 FROM base AS manifests
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock bunfig.toml .node-version tsconfig.base.json ./
-COPY scripts/check-tools.mjs scripts/
+COPY scripts/check-tools.mjs scripts/check-image.mjs scripts/
 COPY scripts/patches scripts/patches
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
@@ -29,9 +29,10 @@ COPY apps/api/src apps/api/src
 RUN bun run --cwd apps/api build && rm -rf apps/api/dist/test
 
 # No install script runs here: the Prisma client comes from the build. The folder of apps/api exists only when a
-# version differs from the one of the root.
+# version differs from the one of the root. Bun also installs the optional peers that the lockfile holds: the Prisma client
+# names prisma and typescript, which only the build needs, so they go again.
 FROM manifests AS dependencies
-RUN bun install --frozen-lockfile --production --ignore-scripts --filter @allye-core/api && mkdir -p apps/api/node_modules
+RUN bun install --frozen-lockfile --production --ignore-scripts --filter @allye-core/api && mkdir -p apps/api/node_modules && node scripts/check-image.mjs --prune node_modules apps/api/node_modules
 
 FROM base
 ENV NODE_ENV=production

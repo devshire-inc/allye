@@ -5,6 +5,7 @@
 !bunfig.toml
 !.node-version
 !tsconfig.base.json
+!scripts/check-image.mjs
 !scripts/check-tools.mjs
 !scripts/patches
 !apps/*/package.json

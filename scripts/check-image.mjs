@@ -2,6 +2,8 @@
 //   docker export <container> | tar -t > files; node scripts/check-image.mjs files
 // Fails on a package that the API does not need at run time, a test, .git, a .env file or a key file, and when a file is
 // missing that the API reads by path.
+//   node scripts/check-image.mjs --prune <node_modules> ...
+// For the Dockerfile only: deletes from these folders every package that the API does not need at run time.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -57,7 +59,33 @@ export function problems(files, allowed = runtimePackages()) {
   return [...found];
 }
 
+/** Deletes from a node_modules folder every package that is not in `allowed`, and the commands that then lead nowhere. */
+export function prune(folder, allowed = runtimePackages()) {
+  if (!fs.existsSync(folder)) return;
+  const list = place => fs.readdirSync(place, { withFileTypes: true });
+  for (const entry of list(folder)) {
+    // .bin comes last, and .prisma is the generated client.
+    if (entry.name.startsWith('.')) continue;
+    const scoped = entry.name.startsWith('@') && entry.isDirectory();
+    const packages = scoped ? list(path.join(folder, entry.name)).map(item => [`${entry.name}/${item.name}`, item]) : [[entry.name, entry]];
+    for (const [name, item] of packages) {
+      const place = path.join(folder, name);
+      // A link to an app of the repository is not a package either; only the link goes.
+      if (!allowed.has(name)) fs.rmSync(place, { recursive: true, force: true });
+      else if (item.isDirectory()) prune(path.join(place, 'node_modules'), allowed);
+    }
+    if (scoped && list(path.join(folder, entry.name)).length === 0) fs.rmdirSync(path.join(folder, entry.name));
+  }
+  const commands = path.join(folder, '.bin');
+  if (!fs.existsSync(commands)) return;
+  for (const { name } of list(commands)) if (!fs.existsSync(path.join(commands, name))) fs.rmSync(path.join(commands, name), { force: true });
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  if (process.argv[2] === '--prune') {
+    for (const folder of process.argv.slice(3)) prune(path.resolve(folder));
+    process.exit();
+  }
   const wrong = problems(fs.readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean));
   if (wrong.length > 0) {
     console.error(wrong.slice(0, 50).join('\n'));
