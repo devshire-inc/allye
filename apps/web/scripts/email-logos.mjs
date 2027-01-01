@@ -20,14 +20,18 @@ const WIDTH = 149;
 const HEIGHT = 36;
 const FONT_FAMILY = "JetBrainsMono Nerd Font, JetBrains Mono, monospace";
 
-const buildSvg = (tokens) => {
+// A thin white edge around the name: unseen on white, it keeps the name readable where a mail client darkens the card
+// and keeps the light logo. Half of the stroke is under the fill, so 1 unit shows (2 px in the PNG).
+const LIGHT_EDGE = ' stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" paint-order="stroke"';
+
+const buildSvg = (tokens, edge = "") => {
   const { a, t } = tokens;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">`,
     `<g transform="scale(${SCALE})" shape-rendering="crispEdges">`,
     ...markElements(tokens),
     `</g>`,
-    `<text x="${WORDMARK_X}" y="${WORDMARK_Y}" font-family="${FONT_FAMILY}" font-weight="700" font-size="${FONT_SIZE}" letter-spacing="${LETTER_SPACING}" fill="${t}">allye<tspan fill="${a}">_</tspan></text>`,
+    `<text x="${WORDMARK_X}" y="${WORDMARK_Y}" font-family="${FONT_FAMILY}" font-weight="700" font-size="${FONT_SIZE}" letter-spacing="${LETTER_SPACING}" fill="${t}"${edge}>allye<tspan fill="${a}">_</tspan></text>`,
     `</svg>`,
   ].join("\n");
 };
@@ -39,7 +43,7 @@ try {
   for (const [name, tokens] of Object.entries(THEMES)) {
     const svg = join(tmp, `logo-${name}.svg`);
     const png = join(outDir, `logo-${name}.png`);
-    writeFileSync(svg, buildSvg(tokens));
+    writeFileSync(svg, buildSvg(tokens, name === "light" ? LIGHT_EDGE : ""));
     execFileSync("rsvg-convert", ["-z", "2", "-b", "none", "-o", png, svg]);
     console.log(`${png} ${statSync(png).size} bytes`);
   }

@@ -52,7 +52,7 @@ export function renderSignInCodeMail(input: SignInCodeMailInput): RenderedMail {
   const { subject, heading, use } = COPY[input.purpose];
   // The runtime may join time and AM/PM with a narrow no-break space, which some mail clients show as a box
   const when = WHEN.format(input.askedAt).replace(/\u202f/g, " ");
-  const render = (code: string) =>
+  const render = (code: string, domain: string) =>
     renderMail(
       {
         subject: () => subject,
@@ -61,9 +61,11 @@ export function renderSignInCodeMail(input: SignInCodeMailInput): RenderedMail {
         intro: () =>
           `${code} ${use}. It works once and for ${input.validForMinutes} minutes. It was asked for on ${when} UTC from ${browserKind(input.userAgent)}.`,
         outro:
-          "Type it only on allye.app. Nobody from Allye will ever ask you for it. If you did not ask for this code, ignore this email and give the code to nobody.",
+          `Type it only on ${domain}. Nobody from Allye will ever ask you for it. If you did not ask for this code, ignore this email and give the code to nobody.`,
       },
       {},
     );
-  return { ...render(input.code), html: render(`<strong style="font-size:24px;letter-spacing:2px;">${input.code}</strong>`).html };
+  // The invisible character keeps mail clients from making a link of the domain
+  const { html } = render(`<strong style="font-size:24px;letter-spacing:2px;">${input.code}</strong>`, "allye&#8204;.app");
+  return { ...render(input.code, "allye.app"), html };
 }
