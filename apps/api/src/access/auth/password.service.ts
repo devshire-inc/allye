@@ -45,6 +45,11 @@ export class PasswordService {
     @Optional() private readonly mfaLock?: MfaLockService,
   ) {}
 
+  /** Ends every sign-in of the person, without a change of the password; the caller checked the confirmation. */
+  endAllSessions(userId: string): Promise<void> {
+    return this.sessions.endAllOnRequest(userId);
+  }
+
   private findUser(typed: string) {
     return findByAddress(this.prisma.user, typed, (email) => this.prisma.user.findUnique({ where: { email } }));
   }

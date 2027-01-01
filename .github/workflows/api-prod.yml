@@ -220,6 +220,7 @@ jobs:
           PAT_SCOPE_MODE: ${{ vars.PAT_SCOPE_MODE }}
           PAT_REQUIRE_SCOPES: ${{ vars.PAT_REQUIRE_SCOPES }}
           TEAM_HEADER_SCOPE: ${{ vars.TEAM_HEADER_SCOPE }}
+          AUTH_PASSWORDS_ENDED: ${{ vars.AUTH_PASSWORDS_ENDED }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_USER_HASH_SALT: ${{ secrets.OPENROUTER_USER_HASH_SALT }}
           # Transactional mail (ALY-225 D-02); optional, a missing key makes MailService fail closed.
@@ -279,7 +280,7 @@ jobs:
             OPENROUTER_EMBEDDING_PROVIDER_ONLY OPENROUTER_EMBEDDING_TASK_TYPE_FIELD EMBEDDING_CANARY_FAILURES \
             EMBEDDING_CANARY_INTERVAL_MS EMBEDDING_V2_PROVIDER EMBEDDING_ACTIVE_VERSION KB_EMBEDDING_VERSION \
             KB_EMBEDDINGS_ENABLED OPENROUTER_EMBEDDING_V2_PROVIDER_ONLY STORAGE_CLEANUP_MODE TEAM_HEADER_MODE \
-            PAT_SCOPE_MODE PAT_REQUIRE_SCOPES TEAM_HEADER_SCOPE MAIL_FROM \
+            PAT_SCOPE_MODE PAT_REQUIRE_SCOPES TEAM_HEADER_SCOPE AUTH_PASSWORDS_ENDED MAIL_FROM \
             MAIL_REPLY_TO DISCORD_INVITE_URL ENCRYPTION_KEY_PREVIOUS LIVE_REQUEST_NONCE_KEY VAPID_PUBLIC_KEY \
             VAPID_PRIVATE_KEY VAPID_SUBJECT OPENROUTER_API_KEY OPENROUTER_USER_HASH_SALT RESEND_API_KEY \
             EDGE_PROXY_SECRET; do
@@ -407,6 +408,13 @@ jobs:
           case "$team_header_scope" in
             ""|memories|all) ;;
             *) echo "::error::TEAM_HEADER_SCOPE must be memories or all"; exit 1 ;;
+          esac
+          # End of passwords, optional (unset = passwords still work). To go back, store false, not unset.
+          auth_passwords_ended="$(trim_value "$AUTH_PASSWORDS_ENDED")"
+          auth_passwords_ended="${auth_passwords_ended,,}"
+          case "$auth_passwords_ended" in
+            ""|true|false) ;;
+            *) echo "::error::AUTH_PASSWORDS_ENDED must be true or false"; exit 1 ;;
           esac
 
           # Non-secret values are collected and sent in one call near the end of this step: one call per
@@ -541,6 +549,7 @@ jobs:
           if [ -n "$pat_scope_mode" ]; then set_variable PAT_SCOPE_MODE "$pat_scope_mode"; fi
           if [ -n "$pat_require_scopes" ]; then set_variable PAT_REQUIRE_SCOPES "$pat_require_scopes"; fi
           if [ -n "$team_header_scope" ]; then set_variable TEAM_HEADER_SCOPE "$team_header_scope"; fi
+          if [ -n "$auth_passwords_ended" ]; then set_variable AUTH_PASSWORDS_ENDED "$auth_passwords_ended"; fi
           # Always written (ALY-48): resolved above (override, else the active version, else v1).
           set_variable KB_EMBEDDING_VERSION "${kb_embedding_version}"
           # Always written (ALY-48): validated above, "true" when the variable is empty.

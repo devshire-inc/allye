@@ -30,6 +30,10 @@ export interface MfaTicketState {
   session: MfaTicketSession;
   aal: MfaTicketAal;
   attempts: number;
+  /** When a mailed code was the first factor of this sign-in (seconds). Only our server writes it; a provider session proves no code. */
+  codeAt?: number;
+  /** Start of the signed-in session that asked for the ticket (seconds); wrong codes then count for that session only. */
+  sessionStart?: number;
 }
 
 export interface MfaTicketAccess {
@@ -47,6 +51,13 @@ interface TicketPayload {
   purpose: MfaTicketPurpose;
   session: MfaTicketSession;
   aal: MfaTicketAal;
+  codeAt?: number;
+  sessionStart?: number;
+}
+
+/** What a ticket keeps about how the sign-in or session of its person began. */
+function beginning({ codeAt, sessionStart }: Pick<TicketPayload, 'codeAt' | 'sessionStart'>) {
+  return { ...(codeAt !== undefined && { codeAt }), ...(sessionStart !== undefined && { sessionStart }) };
 }
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
@@ -66,9 +77,9 @@ export class MfaTicketService {
   ) {}
 
   /** Creates a ticket for `userId` and returns its id (the only time the id is known to the server). */
-  async issue(input: { userId: string; purpose: MfaTicketPurpose; session: MfaTicketSession; aal?: MfaTicketAal }): Promise<string> {
+  async issue(input: { userId: string; purpose: MfaTicketPurpose; session: MfaTicketSession; aal?: MfaTicketAal; codeAt?: number; sessionStart?: number }): Promise<string> {
     const ticket = randomBytes(32).toString('base64url');
-    const payload: TicketPayload = { purpose: input.purpose, session: input.session, aal: input.aal ?? 'aal1' };
+    const payload: TicketPayload = { purpose: input.purpose, session: input.session, aal: input.aal ?? 'aal1', ...beginning(input) };
     await this.store.put({
       kind: 'mfa_ticket',
       id: AuthBridgeStore.sha256(ticket),
@@ -137,11 +148,11 @@ export class MfaTicketService {
    * A wrong code: counts it on the ticket (destroyed at MFA_TICKET_MAX_ATTEMPTS) and on the user (MfaLockService).
    * Returns the ticket's attempt count.
    */
-  async recordWrongCode(ticket: string, userId: string): Promise<number> {
+  async recordWrongCode(ticket: string, userId: string, sessionStart?: number): Promise<number> {
     const id = this.idOf(ticket);
     const attempts = await this.store.incrementAttempts('mfa_ticket', id);
-    await this.mfaLock.recordFailure(userId);
-    await this.mfaLock.recordRejection(userId);
+    await this.mfaLock.recordFailure(userId, sessionStart);
+    await this.mfaLock.recordRejection(userId, sessionStart);
     if (attempts === null) throw this.invalid();
     if (attempts >= MFA_TICKET_MAX_ATTEMPTS) await this.store.delete('mfa_ticket', id);
     return attempts;
@@ -154,11 +165,11 @@ export class MfaTicketService {
    * (MFA_TICKET_INVALID) without a Supabase call. Success needs no refund: markAal2 resets the user counter and an
    * aal2 ticket no longer has an attempt cap. Returns the reserved attempt number (1-based).
    */
-  async reserveAttempt(ticket: string, userId: string): Promise<number> {
+  async reserveAttempt(ticket: string, userId: string, sessionStart?: number): Promise<number> {
     const id = this.idOf(ticket);
     const attempts = await this.store.incrementAttempts('mfa_ticket', id);
     if (attempts === null || attempts > MFA_TICKET_MAX_ATTEMPTS) throw this.invalid();
-    await this.mfaLock.recordFailure(userId);
+    await this.mfaLock.recordFailure(userId, sessionStart);
     return attempts;
   }
 
@@ -166,8 +177,8 @@ export class MfaTicketService {
    * The reserved attempt did not verify: the ticket dies with its last allowed attempt. Only a code the provider
    * `rejected` counts as a wrong code of the user; a failing provider does not (ALY-337 AC-19).
    */
-  async settleFailedAttempt(ticket: string, userId: string, attempts: number, rejected: boolean): Promise<void> {
-    if (rejected) await this.mfaLock.recordRejection(userId);
+  async settleFailedAttempt(ticket: string, userId: string, attempts: number, rejected: boolean, sessionStart?: number): Promise<void> {
+    if (rejected) await this.mfaLock.recordRejection(userId, sessionStart);
     if (attempts >= MFA_TICKET_MAX_ATTEMPTS) await this.store.delete('mfa_ticket', this.idOf(ticket));
   }
 
@@ -178,12 +189,12 @@ export class MfaTicketService {
       purposes: ['login_mfa', 'setup', 'sudo'],
       userId,
     }, true);
-    const payload: TicketPayload = { purpose: state.purpose, session, aal: 'aal2' };
+    const payload: TicketPayload = { purpose: state.purpose, session, aal: 'aal2', ...beginning(state) };
     // Keep the stored refresh token current; awaited, so a store failure is 503 and the ticket stays aal1.
     await this.rememberSudoSession(userId, session.refreshToken);
     const changed = await this.store.update('mfa_ticket', this.idOf(ticket), { payload });
     if (!changed) throw this.invalid();
-    await this.mfaLock.reset(userId);
+    await this.mfaLock.reset(userId, state.sessionStart);
   }
 
   /**
@@ -208,9 +219,16 @@ export class MfaTicketService {
     if (!payload.purpose || !access.purposes.includes(payload.purpose) || !payload.session || !payload.aal) throw this.invalid();
     if (access.userId !== undefined && access.userId !== entry.userId) throw this.invalid();
     if (!ignoreAttempts && payload.aal !== 'aal2' && entry.attempts >= MFA_TICKET_MAX_ATTEMPTS) throw this.invalid();
-    if (access.checkLock) await this.mfaLock.assertNotLocked(entry.userId);
+    if (access.checkLock) await this.mfaLock.assertNotLocked(entry.userId, payload.sessionStart);
     if (access.requireAal2 && payload.aal !== 'aal2') throw this.invalid();
-    return { userId: entry.userId, purpose: payload.purpose, session: payload.session, aal: payload.aal, attempts: entry.attempts };
+    return {
+      userId: entry.userId,
+      purpose: payload.purpose,
+      session: payload.session,
+      aal: payload.aal,
+      attempts: entry.attempts,
+      ...beginning(payload),
+    };
   }
 
   private invalid() {

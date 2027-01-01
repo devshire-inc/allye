@@ -2,7 +2,7 @@
 
 /**
  * ALY-231 (AC-10, D-07, D-11) - `mail:preview`: renders the transactional mails (invite, signup,
- * recovery, waitlist, password changed, second factor locked, access and welcome with a Discord variant), each with and without a tenant name, and writes light and dark HTML, the text part and an
+ * recovery, waitlist, password changed, second factor locked, sign-in code, access and welcome with a Discord variant), each with and without a tenant name, and writes light and dark HTML, the text part and an
  * index.html under tmp/mail-previews/ (or the directory given as first argument).
  *
  * No network, no mail sent, no secret and no .env read: the link is a fixed sample on getFrontendUrl().
@@ -69,13 +69,14 @@ function loadSrc() {
   const { renderWelcomeMail } = require("../../src/common/mail/templates/welcome.template") as typeof import("../../src/common/mail/templates/welcome.template");
   const { renderPasswordChangedMail } = require("../../src/common/mail/templates/password-changed.template") as typeof import("../../src/common/mail/templates/password-changed.template");
   const { renderMfaLockedMail } = require("../../src/common/mail/templates/mfa-locked.template") as typeof import("../../src/common/mail/templates/mfa-locked.template");
+  const { renderSignInCodeMail } = require("../../src/common/mail/templates/sign-in-code.template") as typeof import("../../src/common/mail/templates/sign-in-code.template");
   /* eslint-enable @typescript-eslint/no-require-imports */
   const mails: Array<{ type: string; render: (input: MailTemplateInput) => RenderedMail }> = [
     { type: "invite", render: renderInviteMail },
     { type: "signup", render: renderSignupMail },
     { type: "recovery", render: renderRecoveryMail },
   ];
-  return { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail };
+  return { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderSignInCodeMail };
 }
 
 const DARK_QUERY = "@media (prefers-color-scheme: dark)";
@@ -93,7 +94,7 @@ export interface WriteMailPreviewsResult {
 }
 
 export function writeMailPreviews(outDir: string, opts: WriteMailPreviewsOptions = {}): WriteMailPreviewsResult {
-  const { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail } = loadSrc();
+  const { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderSignInCodeMail } = loadSrc();
   fs.mkdirSync(outDir, { recursive: true });
   const files: string[] = [];
   const write = (name: string, content: string | Buffer) => {
@@ -138,9 +139,17 @@ export function writeMailPreviews(outDir: string, opts: WriteMailPreviewsOptions
   const SAMPLE_DISCORD = "https://discord.gg/preview";
   const accessLink = `${getFrontendUrl()}/create-account#token=preview-token`;
   const loginLink = `${getFrontendUrl()}/login`;
+  const sampleCode = {
+    code: "04815162",
+    validForMinutes: 10,
+    askedAt: new Date("2027-01-01T20:53:00Z"),
+    userAgent: "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36",
+  };
   const gated: Array<{ base: string; label: string; mail: RenderedMail }> = [
     { base: "password-changed", label: "password changed (no button)", mail: renderPasswordChangedMail(new Date("2026-12-26T20:53:00Z")) },
     { base: "mfa-locked", label: "second factor locked (no button)", mail: renderMfaLockedMail(new Date("2026-12-28T20:53:00Z"), "15 minutes") },
+    { base: "sign-in-code", label: "sign-in code (no button)", mail: renderSignInCodeMail({ ...sampleCode, purpose: "sign_in" }) },
+    { base: "confirm-code", label: "confirmation code (no button)", mail: renderSignInCodeMail({ ...sampleCode, purpose: "confirm" }) },
     { base: "access", label: "access", mail: renderAccessMail({ linkUrl: accessLink, validForHours: 24 }) },
     { base: "access-discord", label: "access (Discord slot)", mail: renderAccessMail({ linkUrl: accessLink, validForHours: 72, discordUrl: SAMPLE_DISCORD }) },
     { base: "welcome", label: "welcome", mail: renderWelcomeMail({ linkUrl: loginLink }) },

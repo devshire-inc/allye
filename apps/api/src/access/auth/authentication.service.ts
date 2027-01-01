@@ -18,7 +18,7 @@ import { I18nService } from "nestjs-i18n";
 import { hasValidMfaVerifiedAt, JwtService } from "../jwt/jwt.service.js";
 import { isCredentialRejection, SupabaseService } from "../supabase/supabase.service.js";
 import { AccountFailureLimiter } from "../../common/security/account-failure-limiter.js";
-import { isLegacyEnabled } from "../auth-bridge/auth-bridge.config.js";
+import { isLegacyEnabled, isPasswordsEnded } from "../auth-bridge/auth-bridge.config.js";
 import { bridgeError } from "../auth-bridge/auth-bridge.types.js";
 import { JoinPassService } from "../auth-bridge/join-pass.service.js";
 import {
@@ -38,6 +38,7 @@ import { LoggerService } from "../../common/logging/index.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { PermissionsService } from "../permissions/permissions.service.js";
 import { hasVerifiedSecondFactor } from "../permissions/step-up.js";
+import { FRESH_REAUTH_WINDOW_SECONDS, freshReauthRefusal } from "../permissions/fresh-reauth.js";
 import {
   IdentityContext,
   IdentityRefusedException,
@@ -78,6 +79,9 @@ export interface SwitchOrganizationCaller {
   sessionStart: number;
   mfaVerifiedAt?: string;
 }
+
+/** What a confirmation takes from the web session on req.user; every other principal is refused. */
+export type ConfirmingCaller = SwitchOrganizationCaller;
 
 /** Sudo-verify needs a TOTP verified at most 5 minutes ago, with 60 s of clock skew tolerated (ALY-191 D-02). */
 const SUDO_TOTP_MAX_AGE_SECONDS = 300;
@@ -122,14 +126,17 @@ function newestAmrEvidence(amr: unknown, methods: readonly string[]): number | u
   return newest;
 }
 
-/** amr methods that prove a social login: the OAuth exchange or a password sign-in. */
-const SOCIAL_LOGIN_EVIDENCE_METHODS = ["oauth", "password"] as const;
+/** amr methods that prove a social login: the OAuth exchange or, until passwords ended, a password sign-in. */
+function socialLoginEvidenceMethods(): readonly string[] {
+  return isPasswordsEnded() ? ["oauth"] : ["oauth", "password"];
+}
 
 /** When the first factor of this provider session was checked: its oldest password or social evidence. */
 function firstFactorAt(amr: unknown): number | undefined {
   if (!Array.isArray(amr)) return undefined;
+  const methods = socialLoginEvidenceMethods();
   const times = amr
-    .map((entry) => amrTimestamp(entry, SOCIAL_LOGIN_EVIDENCE_METHODS))
+    .map((entry) => amrTimestamp(entry, methods))
     .filter((time): time is number => time !== undefined);
   return times.length > 0 ? Math.floor(Math.min(...times)) : undefined;
 }
@@ -278,16 +285,7 @@ export class AuthenticationService {
         throw new UnauthorizedException("User not found or inactive");
       }
 
-      if (user.status !== "active") {
-        LoggerService.logWarn("User validation failed - not active", {
-          correlationId,
-          data: { userFound: true, status: user.status },
-        });
-        if (user.status === "inactive") {
-          throw new UnauthorizedException("Please verify your email before logging in.");
-        }
-        throw new UnauthorizedException("User not found or inactive");
-      }
+      this.assertActive(user.status, correlationId);
 
       return await this.buildLoginResult(user, supabaseSession, correlationId, checkedAt, loginDto.inviteLinkToken);
     } catch (error) {
@@ -305,8 +303,21 @@ export class AuthenticationService {
     }
   }
 
+  /** Refuses the sign-in of every account that is not active. */
+  assertActive(status: string, correlationId?: string): void {
+    if (status === "active") return;
+    LoggerService.logWarn("User validation failed - not active", {
+      correlationId,
+      data: { userFound: true, status },
+    });
+    if (status === "inactive") {
+      throw new UnauthorizedException("Please verify your email before logging in.");
+    }
+    throw new UnauthorizedException("User not found or inactive");
+  }
+
   /**
-   * The result of a successful primary authentication (password or OAuth): the MFA challenge with an
+   * The result of a successful primary authentication (password, OAuth or a mailed code): the MFA challenge with an
    * `mfaTicket` when the user has a verified factor or the tenant requires one, else the JWT login response.
    * Public: the OAuth exchange (ALY-225.9) reuses it. `user` is the local user with `tenant_users` and
    * `team_members`; `supabaseSession` is the Supabase session of that authentication.
@@ -319,27 +330,29 @@ export class AuthenticationService {
     authTime?: number,
     /** The invite link the person came with; only for somebody without an open organization (ALY-332 AC-18). */
     inviteLinkToken?: string,
+    /** When a mailed code was the first factor (seconds). Then no provider token is returned, and unreadable factors refuse (503). */
+    codeAt?: number,
   ) {
     const joinsWith = await this.linkToJoinWith(user, inviteLinkToken);
     const primaryTenantUser = joinsWith ? undefined : this.requireSignInMembership(user);
 
     // CHECK MFA
-    const mfaFactors = await this.supabaseService.listMfaFactors(user.id);
+    const mfaFactors = codeAt === undefined ? await this.supabaseService.listMfaFactors(user.id) : await this.readFactors(user.id);
     const verifiedFactors = (mfaFactors?.factors || []).filter((f: any) => f.factor_type === 'totp' && f.status === 'verified');
     const hasVerifiedFactor = verifiedFactors.length > 0;
     if (!primaryTenantUser) {
-      return hasVerifiedFactor ? this.mfaChallenge(user.id, true, supabaseSession, false) : this.joinPassFor(user.id, joinsWith!);
+      return hasVerifiedFactor ? this.mfaChallenge(user.id, true, supabaseSession, codeAt, false) : this.joinPassFor(user.id, joinsWith!);
     }
     const tenant = primaryTenantUser.tenant;
 
     if (hasVerifiedFactor) {
       // User has MFA enrolled — must verify
-      return this.mfaChallenge(user.id, true, supabaseSession);
+      return this.mfaChallenge(user.id, true, supabaseSession, codeAt);
     }
 
     if (tenant.mfa_required && !hasVerifiedFactor) {
       // Tenant requires MFA but user hasn't enrolled yet
-      return this.mfaChallenge(user.id, false, supabaseSession);
+      return this.mfaChallenge(user.id, false, supabaseSession, codeAt);
     }
 
     // 4. Gerar JWT tokens
@@ -440,6 +453,7 @@ export class AuthenticationService {
     userId: string,
     enrolled: boolean,
     supabaseSession: { access_token?: string; refresh_token?: string } | null | undefined,
+    codeAt: number | undefined,
     /** False on the way to a join pass: that sign-in hands out no token of any kind (ALY-332 D-08). */
     withLegacyTokens = true,
   ) {
@@ -448,13 +462,78 @@ export class AuthenticationService {
       userId,
       purpose: enrolled ? "login_mfa" : "setup",
       session,
+      ...(codeAt !== undefined && { codeAt }),
     });
     return {
       mfaRequired: true,
       mfaEnrolled: enrolled,
       mfaTicket,
-      ...(withLegacyTokens && this.legacyTokens("login", supabaseSession)),
+      ...(withLegacyTokens && codeAt === undefined && this.legacyTokens("login", supabaseSession)),
     };
+  }
+
+  /** The list of second factors; one that cannot be read or is missing is a 503, never "no second factor". */
+  private async readFactors(userId: string) {
+    try {
+      const answer = await this.supabaseService.listMfaFactors(userId);
+      hasVerifiedSecondFactor(answer);
+      return answer;
+    } catch (cause) {
+      throw mfaCheckUnavailable(cause);
+    }
+  }
+
+  /** The caller, when it is a signed-in web session; tokens, agents and hooks are refused. */
+  assertWebSession(caller: { principal?: string; userId?: string } | undefined, route: string): void {
+    if (caller?.principal === "jwt") return;
+    LoggerService.logWarn("auth.rejected", {
+      service: "AuthenticationService",
+      ...(caller?.userId && { user: { id: caller.userId } }),
+      data: { event: "auth.rejected", reason: "interactive_session_required", principal: caller?.principal ?? "unknown", route },
+    });
+    throw new ForbiddenException({ code: "INTERACTIVE_SESSION_REQUIRED", message: "Only a signed-in web session can do this." });
+  }
+
+  /** Whether the person has a second factor; 503 when it cannot be read. */
+  async hasSecondFactor(userId: string): Promise<boolean> {
+    return hasVerifiedSecondFactor(await this.readFactors(userId));
+  }
+
+  /**
+   * A confirmation at most 5 minutes old: the sign-in or a confirmation by a mailed code, and for a person with a second
+   * factor always that one. Else 403 REAUTH_REQUIRED.
+   */
+  async assertFreshConfirmation(caller: ConfirmingCaller, route: string): Promise<void> {
+    this.assertWebSession(caller, route);
+    if (freshReauthRefusal(caller.principal, caller.authTime)) throw this.reauthRequired(caller.userId, route);
+    if (await this.hasSecondFactor(caller.userId)) this.assertFreshSecondFactor(caller, route);
+  }
+
+  private assertFreshSecondFactor(caller: ConfirmingCaller, route: string): void {
+    const fresh = hasValidMfaVerifiedAt(caller.mfaVerifiedAt) && Date.now() - Date.parse(caller.mfaVerifiedAt!) <= FRESH_REAUTH_WINDOW_SECONDS * 1000;
+    if (!fresh) throw this.reauthRequired(caller.userId, route);
+  }
+
+  private reauthRequired(userId: string, route: string): ForbiddenException {
+    LoggerService.logWarn("auth.rejected", {
+      service: "AuthenticationService",
+      user: { id: userId },
+      data: { event: "auth.rejected", reason: "reauth_required", principal: "jwt", route },
+    });
+    return new ForbiddenException({ code: "REAUTH_REQUIRED", message: "Confirm that it is you to continue." });
+  }
+
+  /** New tokens after a confirmation by a mailed code: the time of the authentication is new, the start of the session stays. */
+  async renewAfterCode(caller: ConfirmingCaller, codeAt: number): Promise<{ accessToken: string; refreshToken: string }> {
+    return this.generateTokens({
+      sub: caller.userId,
+      email: caller.email,
+      tenantId: caller.tenantId,
+      name: caller.name,
+      mfaVerifiedAt: caller.mfaVerifiedAt,
+      authTime: codeAt,
+      sessionStart: caller.sessionStart,
+    });
   }
 
   private requireSession(supabaseSession: { access_token?: string; refresh_token?: string } | null | undefined) {
@@ -843,7 +922,7 @@ export class AuthenticationService {
       const supabaseUser = await this.supabaseService
         .validateSupabaseTokenAndGetAal(dto.supabaseAccessToken)
         .catch(() => undefined);
-      const evidence = newestAmrEvidence(supabaseUser?.amr, SOCIAL_LOGIN_EVIDENCE_METHODS);
+      const evidence = newestAmrEvidence(supabaseUser?.amr, socialLoginEvidenceMethods());
 
       if (!supabaseUser || !supabaseUser.email || evidence === undefined) {
         throw new UnauthorizedException("Invalid social login token");
@@ -967,7 +1046,8 @@ export class AuthenticationService {
 
   // 🔧 MÉTODOS AUXILIARES PRIVADOS
 
-  private async getUserWithTenant(
+  /** The local user as buildLoginResult takes it. */
+  async getUserWithTenant(
     userId: string,
     correlationId?: string,
     tenantId?: string,
@@ -1088,13 +1168,21 @@ export class AuthenticationService {
    * Complete MFA with an `mfaTicket` (D-04): the ticket must hold an aal2 session and is consumed atomically.
    * Locked users get 429 MFA_LOCKED and a dead ticket 401 MFA_TICKET_INVALID before any token is issued.
    */
-  async completeMfaWithTicket(mfaTicket: string, req?: any, inviteLinkToken?: string) {
+  async completeMfaWithTicket(
+    mfaTicket: string,
+    req?: any,
+    inviteLinkToken?: string,
+    /** Called with the person when a sign-in that began with a mailed code is complete. */
+    onCodeSignIn?: (userId: string) => void,
+  ) {
     // Outside the try below: its catch turns anything but a 401 into a 500, which would hide the 429 and 503.
     const state = await this.mfaTickets.consume(mfaTicket, { purposes: ['login_mfa', 'setup'], checkLock: true });
-    return this.completeMfaFromToken(state.session.accessToken, req, state.userId, inviteLinkToken);
+    const result = await this.completeMfaFromToken(state.session.accessToken, req, state.userId, inviteLinkToken, state);
+    if (state.codeAt !== undefined && "accessToken" in result) onCodeSignIn?.(state.userId);
+    return result;
   }
 
-  private async completeMfaFromToken(supabaseAccessToken: string, req?: any, expectedUserId?: string, inviteLinkToken?: string) {
+  private async completeMfaFromToken(supabaseAccessToken: string, req?: any, expectedUserId?: string, inviteLinkToken?: string, began?: { codeAt?: number; sessionStart?: number }) {
     const correlationId = req?.correlationId || 'no-correlation';
 
     LoggerService.logOperationStart('auth-mfa-complete', {
@@ -1109,6 +1197,12 @@ export class AuthenticationService {
 
       if (expectedUserId !== undefined && tokenUserId !== expectedUserId) {
         throw bridgeError(HttpStatus.UNAUTHORIZED, MFA_TICKET_INVALID, MFA_TICKET_INVALID_MESSAGE);
+      }
+
+      // A provider session that began in any other way (one-time code, link, recovery) proves no first factor; only a ticket
+      // says that a code of ours was one
+      if (expectedUserId === undefined && firstFactorAt(amr) === undefined) {
+        throw new UnauthorizedException('Sign in again.');
       }
 
       // mfaVerifiedAt and auth_time are the token's own TOTP evidence, never the clock (D-16).
@@ -1143,7 +1237,7 @@ export class AuthenticationService {
         name: user.name,
         mfaVerifiedAt: new Date(totpAt * 1000).toISOString(),
         authTime: Math.floor(totpAt),
-        sessionStart: firstFactorAt(amr),
+        sessionStart: began?.codeAt ?? firstFactorAt(amr) ?? began?.sessionStart,
       });
 
       // 5. Get permissions
@@ -1245,10 +1339,41 @@ export class AuthenticationService {
     return { mfaTicket, ...this.legacyTokens('mfa-setup-session', supabaseSession) };
   }
 
+  /** As createMfaSetupSession, with a fresh confirmation instead of the password. Returns no provider token. */
+  async createConfirmedMfaSetupSession(caller: ConfirmingCaller) {
+    await this.assertFreshConfirmation(caller, 'POST /api/auth/mfa/setup-session');
+    let session: { access_token: string; refresh_token: string };
+    try {
+      session = await this.supabaseService.createSessionFor(caller.userId);
+    } catch {
+      throw new AuthBoundaryError('AUTH_UNAVAILABLE');
+    }
+    const mfaTicket = await this.mfaTickets.issue({
+      userId: caller.userId,
+      purpose: 'setup',
+      session: this.requireSession(session),
+      sessionStart: caller.sessionStart,
+    });
+    return { mfaTicket };
+  }
+
   /**
    * Disable MFA for a user
    */
   async disableMfa(userId: string, password: string) {
+    return this.turnOffMfa(userId, async (email) => {
+      if (!(await this.supabaseService.verifyPassword(email, password))) throw new UnauthorizedException('Invalid password');
+    });
+  }
+
+  /** As disableMfa, with a second-factor code at most 5 minutes old instead of the password. */
+  async disableConfirmedMfa(caller: ConfirmingCaller) {
+    const route = 'DELETE /api/auth/mfa/factor';
+    this.assertWebSession(caller, route);
+    return this.turnOffMfa(caller.userId, async () => this.assertFreshSecondFactor(caller, route));
+  }
+
+  private async turnOffMfa(userId: string, confirm: (email: string) => Promise<void>) {
     try {
       // Find user
       const user = await this.prisma.user.findUnique({
@@ -1266,9 +1391,7 @@ export class AuthenticationService {
         throw new BadRequestException('MFA is required by your organization and cannot be disabled');
       }
 
-      // Verify password
-      const isValid = await this.supabaseService.verifyPassword(user.email, password);
-      if (!isValid) throw new UnauthorizedException('Invalid password');
+      await confirm(user.email);
 
       // Delete all MFA factors
       const mfaFactors = await this.supabaseService.listMfaFactors(userId);
@@ -1280,7 +1403,7 @@ export class AuthenticationService {
 
       return { message: 'MFA disabled successfully' };
     } catch (error) {
-      if (error instanceof AuthBoundaryError) throw error;
+      if (error instanceof AuthBoundaryError || error instanceof ForbiddenException) throw error;
       if (error instanceof NotFoundException || error instanceof BadRequestException || error instanceof UnauthorizedException) {
         throw error;
       }

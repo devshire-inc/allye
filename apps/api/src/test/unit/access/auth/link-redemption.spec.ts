@@ -345,6 +345,16 @@ describe('SignupService.redeemSignupLink', () => {
     expect(Object.keys(result)).toEqual(['message']);
   });
 
+  it('while passwords ended, a stored password is not applied; the rest is the same (ALY-373 BR-07)', async () => {
+    process.env.AUTH_PASSWORDS_ENDED = 'true';
+    try {
+      await service.redeemSignupLink('LT');
+    } finally {
+      delete process.env.AUTH_PASSWORDS_ENDED;
+    }
+    expect(order).toEqual(['peek', 'confirm', 'local', 'revoke', 'consume', 'revokeOthers']);
+  });
+
   it('a resend-issued link (no payload password) confirms but never sets a password', async () => {
     links.peek.mockResolvedValue({ userId: 'u1' });
     await service.redeemSignupLink('LT');

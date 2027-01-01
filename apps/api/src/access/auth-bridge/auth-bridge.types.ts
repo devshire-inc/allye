@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus, ServiceUnavailableException } from '@nestjs/common';
+import { isPasswordsEnded } from './auth-bridge.config.js';
 
 /** Kinds of link our own mailer sends (ALY-225 BR-02, D-03). */
 export type LinkType = 'invite' | 'signup' | 'recovery' | 'access';
@@ -14,7 +15,10 @@ export type BridgeKind =
   | 'oauth_code'
   | 'mail_cap'
   | 'mfa_lock'
-  | 'social_intent';
+  | 'social_intent'
+  | 'sign_in_code'
+  | 'confirm_code'
+  | 'code_limit';
 
 export const BRIDGE_KINDS: readonly BridgeKind[] = [
   'link_invite',
@@ -27,6 +31,9 @@ export const BRIDGE_KINDS: readonly BridgeKind[] = [
   'mail_cap',
   'mfa_lock',
   'social_intent',
+  'sign_in_code',
+  'confirm_code',
+  'code_limit',
 ];
 
 export const LINK_KINDS: readonly BridgeKind[] = ['link_invite', 'link_signup', 'link_recovery', 'link_access'];
@@ -80,6 +87,7 @@ export function throwMailRateLimited(): never {
 
 export const LINK_EXPIRED_MESSAGE =
   'This link has expired. Request a new one from the login page (Forgot password) or ask your admin to resend the invite.';
+const LINK_EXPIRED_WITHOUT_PASSWORD_MESSAGE = 'This link has expired. Ask your admin to resend the invite, or sign in with a code by email.';
 export const LINK_USED_MESSAGE = 'This link was already used. Request a new one if you still need it.';
 export const LINK_INVALID_TYPE_MESSAGE = 'This link cannot be used here.';
 
@@ -98,5 +106,7 @@ export function mfaLockedMessage(end: Date): string {
 
 /** HttpException with the `{ statusCode, code, message }` body shape of the auth bridge errors. */
 export function bridgeError(status: HttpStatus, code: string, message: string): HttpException {
-  return new HttpException({ statusCode: status, code, message }, status);
+  // No text sends people to a password once passwords ended; read here because the setting is not loaded yet at import
+  const text = message === LINK_EXPIRED_MESSAGE && isPasswordsEnded() ? LINK_EXPIRED_WITHOUT_PASSWORD_MESSAGE : message;
+  return new HttpException({ statusCode: status, code, message: text }, status);
 }

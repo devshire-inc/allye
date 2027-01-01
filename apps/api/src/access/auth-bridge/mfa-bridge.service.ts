@@ -32,6 +32,8 @@ export interface SudoStartCaller {
   isPat?: boolean;
   isMcpDelegation?: boolean;
   isSkillDistributionExecution?: boolean;
+  /** When the caller's sign-in began. */
+  sessionStart?: number;
 }
 
 /**
@@ -134,7 +136,7 @@ export class MfaBridgeService {
       await this.tickets.forgetSudoSession(caller.userId).catch(() => undefined);
       throw this.sudoSessionUnavailable();
     }
-    const mfaTicket = await this.tickets.issue({ userId: caller.userId, purpose: 'sudo', session });
+    const mfaTicket = await this.tickets.issue({ userId: caller.userId, purpose: 'sudo', session, sessionStart: caller.sessionStart });
     return { mfaTicket };
   }
 
@@ -153,13 +155,13 @@ export class MfaBridgeService {
     if (!factor) throw this.factorNotFound();
 
     // Reserve the attempt first; it is spent whether Supabase rejects the code or fails (AC-29).
-    const attempts = await this.tickets.reserveAttempt(mfaTicket, state.userId);
+    const attempts = await this.tickets.reserveAttempt(mfaTicket, state.userId, state.sessionStart);
     let aal2;
     try {
       aal2 = await this.supabase.mfaVerifyWithSession(state.session, factor.id, code);
     } catch (error) {
       const rejected = error instanceof SupabaseMfaCodeRejectedError;
-      await this.tickets.settleFailedAttempt(mfaTicket, state.userId, attempts, rejected);
+      await this.tickets.settleFailedAttempt(mfaTicket, state.userId, attempts, rejected, state.sessionStart);
       if (rejected) {
         throw bridgeError(HttpStatus.UNAUTHORIZED, MFA_CODE_INVALID, 'That code is not correct. Check your authenticator app and try again.');
       }
