@@ -10,7 +10,7 @@ The MCP server was the only Python part of Allye, with its own protocol and sign
 
 - **`apps/mcp` is TypeScript** and offers the tools of the Python server. It runs on Node; Bun only installs packages and starts
   scripts, as in the rest of the repository ([Node and Bun](node-26-and-bun.md)).
-- **The official MCP TypeScript SDK v2** (`@modelcontextprotocol/server` 2.6 and `@modelcontextprotocol/node` 2.1) speaks the
+- **The official MCP TypeScript SDK v2** (the `server` and `node` packages of `@modelcontextprotocol`, versions 2.6 and 2.1) speaks the
   protocol, and `jose` checks token signatures.
 - `apps/mcp` declares `zod` ^4.2 itself, because the SDK needs it. The shared version in the catalog stays 3 for the web app.
 - Tools use the low-level `Server` of the SDK: one tool has one input branch per action, and the high-level helper is made for

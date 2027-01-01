@@ -91,6 +91,7 @@
     "browser-image-compression": "^2.0.2",
     "js-yaml": "^4.3.2",
     "qrcode.react": "^4.2.0",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
   }
 }
