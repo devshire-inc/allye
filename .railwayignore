@@ -18,15 +18,18 @@
 !/apps/web/
 !/apps/desktop/
 !/apps/mobile/
+!/apps/mcp/
 # Name each app here: a pattern for all of them would also empty the upload of apps/mcp-py.
 /apps/api/*
 /apps/web/*
 /apps/desktop/*
 /apps/mobile/*
+/apps/mcp/*
 !/apps/api/package.json
 !/apps/web/package.json
 !/apps/desktop/package.json
 !/apps/mobile/package.json
+!/apps/mcp/package.json
 !/apps/api/Dockerfile
 !/apps/api/tsconfig.json
 !/apps/api/certs/

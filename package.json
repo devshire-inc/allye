@@ -8,6 +8,7 @@
     "apps/web",
     "apps/desktop",
     "apps/mobile",
+    "apps/mcp",
     "packages/*"
   ],
   "catalog": {
