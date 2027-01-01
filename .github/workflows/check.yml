@@ -3,7 +3,7 @@ name: Check
 # Checks every pull request, also one from a fork, and every push to develop and main: a release needs a green check on
 # its commit. It uses no secret, no environment and no runner of our own. There is no path filter: the job `check` always
 # gives a result, so it can be the one required check. The parts to check come from scripts/check-push.sh, like the check
-# before a push. The Python MCP server has only that local check.
+# before a push. The Python MCP server (mcp-py) has only that local check.
 
 on:
   pull_request:
@@ -43,7 +43,7 @@ jobs:
           if [ "$EVENT" = pull_request ]; then
             parts="$(bash scripts/check-push.sh parts HEAD^1 | tr '\n' ' ')"
           else
-            parts="api desktop scripts web"
+            parts="api desktop mcp scripts web"
           fi
           echo "Parts: $parts"
           echo "parts= $parts " >> "$GITHUB_OUTPUT"
@@ -249,8 +249,104 @@ jobs:
           set -euo pipefail
           node scripts/start-image.mjs allye-api postgresql://postgres:test@127.0.0.1:5432/postgres
 
+  mcp:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' mcp ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mcp
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - name: Lint
+        run: bun run lint
+      - name: Types
+        run: bun run typecheck
+      - name: Tests
+        run: bun run test
+      - name: Build
+        run: bun run build
+
+  # The production image of the MCP server, with files in the build folder that must never get into it.
+  mcp-image:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' mcp ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - name: Put files with test words in the build folder
+        run: |
+          set -euo pipefail
+          for file in .env apps/mcp/.env apps/mcp/src/.env.local apps/mcp/src/marker.pem apps/mcp/src/marker.key; do
+            echo "test-word" > "$file"
+          done
+      # Also the stage that compiles: it shows what the build folder lets in.
+      - name: Build
+        run: |
+          set -euo pipefail
+          docker build --file apps/mcp/Dockerfile --target build --tag allye-mcp-build .
+          docker build --file apps/mcp/Dockerfile --tag allye-mcp .
+      - name: Check the files of the image
+        # Every package that the server needs at run time. A new one is a decision: this server is public.
+        env:
+          PACKAGES: "@hono/node-server @modelcontextprotocol/core @modelcontextprotocol/node @modelcontextprotocol/server @opentelemetry/api hono jose zod"
+        run: |
+          set -euo pipefail
+          for image in allye-mcp-build allye-mcp; do
+            container="$(docker create "$image")"
+            docker export "$container" | tar -t > "$RUNNER_TEMP/$image"
+            docker rm "$container" > /dev/null
+          done
+          files="$RUNNER_TEMP/allye-mcp"
+          wrong="$(
+            grep '^app/' "$RUNNER_TEMP/allye-mcp-build" | grep -v /node_modules/ | grep -E '(^|/)(\.git|\.env(\.[^/]*)?|[^/]*\.(pem|key))(/|$)' || true
+            # Outside the packages: only the manifest and the compiled code.
+            grep '^app/' "$files" | grep -vE '^app/(node_modules/.*|apps/(mcp/(package\.json|node_modules/.*|dist/([^.]*|.*\.js))?)?)?$' || true
+            sed -nE 's#^app/(.*/)?node_modules/((@[^/]+/)?[^/@.][^/]*)/package\.json$#\2#p' "$files" | sort -u | grep -vxF "${PACKAGES// /$'\n'}" || true
+          )"
+          if [ -n "$wrong" ]; then
+            echo "::error::the image holds files that it must not hold"
+            head -n 50 <<<"$wrong"
+            exit 1
+          fi
+      # With the limits of the service. Every value is made for this start, or a closed local address.
+      - name: Start it, read its health and stop it
+        run: |
+          set -euo pipefail
+          ALLYE_MCP_CLIENT_SECRET="$(openssl rand -hex 32)"
+          export ALLYE_MCP_CLIENT_SECRET
+          container="$(docker run --detach --cpus 1 --memory 1g --publish 127.0.0.1:3999:3000 \
+            --env ALLYE_MCP_CLIENT_SECRET --env ALLYE_MCP_CLIENT_ID=image-check \
+            --env ALLYE_API_URL=http://127.0.0.1:1 --env ALLYE_AUTH_SERVER_URL=http://127.0.0.1:1/oauth/v2 \
+            --env ALLYE_JWKS_URL=http://127.0.0.1:1/oauth/v2/jwks --env ALLYE_MCP_RESOURCE=http://127.0.0.1:3999/mcp \
+            --env ALLYE_INTERNAL_RESOURCE=http://127.0.0.1:1/internal/mcp \
+            --env 'ALLYE_ALLOWED_ORIGINS=["http://127.0.0.1:3000"]' allye-mcp)"
+          fail() {
+            echo "::error::$1"
+            docker logs --tail 50 "$container"
+            exit 1
+          }
+          health=""
+          for _ in $(seq 30); do
+            health="$(curl --silent --fail --max-time 5 http://127.0.0.1:3999/health || true)"
+            if [ -n "$health" ]; then break; fi
+            sleep 1
+          done
+          if [ "$(jq -r .status <<<"$health")" != ok ]; then fail "the server did not answer /health within 30 seconds"; fi
+          # Docker needs the PID column to tell which processes belong to the container.
+          users="$(docker top "$container" -eo pid,uid,comm | awk 'NR > 1 { print $2 }')"
+          if [ -z "$users" ] || grep -qx 0 <<<"$users"; then fail "a process of the image runs as root"; fi
+          docker stop --time 10 "$container" > /dev/null
+          if [ "$(docker inspect --format '{{.State.ExitCode}}' "$container")" != 0 ]; then fail "the server did not stop by itself"; fi
+          echo "The image starts, answers /health, runs without root and stops when asked."
+
   check:
-    needs: [parts, repository, api, api-unit, api-integration, web, web-test, desktop, image]
+    needs: [parts, repository, api, api-unit, api-integration, web, web-test, desktop, image, mcp, mcp-image]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -263,7 +359,7 @@ jobs:
           set -euo pipefail
           failed="$(jq -r '
             (.parts.outputs.parts // "") as $parts
-            | {"api": "api", "api-unit": "api", "api-integration": "api", "image": "api", "web": "web", "web-test": "web", "desktop": "desktop"} as $part
+            | {"api": "api", "api-unit": "api", "api-integration": "api", "image": "api", "web": "web", "web-test": "web", "desktop": "desktop", "mcp": "mcp", "mcp-image": "mcp"} as $part
             | to_entries[]
             | $part[.key] as $own
             | select(.value.result != "success")

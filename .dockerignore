@@ -1,4 +1,4 @@
-# Only what apps/api/Dockerfile copies.
+# Only what apps/api/Dockerfile and apps/mcp/Dockerfile copy.
 *
 !package.json
 !bun.lock
@@ -14,6 +14,9 @@
 !apps/api/prisma/schema.prisma
 !apps/api/src
 apps/api/src/test
+!apps/mcp/tsconfig.json
+!apps/mcp/tsconfig.build.json
+!apps/mcp/src
 
 # Never, wherever they are.
 **/node_modules

@@ -238,9 +238,10 @@ def test_secret_handling_is_identical_in_both_workflows() -> None:
     assert hml == prod
 
 
+# Staging deploys the TypeScript server: apps/mcp/test/deploy-workflows.test.ts.
 @pytest.mark.parametrize(
     ("workflow", "environment", "branch"),
-    [("mcp-hml.yml", "hml", "develop"), ("mcp-prod.yml", "prod", "main")],
+    [("mcp-prod.yml", "prod", "main")],
 )
 def test_deploys_only_the_mcp_folder_and_hides_its_private_address(
     workflow: str, environment: str, branch: str
