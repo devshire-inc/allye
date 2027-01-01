@@ -62,7 +62,7 @@ const http: { issuer: string; claims: Record<string, unknown>; exchanges: Exchan
 
 // Values that are new in each run, such as the id of a request.
 const steady = (text: string): string =>
-  text.replace(/mcp-request-[0-9a-f-]{36}/g, '<request-id>').replace(/nonce=[0-9a-zA-Z_-]+/g, 'nonce=<nonce>');
+  text.replace(/mcp-request-[0-9a-f-]{36}/g, '<request-id>').replace(/nonce=[0-9a-f]{16}/g, 'nonce=<nonce>');
 const sorted = (list: readonly ApiCall[]): ApiCall[] =>
   list.map((call) => ({ ...call, query: [...call.query].sort((a, b) => `${a}`.localeCompare(`${b}`)) }));
 
