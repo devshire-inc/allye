@@ -14,7 +14,7 @@ const LOGO_DARK = 'https://app.example.test/hq/logos/email/logo-dark.png';
 
 const TYPES = ['invite', 'signup', 'recovery'];
 const VARIANTS = ['', '-tenant'];
-const GATED = ['password-changed', 'mfa-locked', 'access', 'access-discord', 'welcome', 'welcome-discord'];
+const GATED = ['password-changed', 'mfa-locked', 'sign-in-code', 'confirm-code', 'access', 'access-discord', 'welcome', 'welcome-discord'];
 const ACCESS_LINK = 'https://app.example.test/hq/create-account#token=preview-token';
 const LOGIN_LINK = 'https://app.example.test/hq/login';
 const DISCORD_LINK = 'https://discord.gg/preview';

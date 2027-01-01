@@ -14,7 +14,10 @@ export type BridgeKind =
   | 'oauth_code'
   | 'mail_cap'
   | 'mfa_lock'
-  | 'social_intent';
+  | 'social_intent'
+  | 'sign_in_code'
+  | 'confirm_code'
+  | 'code_limit';
 
 export const BRIDGE_KINDS: readonly BridgeKind[] = [
   'link_invite',
@@ -27,6 +30,9 @@ export const BRIDGE_KINDS: readonly BridgeKind[] = [
   'mail_cap',
   'mfa_lock',
   'social_intent',
+  'sign_in_code',
+  'confirm_code',
+  'code_limit',
 ];
 
 export const LINK_KINDS: readonly BridgeKind[] = ['link_invite', 'link_signup', 'link_recovery', 'link_access'];
