@@ -1,4 +1,4 @@
-import { createHmac, createPublicKey, generateKeyPairSync } from 'node:crypto';
+import { createHmac, createPublicKey } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InvalidTokenError, KeySet, KeysUnavailableError, TokenVerifier } from '../../src/auth/verifier.ts';
 import { FakeApi, type Reply } from '../support/fake-api.ts';
@@ -137,8 +137,10 @@ describe('a token', () => {
   });
 
   it('cannot be checked with a key that is too short', async () => {
-    const short = generateKeyPairSync('rsa', { modulusLength: 1024 }).publicKey.export({ format: 'jwk' });
-    const verifier = verifierFor({ body: { keys: [{ ...short, kid: 'key-1' }] } });
+    // Half of the modulus: a public key of 1024 bits, without making a weak key pair.
+    const whole = publicKey('key-1');
+    const n = Buffer.from(whole.n as string, 'base64url').subarray(128).toString('base64url');
+    const verifier = verifierFor({ body: { keys: [{ ...whole, n }] } });
     await expect(verifier.verify(makeToken(CLAIMS))).rejects.toBeInstanceOf(KeysUnavailableError);
   });
 });
