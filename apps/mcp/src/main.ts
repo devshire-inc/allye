@@ -1,10 +1,10 @@
 import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { loadSettings, SettingsError, VERSION } from './config.ts';
+import { FEATURES } from './features.ts';
 import { createHttpMode } from './http.ts';
 import { configureLogging, getLogger, wantsJsonLog } from './logging.ts';
 import { describeError } from './observability.ts';
-import { FEATURES } from './server.ts';
 import { startStdioMode } from './stdio.ts';
 
 const logger = getLogger('allye_mcp.main');

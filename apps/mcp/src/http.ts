@@ -248,6 +248,8 @@ async function serve(
   features: Features,
 ): Promise<Answer> {
   const web = await toWebRequest(request, payload);
+  // The SDK shows this request to every handler, and no handler may see the token.
+  web.headers.delete('Authorization');
   // The SDK refuses a client that does not accept an event stream too. None is ever sent.
   web.headers.set('Accept', 'application/json, text/event-stream');
   const era = (await isLegacyRequest(web, payload)) ? 'legacy' : 'modern';

@@ -1,8 +1,8 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { request as httpRequest, type Server } from 'node:http';
-import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY } from '@modelcontextprotocol/server';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY, Server as McpServer } from '@modelcontextprotocol/server';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHttpMode } from '../src/http.ts';
 import { configureLogging } from '../src/logging.ts';
 import type { Features } from '../src/server.ts';
@@ -147,6 +147,24 @@ describe.each(['2025-06-18', '2025-11-25', '2026-07-28'])('a client of revision 
       status: 401,
       body: { error: 'invalid_token' },
     });
+  });
+
+  it('has a token that no handler can read', async () => {
+    const seen: Headers[] = [];
+    const connect = McpServer.prototype.connect;
+    const spy = vi.spyOn(McpServer.prototype, 'connect').mockImplementation(function (this: McpServer, transport) {
+      this.use('tools/list', (request, ctx, next) => {
+        if (ctx.http?.req) seen.push(ctx.http.req.headers);
+        return next(request, ctx);
+      });
+      return connect.call(this, transport);
+    });
+    expect((await post(ana, ...inRevision(revision, 'tools/list'), address())).status).toBe(200);
+    spy.mockRestore();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.get('content-type')).toBe('application/json');
+    expect(seen[0]?.has('authorization')).toBe(false);
+    expect(JSON.stringify([...(seen[0] ?? [])])).not.toContain('eyJ');
   });
 
   it('gets no subscription and no event stream', async () => {

@@ -1,5 +1,5 @@
 import { ProtocolError, ProtocolErrorCode, Server } from '@modelcontextprotocol/server';
-import type { AllyeApi } from './api/client.ts';
+import type { AllyeApi, Json } from './api/client.ts';
 import { AllyeApiError, explainPlanLimit, McpHttpError, PLAN_LIMIT_CODE } from './api/errors.ts';
 import type { Caller } from './api/http.ts';
 import { VERSION } from './config.ts';
@@ -11,13 +11,13 @@ const logger = getLogger('allye_mcp');
 /** The revisions that open with `initialize`. The first one answers a client that asks for an unknown one. */
 export const SESSION_REVISIONS = ['2025-06-18', '2025-11-25'];
 
-type Json = Readonly<Record<string, unknown>>;
-
 /** Everything that belongs to one request. Nothing here may outlive it or be shared. */
 export interface RequestContext {
-  api: AllyeApi;
-  caller: Caller;
-  kbBaseUrl: string;
+  readonly api: AllyeApi;
+  readonly caller: Caller;
+  readonly kbBaseUrl: string;
+  /** The teams of the person, once `loadTeams` read them for this request. */
+  teams?: readonly Json[];
 }
 
 export interface ToolResult {
@@ -29,6 +29,8 @@ export interface Tool {
   name: string;
   description: string;
   inputSchema: { type: 'object'; [keyword: string]: unknown };
+  /** Not ported yet: clients do not see it. */
+  isStub?: true;
   run(args: Json, context: RequestContext): Promise<ToolResult>;
 }
 
@@ -36,8 +38,7 @@ export interface Prompt {
   name: string;
   description?: string;
   arguments?: { name: string; description?: string; required?: boolean }[];
-  /** The text that the client sends as the person. */
-  render(args: Json): string;
+  render(args: Readonly<Record<string, string>>): { description: string; text: string };
 }
 
 export interface Resource {
@@ -53,9 +54,6 @@ export interface Features {
   resources: readonly Resource[];
 }
 
-/** What this server offers. */
-export const FEATURES: Features = { tools: [], prompts: [], resources: [] };
-
 export interface ServerOptions {
   features: Features;
   context: RequestContext;
@@ -66,7 +64,9 @@ export interface ServerOptions {
 }
 
 /** One protocol server for one caller: a new one per HTTP request, one for the whole stdio session. */
-export function createServer({ features, context, era, onFailure }: ServerOptions): Server {
+export function createServer({ features, context: session, era, onFailure }: ServerOptions): Server {
+  // A stdio session has many requests, and what one of them read must not be old data for the next.
+  const newContext = (): RequestContext => ({ ...session });
   const server = new Server(
     { name: 'allye', version: VERSION },
     { capabilities: { tools: {}, prompts: {}, resources: {}, logging: {} }, supportedProtocolVersions: SESSION_REVISIONS },
@@ -83,7 +83,7 @@ export function createServer({ features, context, era, onFailure }: ServerOption
   // The instructions cost two calls to the API: only the message that opens a session loads them.
   for (const method of ['initialize', 'server/discover']) {
     server.use(method, (request, ctx, next) =>
-      guarded(async () => ({ instructions: await loadInstructions(context.api), ...(await next(request, ctx)) })),
+      guarded(async () => ({ instructions: await loadInstructions(session.api), ...(await next(request, ctx)) })),
     );
   }
 
@@ -92,7 +92,7 @@ export function createServer({ features, context, era, onFailure }: ServerOption
   }));
   server.setRequestHandler('tools/call', ({ params }) =>
     guarded(async () => {
-      const { text, isError } = await callTool(features.tools, params.name, params.arguments ?? {}, context);
+      const { text, isError } = await callTool(features.tools, params.name, params.arguments ?? {}, newContext());
       return { content: [{ type: 'text', text }], ...(isError ? { isError } : {}) };
     }),
   );
@@ -104,8 +104,8 @@ export function createServer({ features, context, era, onFailure }: ServerOption
     guarded(() => {
       const prompt = features.prompts.find(({ name }) => name === params.name);
       if (!prompt) throw new Error(`"Unknown prompt '${params.name}'"`);
-      const text = prompt.render(params.arguments ?? {});
-      return { messages: [{ role: 'user', content: { type: 'text', text } }] };
+      const { description, text } = prompt.render(params.arguments ?? {});
+      return { description, messages: [{ role: 'user', content: { type: 'text', text } }] };
     }),
   );
 
@@ -117,7 +117,7 @@ export function createServer({ features, context, era, onFailure }: ServerOption
     guarded(async () => {
       const resource = features.resources.find(({ uri }) => uri === params.uri);
       if (!resource) throw new Error(`Unsupported resource URI: ${params.uri}`);
-      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: await resource.read(context) }] };
+      return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: await resource.read(newContext()) }] };
     }),
   );
 

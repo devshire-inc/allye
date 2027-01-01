@@ -9,10 +9,13 @@ import { McpHttpError } from '../src/api/errors.ts';
 import type { Caller } from '../src/api/http.ts';
 import { ServiceCredential } from '../src/api/service-credential.ts';
 import { VERSION } from '../src/config.ts';
+import { FEATURES } from '../src/features.ts';
 import { createHttpMode } from '../src/http.ts';
 import { configureLogging } from '../src/logging.ts';
-import { createServer, FEATURES } from '../src/server.ts';
+import { createServer } from '../src/server.ts';
+import { TOOLS } from '../src/tools/index.ts';
 import { closedAddress, FakeApi, type ApiCall, type Reply } from './support/fake-api.ts';
+import { meaningOf } from './support/schema.ts';
 import { httpSettings } from './support/settings.ts';
 import { KEY_SET, makeToken, type TokenChanges } from './support/sign-in.ts';
 
@@ -52,7 +55,7 @@ interface Exchange {
   response: { status: number; headers: Record<string, string>; body: unknown };
 }
 
-const definitions: { tools: { name: string }[]; prompts: { name: string }[]; resources: { uri: string }[] } = load('definitions');
+const definitions: { tools: { name: string; description: string; inputSchema: unknown }[]; prompts: { name: string }[]; resources: { uri: string }[] } = load('definitions');
 const calls: { clock: string; kbBaseUrl: string; person: { userId: string; grantId: string; resource: string }; calls: Call[]; messages: Message[] } =
   load('calls');
 const http: { issuer: string; claims: Record<string, unknown>; exchanges: Exchange[] } = load('http');
@@ -128,41 +131,45 @@ function expectHttpError(failure: unknown, recorded: Recorded): void {
   });
 }
 
-describe('tools', () => {
-  it('offers only tools, prompts and resources of the contract', () => {
-    const names = (list: readonly { name: string }[]): string[] => list.map(({ name }) => name);
-    expect(names(definitions.tools)).toEqual(expect.arrayContaining(names(FEATURES.tools)));
-    expect(names(definitions.prompts)).toEqual(expect.arrayContaining(names(FEATURES.prompts)));
-    expect(definitions.resources.map(({ uri }) => uri)).toEqual(expect.arrayContaining(FEATURES.resources.map(({ uri }) => uri)));
-  });
-
-  // A tool that is not built yet shows as skipped, by name.
-  for (const definition of definitions.tools) {
-    const tool = FEATURES.tools.find(({ name }) => name === definition.name);
-    it.skipIf(!tool)(`${definition.name} has the recorded definition and answers`, async () => {
-      const { name, description, inputSchema } = tool!;
-      expect({ name, description, inputSchema }).toEqual(definition);
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date(calls.clock) });
-      for (const call of calls.calls.filter((candidate) => candidate.tool === definition.name)) {
-        const { result, failure } = await ask(call, 'tools/call', { name: call.tool, arguments: call.arguments });
-        if (call.httpError) {
-          expectHttpError(failure, call);
-          continue;
-        }
-        const [content] = (result?.content ?? []) as { text: string }[];
-        const text = steady(content?.text ?? '');
-        expect(Boolean(result?.isError), call.name).toBe(call.result?.isError);
-        if (!call.validation) expect(text, call.name).toBe(call.result?.text);
-        // The words after the field name may differ, our own sentences may not.
-        for (const problem of call.validation ?? []) {
-          expect(text, call.name).toContain(problem.field);
-          expect(text, call.name).toContain(problem.text ?? '');
-        }
-      }
-      vi.useRealTimers();
-    });
-  }
+it('offers the tools, prompts and resources of the contract, in its order', () => {
+  // A stub has its place too, so that nobody can forget a tool.
+  expect(TOOLS.map(({ name }) => name)).toEqual(definitions.tools.map(({ name }) => name));
+  expect(FEATURES.prompts.map(({ render: _render, ...definition }) => definition)).toEqual(definitions.prompts);
+  expect(FEATURES.resources.map(({ read: _read, ...definition }) => definition)).toEqual(definitions.resources);
 });
+
+for (const definition of definitions.tools) {
+  const tool = FEATURES.tools.find(({ name }) => name === definition.name);
+  const recorded = calls.calls.filter((call) => call.tool === definition.name);
+  if (!tool) {
+    it.skip(`pending, still a stub: ${definition.name} (${recorded.length} calls)`);
+    continue;
+  }
+  describe(`the tool ${definition.name}`, () => {
+    it('has the recorded description and fields', () => {
+      expect(tool.description).toBe(definition.description);
+      expect(meaningOf(tool.inputSchema)).toEqual(meaningOf(definition.inputSchema));
+    });
+
+    it.each(recorded)('$name', async (call) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(calls.clock) });
+      const { result, failure } = await ask(call, 'tools/call', { name: call.tool, arguments: call.arguments }).finally(() => vi.useRealTimers());
+      if (call.httpError) {
+        expectHttpError(failure, call);
+        return;
+      }
+      const [content] = (result?.content ?? []) as { text: string }[];
+      const text = steady(content?.text ?? '');
+      expect(Boolean(result?.isError)).toBe(call.result?.isError);
+      if (!call.validation) expect(text).toBe(call.result?.text);
+      // The words after the field name may differ, our own sentences may not.
+      for (const problem of call.validation ?? []) {
+        expect(text).toContain(problem.field);
+        expect(text).toContain(problem.text ?? '');
+      }
+    });
+  });
+}
 
 describe('messages', () => {
   const isBuilt = ({ method, params, failure }: Message): boolean => {
