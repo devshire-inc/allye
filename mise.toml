@@ -1,0 +1,3 @@
+# The versions are in .node-version and in packageManager of package.json: mise reads them there.
+[settings]
+idiomatic_version_file_enable_tools = ["node", "bun"]

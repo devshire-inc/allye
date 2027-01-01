@@ -7,7 +7,8 @@ export const partial = "allye-api";
 
 export default defineRailway(() => {
   const allyeApi = service("allye-api", {
-    start: "npm start",
+    // The image starts the API itself. The build folder is the root of the repository.
+    build: { builder: "DOCKERFILE", dockerfilePath: "apps/api/Dockerfile" },
     healthcheck: "/health",
     healthcheckTimeout: 300,
     deploy: {

@@ -1,0 +1,276 @@
+name: Check
+
+# Checks every pull request, also one from a fork, and every push to develop and main: a release needs a green check on
+# its commit. It uses no secret, no environment and no runner of our own. There is no path filter: the job `check` always
+# gives a result, so it can be the one required check. The parts to check come from scripts/check-push.sh, like the check
+# before a push. The Python MCP server has only that local check.
+
+on:
+  pull_request:
+  push:
+    branches: ["develop", "main"]
+
+permissions:
+  contents: read
+
+# A new push replaces the check of the same pull request. On develop and main each commit keeps its own check: a cancelled
+# one would stop the release of that commit.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      # A pull request is checked as its merge into the target branch, whose first parent is that branch.
+      # A push to develop or main can hold many commits, so it checks everything.
+      - name: Find the parts to check
+        id: parts
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            parts="$(bash scripts/check-push.sh parts HEAD^1 | tr '\n' ' ')"
+          else
+            parts="api desktop scripts web"
+          fi
+          echo "Parts: $parts"
+          echo "parts= $parts " >> "$GITHUB_OUTPUT"
+
+  # Always: it is short, and documents can name a wrong Node version too.
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - &bun
+        name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - &node
+        name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+      - &install
+        name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: One Node version, one Bun version, one lockfile
+        run: node scripts/check-tools.mjs --repository
+      - name: Test the scripts and the workflows
+        run: node --test scripts/*.test.mjs
+
+  api:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' api ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - name: Lint
+        run: bun run lint
+      - name: Types
+        run: bun run typecheck
+      - name: Build
+        run: bun run build
+
+  api-unit:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' api ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - name: Unit tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: bun run test:unit --shard="$SHARD/3"
+
+  api-integration:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' api ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres: &postgres
+        image: pgvector/pgvector:0.8.1-pg16
+        env:
+          # A test word for a database that ends with the job, not a secret.
+          POSTGRES_PASSWORD: test
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/allye_oauth_test
+      OAUTH_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/allye_oauth_test
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - name: Prepare the test database
+        run: node scripts/oauth-v2/database.cjs prepare
+      - name: Integration tests
+        run: bun run test:integration --forceExit
+      - name: Tests of the migration runner
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/allye_migrations_test
+        run: bun run db:migrate:test
+
+  web:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' web ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - name: Lint
+        run: bun run lint
+      - name: Types
+        run: bun run typecheck
+      - name: Build
+        run: bun run build
+      - name: Check bundle budget
+        run: bun run check:bundle
+
+  web-test:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' web ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - name: Tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: bun run test --shard="$SHARD/4"
+
+  desktop:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' desktop ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - *install
+      - name: Lint
+        run: bun run lint
+      - name: Types
+        run: bun run typecheck
+      # The Linux files, like in a release. desktop-build.yml makes those of every system and starts the app.
+      - name: Build
+        run: bun run build
+
+  # The production image of the API, with files in the build folder that must never get into it.
+  image:
+    needs: parts
+    if: contains(needs.parts.outputs.parts, ' api ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres: *postgres
+    steps:
+      - *checkout
+      - *bun
+      - *node
+      - name: Put files with test words in the build folder
+        run: |
+          set -euo pipefail
+          for file in .env apps/api/.env apps/api/certs/marker.pem apps/api/src/marker.key; do
+            echo "test-word" > "$file"
+          done
+      - name: Build
+        run: docker build --file apps/api/Dockerfile --tag allye-api .
+      - name: Check the files of the image
+        run: |
+          set -euo pipefail
+          container="$(docker create allye-api)"
+          docker export "$container" | tar -t > "$RUNNER_TEMP/files"
+          docker rm "$container" > /dev/null
+          node scripts/check-image.mjs "$RUNNER_TEMP/files"
+      # Every value is made for this start, or a test word.
+      - name: Start it and read its health
+        run: |
+          set -euo pipefail
+          node scripts/start-image.mjs allye-api postgresql://postgres:test@127.0.0.1:5432/postgres
+
+  check:
+    needs: [parts, repository, api, api-unit, api-integration, web, web-test, desktop, image]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A job may be skipped only when its part is not in the list.
+      - name: Every needed job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          failed="$(jq -r '
+            (.parts.outputs.parts // "") as $parts
+            | {"api": "api", "api-unit": "api", "api-integration": "api", "image": "api", "web": "web", "web-test": "web", "desktop": "desktop"} as $part
+            | to_entries[]
+            | $part[.key] as $own
+            | select(.value.result != "success")
+            | select((.value.result == "skipped" and $own != null and ($parts | contains(" \($own) ") | not)) | not)
+            | "\(.key): \(.value.result)"' <<<"$NEEDS")"
+          if [ -n "$failed" ]; then
+            echo "::error::these jobs did not pass: ${failed//$'\n'/, }"
+            exit 1
+          fi
+          echo "All checks passed."

@@ -13,8 +13,8 @@
  * Output: counts, plus the ids of non-normalizable apps only. URLs are never printed.
  *
  * Usage (after the deploy that adds the column, before the spec-3 MCP deploy):
- *   npm run db:backfill-app-repo-normalized -- --dry-run   # report only
- *   npm run db:backfill-app-repo-normalized                # write
+ *   bun run db:backfill-app-repo-normalized --dry-run   # report only
+ *   bun run db:backfill-app-repo-normalized                # write
  */
 
 import { PrismaClient } from '@prisma/client';

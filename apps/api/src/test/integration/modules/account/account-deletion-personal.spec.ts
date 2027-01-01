@@ -35,6 +35,9 @@ describeDb('account deletion: personal data in one transaction (ALY-245.3)', () 
   let planId: string;
 
   beforeAll(async () => {
+    // `prisma db push` cannot create the retention function that the deletion calls.
+    const { applyAgentRuns } = require('../../agent-runs/agent-runs-apply.cjs') as { applyAgentRuns(): Promise<{ present: boolean }> };
+    expect(await applyAgentRuns()).toMatchObject({ present: true });
     moduleRef = await Test.createTestingModule({ imports: [DatabaseModule] }).compile();
     prisma = moduleRef.get(PrismaService);
     service = new AccountDeletionService(new AccountRepository(), new TenantPurgeService());

@@ -9,6 +9,14 @@ on:
       - "apps/api/**"
       - "!apps/api/docs/**"
       - "!apps/api/*.md"
+      # What the image of the API is built from, outside its folder.
+      - "package.json"
+      - "bun.lock"
+      - "bunfig.toml"
+      - ".node-version"
+      - "tsconfig.base.json"
+      - ".dockerignore"
+      - ".railwayignore"
       - ".github/workflows/api-prod.yml"
   workflow_dispatch:
 
@@ -40,19 +48,25 @@ jobs:
         with:
           persist-credentials: false
 
+      # No cache in this file: a job with an environment uses nothing that another job stored.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version-file: apps/api/package.json
-          cache: "npm"
-          cache-dependency-path: apps/api/package-lock.json
+          node-version-file: .node-version
 
+      # Only the tools of the root and the API.
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile --filter allye-core --filter @allye-core/api
 
-      # Tests run locally before merge; the runner only builds and deploys.
+      # check.yml runs the tests. Railway builds the image; this build only stops a broken commit before the migrations.
       - name: Build application
-        run: npm run build
+        run: bun run build
 
       # Without it, the value of the repository would count. The word "unset" stands for: use DATABASE_URL_PROD.
       - name: Check the migration address setting
@@ -117,16 +131,17 @@ jobs:
           fi
 
       - name: Install Railway CLI
-        # The version of the lockfile, installed by npm ci. The npm package downloads the program itself, which no
+        # The version of the lockfile, installed by bun install. The package downloads the program itself, which no
         # lockfile covers: SHA256 is the file "railway" in railway-v<VERSION>-x86_64-unknown-linux-musl.tar.gz of the
         # release on github.com/railwayapp/cli. Only this one command goes on PATH.
         env:
           VERSION: 5.91.2
           SHA256: 033be923f1947a7774a557be6f22f88540b310c51419c572b6c02d04bd89e843
+        working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
           if [ ! -x node_modules/.bin/railway ]; then
-            echo "::error::@railway/cli is not in the lockfile of apps/api"
+            echo "::error::@railway/cli is not in bun.lock"
             exit 1
           fi
           if ! echo "$SHA256  node_modules/@railway/cli/bin/railway" | sha256sum --check --status; then
@@ -562,11 +577,12 @@ jobs:
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_PROD }}
           RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+        # Uploads the root, limited by .railwayignore, because apps/api/Dockerfile needs the lockfile.
         # The build output stays out of the public log: it is in the deployment on Railway.
         working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
-          railway up apps/api --path-as-root --service "$RAILWAY_SERVICE_ID" --ci > "$RUNNER_TEMP/railway-up.log" 2>&1 || {
+          railway up . --path-as-root --service "$RAILWAY_SERVICE_ID" --ci > "$RUNNER_TEMP/railway-up.log" 2>&1 || {
             status=$?
             echo "::error::Railway production deploy failed with exit status $status; read the build log of the deployment on Railway."
             exit "$status"

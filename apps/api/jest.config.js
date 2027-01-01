@@ -20,7 +20,10 @@ module.exports = {
       statements: 50,
     },
   },
-  testEnvironment: 'node',
+  // Node, plus an own database for each integration file.
+  testEnvironment: '<rootDir>/test/database-environment.cjs',
+  // More processes make the computer unusable and the tests slower.
+  maxWorkers: 4,
   // Only stops a hang: on a busy machine a correct test can take longer than the 5 seconds of the default.
   testTimeout: 30000,
   moduleNameMapper: {

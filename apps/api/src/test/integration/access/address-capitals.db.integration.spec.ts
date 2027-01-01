@@ -15,7 +15,7 @@ import { describeDb } from '../modules/projects/projects-db.harness.js';
  * ALY-94 D-11: an address typed with other capitals is the same address, for a live and for a removed person, on real
  * PostgreSQL. Public signup is closed (ALY-237), so its two private paths are called directly; each case stops at the
  * first call that would create something at the provider.
- * Run alone: npx jest --runInBand --forceExit --testPathPatterns "access/address-capitals"
+ * Run alone: bunx jest --runInBand --forceExit --testPathPatterns "access/address-capitals"
  */
 // ciOnly
 describeDb('an address in other capitals is the same one (ALY-94)', () => {

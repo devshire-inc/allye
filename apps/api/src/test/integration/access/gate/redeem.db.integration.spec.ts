@@ -21,7 +21,7 @@ import { describeDb } from '../../modules/projects/projects-db.harness.js';
  * `node scripts/oauth-v2/database.cjs prepare`, which already has the gated_access columns). GoTrue is a fake
  * directory (SupabaseService is never constructed); everything else is the real RedeemService, repositories and
  * Postgres. Rows are tagged by a random per-test tag in the email and cleaned up by tracked ids.
- * Run alone: OAUTH_DATABASE_URL=<url> DATABASE_URL=<url> NODE_ENV=test npx jest --runInBand --forceExit --testPathPatterns "test/integration/access/gate/redeem"
+ * Run alone: OAUTH_DATABASE_URL=<url> DATABASE_URL=<url> NODE_ENV=test bunx jest --runInBand --forceExit --testPathPatterns "test/integration/access/gate/redeem"
  */
 // ciOnly
 describeDb('redeem on PostgreSQL (ALY-243.4 AC-06, AC-08, AC-09, AC-21, AC-22)', () => {

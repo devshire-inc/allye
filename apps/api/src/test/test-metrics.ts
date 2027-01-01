@@ -13,7 +13,7 @@ import { appendFileSync } from "node:fs";
  * never throws). `target` is advisory (for example the NFR-01 500 ms p95): printed, never asserted.
  *
  * Shared contract of the ALY-54 slices: later slices may ADD exports; never change these.
- * No jest globals here: `npm run build` compiles this file with the application.
+ * No jest globals here: `bun run build` compiles this file with the application.
  */
 
 /** Options of `recordMetric`. */

@@ -10,7 +10,8 @@ const eslint = new ESLint({ cwd: APP });
 
 async function errorsOf(file: string, code: string) {
   const [res] = await eslint.lintText(code, { filePath: path.join(APP, file) });
-  return res.messages.filter((m) => m.severity === 2);
+  // The fixtures export more than components, which another rule refuses; it says nothing about the KB.
+  return res.messages.filter((m) => m.severity === 2 && m.ruleId !== "react-refresh/only-export-components");
 }
 async function expectViolation(file: string, code: string, text: RegExp) {
   const errors = await errorsOf(file, code);

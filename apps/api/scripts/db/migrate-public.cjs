@@ -38,7 +38,7 @@ function publicError(error) {
   const facts = [...new Set(text.match(FILES))];
   if (state) facts.push(`SQLSTATE ${state}`);
   else if (code) facts.push(code);
-  return `${facts.join(', ') || 'unknown error'}. The text is not shown in a public log: read the Postgres log of the Supabase project, or run "npm run db:migrate:status" from your own device.`;
+  return `${facts.join(', ') || 'unknown error'}. The text is not shown in a public log: read the Postgres log of the Supabase project, or run "bun run db:migrate:status" from your own device.`;
 }
 
 if (require.main === module) {

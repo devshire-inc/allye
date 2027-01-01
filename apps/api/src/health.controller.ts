@@ -10,11 +10,12 @@ export class HealthController {
   @ApiOperation({ summary: "Healthcheck" })
   @ApiOkResponse({
     description: "Service status",
-    schema: { example: { status: "ok", release: "3f2c1e0" } },
+    schema: { example: { status: "ok", release: "3f2c1e0", node: "26" } },
   })
   getHealth() {
     // APP_RELEASE_SHA is stamped by the deploy workflow so it can tell when the new
     // build is live before running post-deploy database migrations.
-    return { status: "ok", release: process.env.APP_RELEASE_SHA ?? null };
+    // Only the major version of Node is public; the start log has the exact one.
+    return { status: "ok", release: process.env.APP_RELEASE_SHA ?? null, node: process.version.slice(1).split(".")[0] };
   }
 }
