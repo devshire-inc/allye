@@ -7,7 +7,7 @@ import { describeDb } from '../modules/projects/projects-db.harness.js';
  * ALY-301 D-02, D-03, D-05 on real PostgreSQL: the read and the guarded write of the password reset use one Prisma
  * filter, which the unit tests only see through a stand-in. Needs the disposable loopback *_oauth_test database
  * (`node scripts/oauth-v2/database.cjs prepare`); a skipped run is never evidence.
- * Run alone: npx jest --runInBand --forceExit --testPathPatterns "access/pending-signup"
+ * Run alone: bunx jest --runInBand --forceExit --testPathPatterns "access/pending-signup"
  */
 // ciOnly
 describeDb('pending signup conditions on PostgreSQL (ALY-301)', () => {

@@ -30,7 +30,7 @@ TODO: what this migration changes and why (link the task).
   fs.writeFileSync(path.join(folder, '00_schema.sql'), `-- ${id}: phase pre, runs in its own transaction before the deploy.
 -- Directives (optional, must be in this leading comment block):
 --   -- allye:lock-timeout=10s   -- allye:statement-timeout=5min   -- allye:no-transaction
--- Paste the output of: npx prisma migrate diff --from-schema-datamodel <base.prisma> --to-schema-datamodel prisma/schema.prisma --script
+-- Paste the output of: bunx prisma migrate diff --from-schema-datamodel <base.prisma> --to-schema-datamodel prisma/schema.prisma --script
 -- and harden it (precondition guards that RAISE EXCEPTION, ADD VALUE IF NOT EXISTS, ...).
 
 `);

@@ -1,11 +1,11 @@
 name: Desktop publish
 
-# A tag vX.Y.Z, which only the owner can create, publishes the desktop app as a GitHub release (ALY-368 D-24, D-39).
+# A tag vX.Y.Z, which only the owner can create, makes a draft GitHub release with the desktop app (ALY-368 D-24, D-39).
 # verify: the commit is on main and its checks are green. build: no publishing right. publish: no code of the
 # repository or of a dependency runs, only the files of the build are uploaded, after the owner's approval.
 # A tag cannot be moved, so look at the commit before you create it: it needs at least one green check and none that
-# failed or still runs. A commit that changes only docs or the mobile app has none: tag a later or earlier commit, or
-# first start desktop-build.yml by hand on main while that commit is its last one.
+# failed or still runs. check.yml and codeql.yml give every commit of main one. The daily audit.yml counts too when it
+# failed on that commit.
 #   gh api "repos/devshire-inc/allye/commits/<commit>/check-runs?filter=latest" --jq '.check_runs[] | [.name, .conclusion]'
 
 on:
@@ -84,8 +84,8 @@ jobs:
           merge-multiple: true
           path: files
 
-      # The release stays a draft until every file is there. A published release cannot be changed, so an existing
-      # one is an error. Only a release with the desktop files is marked as latest: the app reads its update there.
+      # The release stays a draft: nobody else sees it, and no app updates to it, before signed updates exist. The notes
+      # come from the merged pull requests, in the groups of .github/release.yml. An existing release is an error.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,6 +99,5 @@ jobs:
               exit 1
             fi
           done
-          gh release create "$TAG" files/* --verify-tag --draft --title "Allye $TAG" --notes "Allye $TAG"
-          gh release edit "$TAG" --draft=false --latest
-          echo "Release $TAG published."
+          gh release create "$TAG" files/* --verify-tag --draft --title "Allye $TAG" --generate-notes
+          echo "Draft release $TAG created."

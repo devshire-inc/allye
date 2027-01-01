@@ -15,7 +15,7 @@
  * The flip stays refused until the HML sweep commits measured v2 thresholds.
  *
  * Usage:
- *   npm run -s db:flip-embedding-version -- --to v2
+ *   bun run --silent db:flip-embedding-version --to v2
  *
  * stdout, exactly these shapes (exit 0 only on FLIP ALLOWED, 1 on a refusal, 2 on bad arguments):
  *   COUNT <table> total=<n> missing_v2=<n>      (memories, api_endpoint_embeddings)

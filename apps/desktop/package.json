@@ -8,18 +8,23 @@
   "homepage": "https://allye.devshire.app",
   "scripts": {
     "dev": "tsup src-electron/main.ts src-electron/preload.ts --format cjs --outDir dist-main --external electron --watch --onSuccess \"electron .\"",
-    "prebuild": "node -e \"try{require('fs').rmSync('dist',{recursive:true})}catch{}\" && node -e \"try{require('fs').rmSync('dist-main',{recursive:true})}catch{}\"",
-    "build": "tsup src-electron/main.ts src-electron/preload.ts --format cjs --outDir dist-main --external electron && cd ../web && bun run build:desktop && cd ../desktop && node -e \"require('fs').cpSync('../web/dist','dist',{recursive:true})\" && electron-builder --config electron-builder.yml",
-    "pack": "electron-builder --config electron-builder.yml --dir"
+    "compile": "node -e \"for (const dir of ['dist', 'dist-main']) require('fs').rmSync(dir, { recursive: true, force: true })\" && tsup src-electron/main.ts src-electron/preload.ts --format cjs --outDir dist-main --external electron && bun run --cwd ../web build:desktop --outDir ../desktop/dist --emptyOutDir",
+    "build": "bun run compile && electron-builder --config electron-builder.yml --publish never",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "pack": "bun run compile && electron-builder --config electron-builder.yml --dir"
   },
   "dependencies": {},
   "devDependencies": {
+    "@electron/fuses": "^2.1.0",
+    "@types/node": "catalog:",
+    "electron": "33.4.11",
+    "electron-builder": "^26",
     "electron-log": "^5.4.3",
     "electron-updater": "^6",
-    "@electron/fuses": "^2.1.0",
-    "electron": "33.4.11",
-    "electron-builder": "^25",
+    "eslint": "catalog:",
     "tsup": "^8",
-    "typescript": "^5"
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:"
   }
 }

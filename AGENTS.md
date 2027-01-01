@@ -11,18 +11,28 @@ holds every part of it:
 | `apps/api` | NestJS API with Prisma and PostgreSQL | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
 | `apps/mcp-py` | MCP server in Python | [apps/mcp-py/README.md](apps/mcp-py/README.md) |
 
-The web, desktop and mobile apps are one **bun** workspace. `apps/api` uses npm and `apps/mcp-py` uses Python; both are installed
-from their own folder. How to test: [TESTING.md](TESTING.md).
+The TypeScript apps are one **Bun** workspace with one lockfile, `bun.lock`; `apps/mcp-py` uses Python and is installed from its
+own folder. How to test: [TESTING.md](TESTING.md).
 
-## Commands (web and desktop)
+- **Bun installs and starts scripts, Node runs the programs** and the tests: never `bun <file>`, `--bun`, npm or npx (`bunx` for
+  a tool of the lockfile). Why: [docs/adr/node-26-and-bun.md](docs/adr/node-26-and-bun.md).
+- **The Node version is only in `.node-version`, the Bun version only in `packageManager` of the root `package.json`.** Only
+  the Dockerfile of the API repeats them, and `node scripts/check-tools.mjs --repository` compares.
+- **Shared versions** (TypeScript, Zod, Node types, ESLint) are in the `catalog` of the root `package.json`; an app writes `catalog:`.
+  Version overrides are there too, each under the package that needs it.
+- **Install scripts** run only for `trustedDependencies`. A new name there needs a reason and a change of `scripts/check-tools.test.mjs`.
+
+## Commands
 
 ```bash
 # From the root:
-bun install              # install the workspace
+bun install              # install every TypeScript app
+bun run lint             # also typecheck, test and build: every app, or one app from its folder
 bun run dev:web          # web dev server, http://localhost:3000/hq/ (/api is proxied to :3001)
 bun run dev:desktop      # Electron and the web dev server
 bun run build:web        # build the web app
-bun run check:push       # before a push: lint, types, affected tests, build
+bun run --cwd apps/desktop pack   # the packed desktop app of this system, in apps/desktop/dist-electron
+bun run check:push       # before a push: lint, types, affected tests, build of what changed
 
 # From apps/web:
 bun run lint             # ESLint, includes the layer rule of src/v2
@@ -33,7 +43,10 @@ bun run test             # everything
 bun run build && bun run check:bundle   # production build and the size limit of the first load
 ```
 
-GitHub Actions only deploys. Every check runs on your machine before a push.
+`check.yml` checks every pull request, and `check` must be green. Run `check:push` first: it is faster.
+
+**Lint:** one shared setup in `eslint.config.js` of the root, extended by each app; every rule is an error. The findings of before
+are in `eslint-suppressions.json` of each app: never add one. After you correct one, run `bun run lint --prune-suppressions` there.
 
 ## Conventions
 

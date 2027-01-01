@@ -21,6 +21,9 @@ import {
   seedProjectsTenant,
 } from '../modules/projects/projects-db.harness.js';
 
+// The access tokens of this file have no scopes, like the ones from before scopes existed.
+Object.assign(process.env, { PAT_REQUIRE_SCOPES: 'false', PAT_LEGACY_FULL_ACCESS_UNTIL: '2999-01-01T00:00:00Z' });
+
 /**
  * ALY-192 AC-08 (and BR-02, AC-10, AC-19) on real PostgreSQL (ciOnly: skipped locally without OAUTH_DATABASE_URL,
  * failed in CI without it; a skipped run is never evidence, it is owed to the CI run_integration dispatch).

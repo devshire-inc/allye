@@ -10,7 +10,7 @@ import { describeDb } from '../modules/projects/projects-db.harness.js';
  * ALY-302 AC-01, AC-04, AC-06, AC-09, AC-10, AC-11 on real PostgreSQL: the relation filters, the two locks and the rollback,
  * which the unit tests only see on a fake. Needs the disposable loopback *_oauth_test database (DATABASE_URL =
  * OAUTH_DATABASE_URL, `node scripts/oauth-v2/database.cjs prepare`); a skipped run is never evidence.
- * Run alone: npx jest --runInBand --forceExit --testPathPatterns "access-manager-protection.db"
+ * Run alone: bunx jest --runInBand --forceExit --testPathPatterns "access-manager-protection.db"
  */
 // ciOnly
 describeDb('access manager protection on PostgreSQL (ALY-302)', () => {

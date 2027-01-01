@@ -28,7 +28,7 @@ import {
  * ALY-305 AC-01, AC-02, AC-03, AC-05, AC-06, AC-11 (DELETE), AC-17, AC-18 on real PostgreSQL, with two organizations:
  * the conditional writes, the two locks, the seat count and every reader of the membership. Needs the disposable
  * loopback *_oauth_test database (`node scripts/oauth-v2/database.cjs prepare`); a skipped run is never evidence.
- * Run alone: npx jest --runInBand --forceExit --testPathPatterns "member-status-per-organization.db"
+ * Run alone: bunx jest --runInBand --forceExit --testPathPatterns "member-status-per-organization.db"
  */
 // ciOnly
 describeDb('member status per organization on PostgreSQL (ALY-305)', () => {

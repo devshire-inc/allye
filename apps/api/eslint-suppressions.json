@@ -1,0 +1,2468 @@
+{
+  "prisma/seed.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "scripts/backfill-embeddings-v2.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 5
+    }
+  },
+  "scripts/db/lib/check.cjs": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "scripts/db/migrate-public.cjs": {
+    "no-regex-spaces": {
+      "count": 1
+    }
+  },
+  "scripts/db/waitlist-ops.cjs": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "scripts/flip-embedding-version.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 6
+    }
+  },
+  "scripts/oauth-v2/provider.test.cjs": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "scripts/reencrypt-secrets.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 3
+    }
+  },
+  "src/access/auth-bridge/mfa-bridge.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/access/auth/auth.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 19
+    }
+  },
+  "src/access/auth/auth.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/access/auth/authentication.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 40
+    }
+  },
+  "src/access/auth/invite.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/access/auth/oauth-bridge/oauth-bridge.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/access/auth/signup.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/access/gate/invite-codes.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/access/hook-credentials/hook-credentials.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/access/hook-credentials/hook-pairings.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/access/jwt/jwt.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/access/pat/pat.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/access/permissions/access-groups/access-groups.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/access/permissions/access-groups/access-groups.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/access/permissions/guards/auth.guard.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    }
+  },
+  "src/access/permissions/guards/mcp-request-boundary.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/access/permissions/interceptors/team-required.interceptor.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/access/permissions/mcp-delegation.service.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/access/supabase/supabase.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    },
+    "no-useless-catch": {
+      "count": 3
+    }
+  },
+  "src/common/http/auth-boundary-error.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/common/http/exceptions.filter.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/common/http/prisma-exception.filter.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/common/http/response.interceptor.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/common/logging/logger.module.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/common/logging/logger.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/common/logging/types/log-event.interface.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/common/security/user-throttler.guard.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/database/prisma.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/account/account.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/activity-events/activity-events.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/activity-events/activity-events.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/modules/activity-events/infrastructure/activity-events.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/agent-runs/agent-runs.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/api-catalog/api-catalog.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 27
+    }
+  },
+  "src/modules/api-catalog/infrastructure/api-catalog.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "no-useless-escape": {
+      "count": 2
+    }
+  },
+  "src/modules/audit/audit.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/audit/infrastructure/audit-config.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/modules/audit/infrastructure/audit-logs.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    },
+    "no-useless-escape": {
+      "count": 32
+    }
+  },
+  "src/modules/audit/interceptors/audit.interceptor.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/modules/comments/comments.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/modules/comments/comments.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/comments/infrastructure/comments.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/embeddings/embeddings.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/modules/epics/epics.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/events/dto/sse-event.dto.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/events/events.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/modules/events/events.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/events/interfaces/sse-event.interface.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/attachments/attachments.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/modules/kb/attachments/filename.ts": {
+    "no-control-regex": {
+      "count": 1
+    },
+    "no-irregular-whitespace": {
+      "count": 2
+    },
+    "no-misleading-character-class": {
+      "count": 3
+    }
+  },
+  "src/modules/kb/attachments/magic-bytes.ts": {
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/content-guard/content-rules.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/context/source-context.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/links/kb-links.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/kb/move/move.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/pages/copy.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/pages/kb-pages.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/modules/kb/personal/capture.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/policy/kb-principal.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/kb/presence/presence.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/kb/search/search.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/search/tenant-settings.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/kb/sections/kb-sections.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/modules/kb/spaces/kb-space-activity.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/spaces/kb-spaces.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/trash/trash-purge.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/trash/trash.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/modules/kb/usage/kb-usage.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/kb/versions/kb-versions.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/live/live-bus.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/live/live.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/live/push/push.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/live/requests/requests.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/modules/members/infrastructure/members.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/members/members.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/memories/memories.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 25
+    }
+  },
+  "src/modules/memories/memory-route-scopes.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 5
+    }
+  },
+  "src/modules/oauth/oauth-grants.controller.ts": {
+    "no-control-regex": {
+      "count": 2
+    }
+  },
+  "src/modules/organization/organization.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/projects/project-apps-resolve.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/projects/project-apps.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/modules/projects/projects.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/projects/shared/projects-request-context.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/skills/dto/skill-distribution.dto.ts": {
+    "@typescript-eslint/no-empty-object-type": {
+      "count": 1
+    }
+  },
+  "src/modules/skills/infrastructure/skill-lifecycle.repository.ts": {
+    "@typescript-eslint/no-empty-object-type": {
+      "count": 4
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/modules/skills/skills.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 60
+    }
+  },
+  "src/modules/skills/skills.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 23
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/modules/specs/domain/spec-anchor-parser.ts": {
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "src/modules/specs/specs.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 24
+    }
+  },
+  "src/modules/storage/storage.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/tasks/project-insights.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/tasks/tasks.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    }
+  },
+  "src/modules/team-members/team-members.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/modules/teams/teams.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/terms/terms.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/todo-items/dto/no-nul.validator.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/modules/todo-items/infrastructure/todo-checklist.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/todo-items/infrastructure/todo-items.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/modules/todo-items/infrastructure/todo-position.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/modules/todo-items/infrastructure/todo-views.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/modules/todo-items/todo-dates.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/todo-items/todo-items.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/modules/todo-items/todo-items.mapper.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/todo-items/todo-spec-link.resolver.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/todo-items/user-throttler.guard.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/modules/user-llm-providers/user-llm-providers.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/modules/user-settings/user-settings.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/modules/users/infrastructure/users.repository.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/modules/users/users.controller.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/modules/users/users.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/factories.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/access/credential-lifecycle-removal.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/access/deleted-team-sign-in.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/test/integration/access/ended-sessions.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/access/gate/invite-codes.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/access/gate/social-complete.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/access/identity-context.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 1
+    }
+  },
+  "src/test/integration/access/plan-limit-members.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/access/session-organization.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/access/token-organization.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/common/security/reencryption.db.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/integration/migrations/alpha-plan-limits.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/integration/migrations/core-documents-drop.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/integration/migrations/credential-organization.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/drop-legacy-documentation.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 3
+    }
+  },
+  "src/test/integration/migrations/exposure-cleanup.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/integration/migrations/helpers/no-transaction-file.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/hook-client-kinds.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/kb-core-documents-mcp-modules.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/kb-core-documents-text.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/plans-and-usage-limits.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/rls-anon-exposure.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/team-follows-project.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/integration/migrations/uploads-private-content-inventory-verify.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/migrations/uploads-private-content-rewrite.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/account/account-deletion-personal.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/account/account-export.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/api-catalog/api-catalog-deleted-team.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/api-catalog/api-catalog-draft-search.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/api-catalog/api-catalog-list-team.db.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/auth-realdb/invite-tenant-scope.db.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/authz-matrix/authz-matrix.harness.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/authz-matrix/bfla.matrix.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/authz-matrix/team-header.matrix.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/kb-realdb/kb-redact.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/kb-realdb/kb-vector.spec.ts": {
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/kb/kb-limits.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/kb/kb-logging.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/kb/kb-move.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/kb/kb-pages.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/kb/kb-personal.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/memories-realdb/access-flush.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/memories-realdb/dual-write.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/integration/modules/memories-realdb/graph-visibility.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 16
+    }
+  },
+  "src/test/integration/modules/memories-realdb/list-reader.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/integration/modules/memories/full-graph.routing.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/memories/memory-scope-fallback.save.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/memories/memory-scope.harness.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/oauth/oauth-artifact-cleanup.db.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/oauth/postgres-oidc.adapter.integration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 5
+    }
+  },
+  "src/test/integration/modules/organization/organization.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/projects/deleted-team.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/projects/projects-db.harness.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/projects/projects-http.harness.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/integration/modules/projects/projects.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/integration/modules/skills/compatibility.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/skills/distribution-install.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/integration/modules/skills/maintainer-grants.authorization.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/test/integration/modules/skills/skills-team-filter.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/specs/specs.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/tasks/projects-flow.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/integration/modules/tasks/tasks.http.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/integration/modules/team-members/team-members-tenant.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/integration/modules/todo-items/todo-items-v2.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/integration/modules/todo-items/todo-items.db.integration.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/mocks.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/support/route-census.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 13
+    }
+  },
+  "src/test/unit/access/auth-bridge/auth-bridge.config.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/auth-bridge/fake-gotrue.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/auth-bridge/mfa-bridge.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 12
+    }
+  },
+  "src/test/unit/access/auth-bridge/mfa-ticket.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/access/auth/auth.controller.account-throttle.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/test/unit/access/auth/auth.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/test/unit/access/auth/auth.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/test/unit/access/auth/authentication.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/test/unit/access/auth/invite.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/access/auth/link-redemption.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/auth/oauth-bridge.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 68
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/access/auth/profile.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/auth/signup.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/gate/create-account.tx.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/access/gate/gate.config.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/access/gate/orphan-gotrue.cleanup.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/access/gate/redeem.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/access/gate/social-complete.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 29
+    }
+  },
+  "src/test/unit/access/gate/social-gate.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 26
+    }
+  },
+  "src/test/unit/access/identity/pending-signup.fake.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/access/jwt/jwt.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/access/pat/pat.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/access/pat/pat.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/access/permissions/access-groups/access-groups.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 13
+    }
+  },
+  "src/test/unit/access/permissions/access-groups/access-groups.last-holder.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/access/permissions/access-groups/access-groups.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/test/unit/access/permissions/access-groups/dto/update-access-group.dto.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/access/permissions/access-groups/infrastructure/access-groups.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/access/permissions/access-groups/permission-holders.fake.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/access/permissions/fresh-reauth.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 1
+    }
+  },
+  "src/test/unit/access/permissions/guards/auth.guard.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 43
+    },
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/permissions/guards/hook-credential.guard.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 1
+    }
+  },
+  "src/test/unit/access/permissions/guards/permissions.guard.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/test/unit/access/permissions/guards/team-scope.guard.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/access/permissions/guards/tenant-security.guard.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/access/permissions/interceptors/team-required.interceptor.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/access/permissions/mcp-delegation-routes.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 16
+    }
+  },
+  "src/test/unit/access/permissions/permission-set-parity.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/permissions/permissions.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/access/security/identity-cache.regression.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/access/security/mfa-admin-reset.regression.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/architecture/app-routes-no-documentation.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 3
+    }
+  },
+  "src/test/unit/architecture/core-documents-routes-removed.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 3
+    }
+  },
+  "src/test/unit/architecture/hook-credential-route-census.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 4
+    }
+  },
+  "src/test/unit/architecture/legacy-fixture-not-a-migration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/architecture/pat-route-scopes.census.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 2
+    }
+  },
+  "src/test/unit/architecture/permissions-guard.census.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 3
+    }
+  },
+  "src/test/unit/architecture/route-census.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 1
+    }
+  },
+  "src/test/unit/architecture/route-disposition.census.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/architecture/sudo-route-census.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 5
+    }
+  },
+  "src/test/unit/architecture/workflow-embedding-secrets.spec.ts": {
+    "no-regex-spaces": {
+      "count": 1
+    }
+  },
+  "src/test/unit/common/client-ip/edge-client-ip.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/common/http/api-error.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/common/http/exceptions.filter.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/test/unit/common/http/prisma-exception.filter.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/common/http/request-started-at.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/common/http/response.interceptor.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/test/unit/common/logging/correlation.middleware.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 30
+    }
+  },
+  "src/test/unit/common/logging/error-logging.filter.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/common/logging/logger.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/common/logging/redact-sensitive.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 16
+    }
+  },
+  "src/test/unit/common/mail/mail-templates.spec.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/test/unit/common/plan-limits/plan-limits.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/common/security/reencryption.service.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    },
+    "@typescript-eslint/no-this-alias": {
+      "count": 1
+    }
+  },
+  "src/test/unit/common/security/user-throttler.guard.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 4
+    }
+  },
+  "src/test/unit/config/body-parser.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/config/edge-proxy.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/config/trust-proxy.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/database/database-tls.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 1
+    }
+  },
+  "src/test/unit/database/prisma-tls.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/migrations/access-manager-groups-every-right-migration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/migrations/agent-runs-migration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 4
+    }
+  },
+  "src/test/unit/migrations/archive-drop-core-documents.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/migrations/embedding-v2-dimension.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/migrations/kb-core-documents-mcp-modules.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/migrations/live-push-endpoint-unique-migration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/migrations/live-request-options-migration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/migrations/live-requests-migration.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/account/account-export.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/activity-events/activity-events.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/activity-events/activity-events.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/test/unit/modules/activity-events/infrastructure/activity-events.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/api-catalog/api-catalog-version-search.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/api-catalog/api-catalog.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    }
+  },
+  "src/test/unit/modules/api-catalog/api-catalog.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 28
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/api-catalog/infrastructure/api-catalog.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/test/unit/modules/audit/audit.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/audit/audit.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    }
+  },
+  "src/test/unit/modules/audit/infrastructure/audit-config.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/audit/infrastructure/audit-logs.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "no-useless-escape": {
+      "count": 8
+    }
+  },
+  "src/test/unit/modules/audit/interceptors/audit.interceptor.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/audit/skill-audit-event.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/audit/skills-audit.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/comments/comments.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/comments/comments.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/comments/infrastructure/comments-resolution.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/comments/infrastructure/comments.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/embeddings/active-v2-doc-writes.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/embeddings/dual-write.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 13
+    }
+  },
+  "src/test/unit/modules/embeddings/embedding-coverage.service.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/embeddings/embeddings.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/test/unit/modules/embeddings/embeddings.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/embeddings/version-search.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/epics/epic-status.recalculator.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/epics/epics.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/events/events.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    },
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 18
+    }
+  },
+  "src/test/unit/modules/events/infrastructure/events.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/gemini-rate-limiter/gemini-rate-limiter.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/kb/attachments-download.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/attachments-orphans.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/kb/attachments/attachments-purge.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/kb/attachments/attachments-repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/attachments/attachments-sweep-sql.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/attachments/attachments.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 16
+    }
+  },
+  "src/test/unit/modules/kb/attachments/fakes.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/authz-harness.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/kb/content-guard/content-guard-rules.spec.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/kb-embedding-config.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/kb/limits/kb-rate-limiter.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/limits/pages-limits.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/kb/links/kb-links.hook.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/links/kb-links.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/mission-ref.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/kb/model-change.spec.ts": {
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/move.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    }
+  },
+  "src/test/unit/modules/kb/pages/kb-page-resolver.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/kb/pages/kb-pages.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 18
+    }
+  },
+  "src/test/unit/modules/kb/pages/kb-pages.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 16
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    },
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/personal.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/test/unit/modules/kb/policy/kb-principal.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/kb/policy/readable-space-ids.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/kb/rrf.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/search.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/kb/sections/kb-sections.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/sections/section-outline.spec.ts": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/spaces/kb-space-activity.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/kb/spaces/kb-space-orphaning.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/kb/spaces/kb-space-provisioning.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/test/unit/modules/kb/spaces/kb-spaces.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/kb/spaces/kb-spaces.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/modules/kb/trash.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/kb/trash/kb-trash.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/usage/kb-usage.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/versions/kb-versions.history.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/kb/versions/kb-versions.save.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/live/live-bus.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/live/live-coalescer.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/live/live-read.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/live/live-repository-task-rows.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/live/live-sink.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 53
+    }
+  },
+  "src/test/unit/modules/live/live-spec-progress.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/live/live.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/live/push.service.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/llm/adapter-contract.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/test/unit/modules/llm/embedding-v2-config.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/llm/openrouter-embedding.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/llm/openrouter-llm.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/llm/openrouter-qwen-embedding.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/llm/rate-limiter.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/members/infrastructure/members.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/members/members.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/memories/active-v2-writes.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 50
+    }
+  },
+  "src/test/unit/modules/memories/conflict-resolver.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/memories/dto/memory-dtos.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/memories/dual-write-repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/modules/memories/dual-write.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 45
+    }
+  },
+  "src/test/unit/modules/memories/infrastructure/memories.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 29
+    }
+  },
+  "src/test/unit/modules/memories/infrastructure/memory-relations.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/memories/log-redaction.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 23
+    }
+  },
+  "src/test/unit/modules/memories/memories.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 48
+    }
+  },
+  "src/test/unit/modules/memories/memories.module.providers.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/memories/memories.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 32
+    }
+  },
+  "src/test/unit/modules/memories/memory-access-queue.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/modules/memories/memory-graph.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 26
+    }
+  },
+  "src/test/unit/modules/memories/memory-retention.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/test/unit/modules/memories/memory-save-idempotency.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 44
+    }
+  },
+  "src/test/unit/modules/memories/memory-scope.guard.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/memories/memory-scope.pipeline.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/memories/memory-skill-link.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/memories/merged-decision.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/test/unit/modules/memories/mutation-guards.spec.ts": {
+    "no-regex-spaces": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/memories/prompt-injection.corpus.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/modules/memories/relation-classifier.link-decided.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/test/unit/modules/memories/relation-classifier.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/memories/relocation.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 16
+    }
+  },
+  "src/test/unit/modules/memories/save-deadline.spec.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/memories/save-resolution-log.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 118
+    }
+  },
+  "src/test/unit/modules/memories/sector-classifier.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/memories/smart-memory.characterization.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 89
+    }
+  },
+  "src/test/unit/modules/memories/smart-memory.merged-decision.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 63
+    }
+  },
+  "src/test/unit/modules/memories/smart-memory.save-deadline.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 198
+    }
+  },
+  "src/test/unit/modules/memories/smart-memory.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 169
+    }
+  },
+  "src/test/unit/modules/memories/team-header-mode.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 12
+    }
+  },
+  "src/test/unit/modules/organization/infrastructure/organization.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/organization/organization.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/projects/infrastructure/projects.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/projects/project-apps-resolve.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/projects/project-apps-resolve.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/projects/project-apps.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/projects/projects-test-helpers.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/projects/projects.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/projects/read-routes.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 39
+    }
+  },
+  "src/test/unit/modules/projects/shared/key-allocator.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/projects/shared/legacy-key.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/projects/shared/list-latency.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/projects/shared/project-access.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/projects/shared/project-activity.recorder.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/projects/shared/project-events.publisher.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 13
+    }
+  },
+  "src/test/unit/modules/skills/distribution-contract.spec.ts": {
+    "no-regex-spaces": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/skills/infrastructure/skill-distribution.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 33
+    }
+  },
+  "src/test/unit/modules/skills/infrastructure/skill-lifecycle.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/test/unit/modules/skills/infrastructure/skill-maintainer-grants.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/skills/infrastructure/skills.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/skills/integrity.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/skills/marketplace-retirement.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/test/unit/modules/skills/marketplace-retirement.read-surfaces.spec.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/skills/skill-distribution.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/skills/skill-lifecycle.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 18
+    }
+  },
+  "src/test/unit/modules/skills/skills.audit.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 43
+    }
+  },
+  "src/test/unit/modules/skills/skills.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    }
+  },
+  "src/test/unit/modules/skills/skills.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/skills/wave2-lifecycle.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/modules/specs/infrastructure/specs.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 12
+    }
+  },
+  "src/test/unit/modules/specs/spec-insights.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/specs/spec-progress.recalculator.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/test/unit/modules/specs/spec-relations.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/test/unit/modules/specs/spec-transitions.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 16
+    }
+  },
+  "src/test/unit/modules/specs/spec-versions.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/specs/specs-membership-auth.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/specs/specs-test-helpers.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/specs/specs.mappers.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/specs/specs.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 13
+    }
+  },
+  "src/test/unit/modules/storage/sanitize-filename.spec.ts": {
+    "no-control-regex": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/storage/storage-cleanup-safety.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/storage/storage-cleanup.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/storage/storage-entity-auth.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    },
+    "no-control-regex": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/storage/storage.controller.entity-auth.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/storage/storage.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/storage/storage.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/storage/storage.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 35
+    }
+  },
+  "src/test/unit/modules/tasks/domain/task-graph.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/tasks/domain/task-state-machine.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/tasks/infrastructure/tasks.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/tasks/project-insights.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/tasks/task-bulk-update.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    }
+  },
+  "src/test/unit/modules/tasks/task-bulk.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 19
+    }
+  },
+  "src/test/unit/modules/tasks/task-dependencies.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 27
+    }
+  },
+  "src/test/unit/modules/tasks/task-transitions.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 19
+    }
+  },
+  "src/test/unit/modules/tasks/tasks-test-helpers.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/tasks/tasks.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/modules/team-members/infrastructure/team-members.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/team-members/team-in-tenant.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/team-members/team-members.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/teams/infrastructure/teams.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/teams/teams.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/tenant-users/infrastructure/tenant-users.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/tenant-users/tenant-users.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/tenants/tenants.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/terms/terms.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/test/unit/modules/terms/terms.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/terms/terms.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/todo-items/infrastructure/todo-items.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-checklist.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 31
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-hardening.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items-v2.owner-scope.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items.audit.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items.http.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items.legacy-contract.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items.owner-scope.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 32
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-items.spec-wiring.http.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-position.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 18
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-spec-link.resolver.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 47
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-test-helpers.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-test-helpers.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 22
+    }
+  },
+  "src/test/unit/modules/todo-items/todo-view-query.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/test/unit/modules/todo-items/user-throttler.guard.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/user-llm-providers/user-llm-providers.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/user-llm-providers/user-llm-providers.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/test/unit/modules/user-settings/dto/update-user-settings.dto.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/user-settings/infrastructure/user-settings.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/user-settings/user-settings.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/test/unit/modules/user-settings/user-settings.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/test/unit/modules/users/infrastructure/users.repository.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 34
+    }
+  },
+  "src/test/unit/modules/users/users.controller.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/test/unit/modules/users/users.own-access-group.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/test/unit/modules/users/users.place-in-group.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/test/unit/modules/users/users.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  }
+}

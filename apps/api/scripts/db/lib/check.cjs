@@ -170,7 +170,7 @@ async function evaluateDrift({ status, stdout = '', stderr = '', baseRef, query,
   if (unexplained.length > 0 || tolerated.length === 0) {
     throw new Error(
       `Schema drift: db/migrations applied on top of ${baseRef} do not produce prisma/schema.prisma.\n${stdout}${stderr}` +
-        '\nGenerate the missing SQL with: npx prisma migrate diff --from-url <db> --to-schema-datamodel prisma/schema.prisma --script',
+        '\nGenerate the missing SQL with: bunx prisma migrate diff --from-url <db> --to-schema-datamodel prisma/schema.prisma --script',
     );
   }
   const all = [...new Set(tolerated)];
@@ -182,7 +182,7 @@ async function evaluateDrift({ status, stdout = '', stderr = '', baseRef, query,
 }
 
 function prisma(root, args, databaseUrl) {
-  return spawnSync(process.execPath, [path.join(root, 'node_modules/prisma/build/index.js'), ...args], {
+  return spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), ...args], {
     cwd: root,
     env: { ...process.env, DATABASE_URL: databaseUrl },
     encoding: 'utf8',

@@ -45,7 +45,7 @@ async function main() {
       await pool.query('CREATE EXTENSION IF NOT EXISTS vector');
       const tables = await pool.query(`SELECT tablename FROM pg_tables WHERE schemaname='public'`);
       if (tables.rowCount === 0) {
-        const result = spawnSync(process.execPath, [path.join(root, 'node_modules/prisma/build/index.js'), 'db', 'push', '--skip-generate'], { cwd: root, env: { ...process.env, DATABASE_URL: connectionString }, stdio: 'inherit' });
+        const result = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push', '--skip-generate'], { cwd: root, env: { ...process.env, DATABASE_URL: connectionString }, stdio: 'inherit' });
         if (result.status !== 0) throw new Error('Disposable schema initialization failed');
       }
       const exists = (await pool.query(`SELECT to_regclass('public.oauth_grants') AS name`)).rows[0].name;
