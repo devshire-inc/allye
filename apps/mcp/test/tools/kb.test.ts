@@ -10,7 +10,7 @@ import { kb } from '../../src/tools/kb.ts';
 import { closedAddress, FakeApi, type Reply } from '../support/fake-api.ts';
 
 const contract: { responses: Record<string, Record<string, unknown>>; routes: { delegated: boolean; response_type: string | null }[] } =
-  JSON.parse(readFileSync(new URL('../../../mcp-py/tests/fixtures/kb/contract.json', import.meta.url), 'utf8'));
+  JSON.parse(readFileSync(new URL('../fixtures/kb/contract.json', import.meta.url), 'utf8'));
 
 const BASE = 'https://app.allye.app';
 const SHORT = 'k7Xp3mQ9ab';

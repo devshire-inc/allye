@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { outlineOf, READ_CAP, truncateMarkdown } from '../../src/kb/sections.ts';
 
 const corpus: { documents: { id: string; markdown: string }[] } = JSON.parse(
-  readFileSync(new URL('../../../mcp-py/tests/fixtures/kb/markdown-corpus.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../fixtures/kb/markdown-corpus.json', import.meta.url), 'utf8'),
 );
 const length = (text: string): number => [...text].length;
 

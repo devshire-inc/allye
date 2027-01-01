@@ -38,7 +38,12 @@ const strength = (value: unknown): string => (value === null || value === undefi
 // Text of other people ---------------------------------------------------------------------------
 
 // Marker text that an untrusted body must never be able to reproduce.
-const MARKER = /\[(?=\s*(?:(?:BEGIN|END)\s*untrusted\s*team\s*data|your\s*own\s*memory))/giu;
+const BLANK = '[\\s\\x1c-\\x1f\\x85]*';
+// `ı` reads as an `i`, and the flag does not fold it.
+const MARKER = new RegExp(
+  `\\[(?=${BLANK}(?:(?:BEG[iı]N|END)${BLANK}untrusted${BLANK}team${BLANK}data|your${BLANK}own${BLANK}memory))`,
+  'giu',
+);
 
 /** `value` where no text can pass as a marker of a record, also with look-alike or hidden characters. */
 function defang(value: unknown): string {

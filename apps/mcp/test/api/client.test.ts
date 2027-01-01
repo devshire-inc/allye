@@ -37,7 +37,7 @@ const failureOf = (work: Promise<unknown>) => work.then(() => undefined, (error:
 describe('the routes', () => {
   it('are all open to MCP, apart from the health and the grant check', () => {
     const list = JSON.parse(
-      readFileSync(new URL('../../../mcp-py/tests/fixtures/mcp-delegation-routes.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../fixtures/mcp-delegation-routes.json', import.meta.url), 'utf8'),
     ) as { routes: string[] };
     const withoutNames = (route: string): string => route.replace(/:\w+/g, ':');
     const open = new Set(list.routes.map(withoutNames));
