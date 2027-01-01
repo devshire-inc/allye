@@ -21,7 +21,7 @@ import { InvalidTokenError, KeySet, KeysUnavailableError, TokenVerifier, type Cl
 import type { HttpSettings, Settings } from './config.ts';
 import { getLogger } from './logging.ts';
 import { newRequestId } from './observability.ts';
-import { createServer, SESSION_REVISIONS, type Features } from './server.ts';
+import { completeInitialize, createServer, SESSION_REVISIONS, type Features } from './server.ts';
 
 const logger = getLogger('allye_mcp.transport.http');
 
@@ -235,7 +235,7 @@ function parseMessage(body: Buffer, revision: string | string[] | undefined): { 
   if (method !== 'initialize' && revision !== undefined && !REVISIONS.has(String(revision))) {
     return badRequest('Unsupported MCP protocol version');
   }
-  return { payload: { ...payload, jsonrpc: '2.0', method } };
+  return { payload: completeInitialize({ ...payload, jsonrpc: '2.0', method }) };
 }
 
 /** Gives one message to a server object made for it, and always answers with one JSON body. */

@@ -198,6 +198,21 @@ it('50 requests of two people at the same time never mix', async () => {
   expect(count('/oauth/v2/jwks') + count('/oauth/v2/token')).toBeLessThanOrEqual(2);
 });
 
+// The Python server reads nothing of these params and opens the session.
+it.each<[string, object | null | undefined, string]>([
+  ['no params', undefined, '2025-06-18'],
+  ['null params', null, '2025-06-18'],
+  ['empty params', {}, '2025-06-18'],
+  ['only a revision', { protocolVersion: '2025-11-25' }, '2025-11-25'],
+  ['no revision', { capabilities: {}, clientInfo: { name: 'test', version: '1' } }, '2025-06-18'],
+  ['a client without a version', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test' } }, '2025-11-25'],
+])('opens a session for an initialize with %s', async (_name, params, revision) => {
+  const { status, body } = await post(ana, { jsonrpc: '2.0', id: 1, method: 'initialize', params });
+  expect(status).toBe(200);
+  expect(body.result).toMatchObject({ protocolVersion: revision, serverInfo: { name: 'allye' } });
+  expect(body.result?.instructions).toContain(ana.user);
+});
+
 it('works again without a restart after the sign-in service failed', async () => {
   const fresh = createHttpMode(httpSettings(api.url), features).listen(0, '127.0.0.1');
   await once(fresh, 'listening');

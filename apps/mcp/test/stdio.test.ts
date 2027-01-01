@@ -84,6 +84,19 @@ it('answers the recorded messages with only protocol messages on standard output
   expect(stranger.calls).toEqual([]);
 });
 
+it.each([
+  ['no params', undefined, '2025-06-18'],
+  ['empty params', {}, '2025-06-18'],
+  ['only a revision', { protocolVersion: '2025-11-25' }, '2025-11-25'],
+])('opens a session for an initialize with %s', async (_name, params, revision) => {
+  api.use(() => ({ body: { data: {} } }));
+  const { child, ask } = start({ ALLYE_API_URL: api.url });
+  expect((await ask({ id: 1, method: 'initialize', params })).result).toMatchObject({ protocolVersion: revision, serverInfo: { name: 'allye' } });
+  expect(await ask({ id: 2, method: 'ping' })).toMatchObject({ result: {} });
+  child.stdin.end();
+  await once(child, 'exit');
+});
+
 it('tells a client why the session cannot open, and opens it when the API is back', async () => {
   api.use(() => ({ status: 503, body: {} }));
   const { child, ask } = start({ ALLYE_API_URL: api.url });

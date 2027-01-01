@@ -5,7 +5,7 @@ import { McpHttpError } from './api/errors.ts';
 import type { Caller } from './api/http.ts';
 import type { Settings } from './config.ts';
 import { getLogger } from './logging.ts';
-import { createServer, type Features } from './server.ts';
+import { completeInitialize, createServer, type Features } from './server.ts';
 
 const logger = getLogger('allye_mcp.transport.stdio');
 
@@ -27,10 +27,15 @@ export function startStdioMode(settings: Settings & { stdio: object }, features:
   const connection = { apiUrl: settings.apiUrl, timeoutMs: settings.timeoutMs, credential: undefined };
   const context = { api: new AllyeApi(connection, caller), caller, kbBaseUrl: settings.kbBaseUrl };
   logger.info('STDIO transport awaiting input');
-  return serveStdio(({ era }) => createServer({ features, context, era, onFailure: describeFailure }), {
-    transport: new StdioServerTransport(),
+  const transport = new StdioServerTransport();
+  const handle = serveStdio(({ era }) => createServer({ features, context, era, onFailure: describeFailure }), {
+    transport,
     // Subscriptions are not offered.
     maxSubscriptions: 0,
     onerror: (error) => logger.debug('The protocol library reported a problem', { error_type: error.name }),
   });
+  // `serveStdio` has set its reader by now, and no input arrives before this function returns.
+  const deliver = transport.onmessage;
+  transport.onmessage = (message) => deliver?.(completeInitialize(message));
+  return handle;
 }

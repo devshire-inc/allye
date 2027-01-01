@@ -1,5 +1,5 @@
-import { ProtocolError, ProtocolErrorCode, Server } from '@modelcontextprotocol/server';
-import type { AllyeApi, Json } from './api/client.ts';
+import { PROTOCOL_VERSION_META_KEY, ProtocolError, ProtocolErrorCode, Server } from '@modelcontextprotocol/server';
+import { isObject, type AllyeApi, type Json } from './api/client.ts';
 import { AllyeApiError, explainPlanLimit, McpHttpError, PLAN_LIMIT_CODE } from './api/errors.ts';
 import type { Caller } from './api/http.ts';
 import { VERSION } from './config.ts';
@@ -10,6 +10,21 @@ const logger = getLogger('allye_mcp');
 
 /** The revisions that open with `initialize`. The first one answers a client that asks for an unknown one. */
 export const SESSION_REVISIONS = ['2025-06-18', '2025-11-25'];
+
+/**
+ * The Python server reads nothing of the params of `initialize`, and the SDK refuses a message without all
+ * of them. This adds what is missing, and never replaces a value. A message of revision 2026-07-28 and
+ * every other method stay as they are.
+ */
+export function completeInitialize<M extends object>(message: M): M {
+  const { method, params = null } = message as { method?: unknown; params?: unknown };
+  if (method !== 'initialize' || (params !== null && !isObject(params))) return message;
+  const given: Json = params ?? {};
+  if (isObject(given._meta) && PROTOCOL_VERSION_META_KEY in given._meta) return message;
+  const { protocolVersion = SESSION_REVISIONS[0], capabilities = {}, clientInfo = {} } = given;
+  const client = isObject(clientInfo) ? { name: 'unknown', version: 'unknown', ...clientInfo } : clientInfo;
+  return { ...message, params: { ...given, protocolVersion, capabilities, clientInfo: client } };
+}
 
 /** Everything that belongs to one request. Nothing here may outlive it or be shared. */
 export interface RequestContext {
