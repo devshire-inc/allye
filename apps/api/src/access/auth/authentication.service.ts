@@ -131,11 +131,6 @@ function socialLoginEvidenceMethods(): readonly string[] {
   return isPasswordsEnded() ? ["oauth"] : ["oauth", "password"];
 }
 
-/** True for a provider session that began with a one-time code or link of the provider: it proves no code of ours. */
-function beganWithProviderCode(amr: unknown): boolean {
-  return firstFactorAt(amr) === undefined && newestAmrEvidence(amr, ["otp", "magiclink"]) !== undefined;
-}
-
 /** When the first factor of this provider session was checked: its oldest password or social evidence. */
 function firstFactorAt(amr: unknown): number | undefined {
   if (!Array.isArray(amr)) return undefined;
@@ -1204,8 +1199,9 @@ export class AuthenticationService {
         throw bridgeError(HttpStatus.UNAUTHORIZED, MFA_TICKET_INVALID, MFA_TICKET_INVALID_MESSAGE);
       }
 
-      // Only a ticket says that a code of ours was the first factor
-      if (expectedUserId === undefined && beganWithProviderCode(amr)) {
+      // A provider session that began in any other way (one-time code, link, recovery) proves no first factor; only a ticket
+      // says that a code of ours was one
+      if (expectedUserId === undefined && firstFactorAt(amr) === undefined) {
         throw new UnauthorizedException('Sign in again.');
       }
 

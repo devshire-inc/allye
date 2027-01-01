@@ -4,6 +4,7 @@ import { AuthController } from '../../../../access/auth/auth.controller.js';
 import { PasswordService } from '../../../../access/auth/password.service.js';
 import { SessionEndService } from '../../../../access/auth/session-end.service.js';
 import { AuthService } from '../../../../access/auth/auth.service.js';
+import { JoinPassService } from '../../../../access/auth-bridge/join-pass.service.js';
 import { LinkService } from '../../../../access/auth-bridge/link.service.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { PermissionsGuard } from '../../../../access/permissions/guards/permissions.guard.js';
@@ -38,6 +39,8 @@ export class StatefulProvider {
   private serial = 0;
   /** Steps that answer 500, by name. */
   readonly broken = new Set<'read' | 'delete' | 'create' | 'link' | 'verify' | 'factors' | 'logout'>();
+  /** The provider gives a new account this id instead of the asked one. */
+  createsAs?: string;
   /** The provider answers a one-time token with the session of this account. */
   answersWith?: string;
 
@@ -56,7 +59,7 @@ export class StatefulProvider {
         if (failed) return failed;
         return this.accounts.delete(req.path.split('/')[3]) ? { status: 200, body: {} } : missing;
       })
-      .on('POST', '/admin/users', ({ body }) => down('create') ?? { status: 200, body: this.user(this.add({ id: body.id, email: body.email, confirmed: body.email_confirm, password: body.password })) })
+      .on('POST', '/admin/users', ({ body }) => down('create') ?? { status: 200, body: this.user(this.add({ id: this.createsAs ?? body.id, email: body.email, confirmed: body.email_confirm, password: body.password })) })
       .on('POST', '/admin/generate_link', ({ body }) => {
         const failed = down('link');
         if (failed) return failed;
@@ -166,6 +169,7 @@ export async function buildCodeFlow(gotrue: FakeGoTrue, options: { legacy?: bool
   const codes = new SignInCodeService(h.store as never, prisma, config, devices);
   const codeMail = new CodeMailService(codes, mail as never);
   const links = new LinkService(h.store as never);
+  Object.assign(h.authentication, { joinPasses: new JoinPassService(h.store as never, links) });
   const signIn = new CodeSignInService(codes, codeMail, h.store as never, links, prisma, h.supabase, h.authentication);
   const confirmation = new CodeConfirmService(codes, codeMail, prisma, h.authentication);
   /** Who calls the routes of a signed-in person, as AuthGuard puts it on the request. */
@@ -209,3 +213,10 @@ export async function buildCodeFlow(gotrue: FakeGoTrue, options: { legacy?: bool
 export type CodeFlow = Awaited<ReturnType<typeof buildCodeFlow>>;
 
 export const codeIn = (mail: { text: string } | undefined) => /^(\d{8}) is your code/m.exec(mail?.text ?? '')?.[1] as string;
+
+/** A promise that stays open until the test releases it. */
+export function held<T>() {
+  let release!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => (release = resolve));
+  return { promise, release };
+}

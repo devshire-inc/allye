@@ -3,7 +3,7 @@ jest.mock('../../../../config/environments.js', () => ({ getFrontendUrl: () => '
 import { createHash, randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { FakeGoTrue, captureLogs, type LogCapture } from '../auth-bridge/fake-gotrue.js';
-import { TOTP, buildCodeFlow, codeIn, type CodeFlow } from './code-flow.harness.js';
+import { TOTP, buildCodeFlow, codeIn, held, type CodeFlow } from './code-flow.harness.js';
 
 const ANA = { id: '11111111-1111-4111-8111-111111111111', email: 'Ana@example.test' };
 const BEN = { id: '22222222-2222-4222-8222-222222222222', email: 'ben@example.test' };
@@ -78,6 +78,35 @@ describe('sign in with a mailed code (ALY-373)', () => {
       await until(() => flow.mails.length === 5);
       // everybody but the limited address gets a mail
       expect(flow.mails.map((m) => m.to)).toEqual([BEN.email, ANA.email, 'nobody@example.test', 'invited@example.test', 'disabled@example.test']);
+    });
+
+    it('answers while the lookup and the mail are still open', async () => {
+      const lookup = held<void>();
+      const sending = held<void>();
+      const find = flow.prisma.user.findFirst.getMockImplementation()!;
+      flow.prisma.user.findFirst.mockImplementationOnce(async (query: unknown) => (await lookup.promise, find(query)));
+      const send = flow.mail.send.getMockImplementation()!;
+      flow.mail.send.mockImplementationOnce(async (message) => (await sending.promise, send(message)));
+
+      await http().post('/auth/code').send({ email: ANA.email }).timeout(2000).expect(202);
+      await until(() => flow.prisma.user.findFirst.mock.calls.length > 0);
+      expect(flow.mail.send).not.toHaveBeenCalled();
+      lookup.release();
+      await until(() => flow.mail.send.mock.calls.length > 0);
+      expect(flow.mails).toEqual([]);
+      sending.release();
+      await until(() => flow.mails.length > 0);
+      expect(flow.mails.map((m) => m.to)).toEqual([ANA.email]);
+    });
+
+    it('hands over the network address and the browser of the request', async () => {
+      const open = jest.spyOn(flow.codes, 'open');
+      const check = jest.spyOn(flow.codes, 'assertCheckAllowed');
+      await http().post('/auth/code').set('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0').send({ email: ANA.email }).expect(202);
+      await until(() => flow.mails.length > 0);
+      expect(flow.mails[0].text).toContain('from Firefox on Linux');
+      await verify({ requestId: 'A'.repeat(43), code: '00000000' }).expect(401);
+      for (const asked of [open, check]) expect(asked).toHaveBeenCalledWith(expect.objectContaining({ ip: expect.stringMatching(/127\.0\.0\.1$/) }));
     });
 
     it('a failing or throwing mail provider changes nothing in the answer and is logged without the address', async () => {
@@ -156,6 +185,19 @@ describe('sign in with a mailed code (ALY-373)', () => {
       const answer = await verify({ requestId, code });
       expect(answer.status).toBe(503);
       expect(cookieOf(answer)).toBeUndefined();
+      expect(flow.jwt.sign).not.toHaveBeenCalled();
+    });
+
+    it('a person without an organization gets a pass for their own invite link only', async () => {
+      flow.users[0].noOrganization = true;
+      const own = await flow.links.issue('invite', ANA.id, { payload: { tenantId: 't' } });
+      const answer = await signIn(ANA.email, { inviteLinkToken: own.linkToken });
+      expect([answer.status, answer.body]).toEqual([200, { joinPass: expect.any(String) }]);
+      expect(cookieOf(answer)).toBeUndefined();
+
+      flow.store.rows.clear();
+      const foreign = await flow.links.issue('invite', BEN.id, { payload: { tenantId: 't' } });
+      expect((await signIn(ANA.email, { inviteLinkToken: foreign.linkToken })).status).toBe(401);
       expect(flow.jwt.sign).not.toHaveBeenCalled();
     });
 
@@ -253,6 +295,14 @@ describe('sign in with a mailed code (ALY-373)', () => {
       expect(flow.provider.accounts.get(ANA.id)?.sessions.has(token)).toBe(false);
     });
 
+    it('a new provider account with another id than the asked one signs nobody in', async () => {
+      prepared();
+      flow.provider.createsAs = '33333333-3333-4333-8333-333333333333';
+      expect((await signIn(ANA.email)).status).toBe(503);
+      expect(gotrue.requests.at(-1)).toMatchObject({ method: 'POST', path: '/admin/users' });
+      expect(flow.jwt.sign).not.toHaveBeenCalled();
+    });
+
     it('a signup that only waits for its first confirmation becomes active; a failing provider does not lock it out', async () => {
       prepared();
       Object.assign(flow.users[0], { status: 'inactive', pendingSignup: true });
@@ -267,14 +317,14 @@ describe('sign in with a mailed code (ALY-373)', () => {
   });
 
   describe('a provider session is no proof of a code (AC-14)', () => {
-    it('an aal2 session that began with a one-time code of the provider is refused where provider tokens are still taken', async () => {
+    it.each(['otp', 'magiclink', 'recovery', 'token_refresh', undefined])('an aal2 session that began with %s is refused where provider tokens are still taken', async (method) => {
       await flow.app.close();
       gotrue.reset();
       flow = await buildCodeFlow(gotrue, { legacy: true });
       flow.users.push({ ...ANA, status: 'active' });
       const account = flow.provider.add({ ...ANA, confirmed: true, enrolled: true });
       const at = { timestamp: now() };
-      const own = flow.provider.session(account, 'aal2', [{ method: 'otp', ...at }, { method: 'totp', ...at }]);
+      const own = flow.provider.session(account, 'aal2', [...(method ? [{ method, ...at }] : []), { method: 'totp', ...at }]);
       await http().post('/auth/mfa/complete').send({ supabaseAccessToken: own.access_token }).expect(401);
       await http().post('/auth/social-login').send({ supabaseAccessToken: own.access_token }).expect(401);
       const password = flow.provider.session(account, 'aal2', [{ method: 'password', ...at }, { method: 'totp', ...at }]);
@@ -319,6 +369,13 @@ describe('sign in with a mailed code (ALY-373)', () => {
       const step = (await flow.oauth.exchange(answer.body.code, verifier)) as { mfaTicket: string };
       expect(step).toEqual({ mfaRequired: true, mfaEnrolled: true, mfaTicket: expect.any(String) });
       expect((await flow.tickets.load(step.mfaTicket, { purposes: ['login_mfa'] })).codeAt).toEqual(expect.any(Number));
+    });
+
+    it('an organization that demands a second factor: no mark either', async () => {
+      flow.users[0].mfaRequired = true;
+      const answer = await signIn(ANA.email, { codeChallenge });
+      expect([answer.status, answer.body]).toEqual([200, { code: expect.any(String) }]);
+      expect(cookieOf(answer)).toBeUndefined();
     });
 
     it('refusals come here too: no account, and no one-time code for a disabled person', async () => {

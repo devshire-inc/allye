@@ -3,7 +3,7 @@ jest.mock('../../../../config/environments.js', () => ({ getFrontendUrl: () => '
 import request from 'supertest';
 import { TEST_TENANT_ID } from '../../../factories.js';
 import { FakeGoTrue, captureLogs, type LogCapture } from '../auth-bridge/fake-gotrue.js';
-import { TOTP, buildCodeFlow, codeIn, type CodeFlow } from './code-flow.harness.js';
+import { TOTP, buildCodeFlow, codeIn, held, type CodeFlow } from './code-flow.harness.js';
 
 const ANA = { id: '11111111-1111-4111-8111-111111111111', email: 'Ana@example.test' };
 const BEN = { id: '22222222-2222-4222-8222-222222222222', email: 'ben@example.test' };
@@ -67,6 +67,28 @@ describe('confirming a sensitive action (ALY-373 AC-07, AC-08, AC-17, BR-08, BR-
       expect(now() - claims.auth_time).toBeLessThan(5);
       expect(claims.mfaVerifiedAt).toBeUndefined();
       expect((await verify(good)).status).toBe(401);
+    });
+
+    it('the 202 arrives while the lookup and the mail are still open', async () => {
+      const lookup = held<void>();
+      const sending = held<void>();
+      const until = async (done: () => boolean) => {
+        for (let i = 0; i < 200 && !done(); i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+      };
+      const find = flow.prisma.user.findFirst.getMockImplementation()!;
+      flow.prisma.user.findFirst.mockImplementationOnce(async (query: unknown) => (await lookup.promise, find(query)));
+      const send = flow.mail.send.getMockImplementation()!;
+      flow.mail.send.mockImplementationOnce(async (message) => (await sending.promise, send(message)));
+
+      await ask().timeout(2000).expect(202);
+      await until(() => flow.prisma.user.findFirst.mock.calls.length > 0);
+      expect(flow.mail.send).not.toHaveBeenCalled();
+      lookup.release();
+      await until(() => flow.mail.send.mock.calls.length > 0);
+      expect(flow.mails).toEqual([]);
+      sending.release();
+      await until(() => flow.mails.length > 0);
+      expect(flow.mails.map((m) => m.to)).toEqual([ANA.email]);
     });
 
     it('refuses a code of another person and a sign-in code', async () => {

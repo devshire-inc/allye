@@ -8,7 +8,7 @@ const { main } = require('./end-passwords.cjs');
 
 const KEY = 'service-key-sentinel';
 const ENV = { API_URL: 'https://api.example.test', SUPABASE_URL: 'https://ref.example.test', SUPABASE_SERVICE_ROLE_KEY: KEY };
-const WRITE = { ...ENV, DRY_RUN: 'false', CONFIRM: 'ref.example.test' };
+const WRITE = { ...ENV, DRY_RUN: 'false', CONFIRM: 'api.example.test ref.example.test' };
 const people = count => Array.from({ length: count }, (_, i) => ({ id: `id-${i}`, email: `p${i}@example.test`, password: `old-${i}`, app_metadata: { provider: 'email' } }));
 const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 
@@ -44,12 +44,13 @@ test('the default is a dry run: it counts and changes nothing', async () => {
     const r = await run({ env });
     assert.equal(r.puts.length, 0);
     assert.equal(r.code, 2);
+    assert.match(r.out, /^api: api\.example\.test\nprovider: ref\.example\.test\n/);
     assert.match(r.out, /accounts: 3\nto replace: 3\ndry run/);
   }
 });
 
 test('without the right confirmation nothing is called', async () => {
-  for (const CONFIRM of [undefined, '', 'yes', 'api.example.test']) {
+  for (const CONFIRM of [undefined, '', 'yes', 'api.example.test', 'ref.example.test', 'ref.example.test api.example.test', 'other.example.test ref.example.test', 'api.example.test other.example.test']) {
     const r = await run({ env: { ...WRITE, CONFIRM } });
     assert.deepEqual([r.code, r.calls.length], [1, 0]);
   }

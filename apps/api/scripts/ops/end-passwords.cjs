@@ -6,11 +6,12 @@
 // Usage (apps/api):
 //   API_URL=... SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/ops/end-passwords.cjs [--since <ISO time>]
 //   bun run passwords:end
-// Dry run by default: it only counts. It replaces only with DRY_RUN=false AND CONFIRM equal to the host of SUPABASE_URL.
+// Dry run by default: it only counts. It replaces only with DRY_RUN=false AND CONFIRM="<host of API_URL> <host of SUPABASE_URL>",
+// so that the API that was asked and the provider that is changed are both named.
 // It refuses while the API at API_URL still takes passwords: POST /api/auth/login must answer 410 PASSWORDS_ENDED.
 // Safe to repeat: an account that is done carries the time in its app_metadata and is skipped. With --since, accounts done
 // before that time are done again; use it when passwords were allowed again in between.
-// Exit code 0 only when nothing is left. Output: the host and counts; never an id, an address, a password or a key.
+// Exit code 0 only when nothing is left. Output: the two hosts and counts; never an id, an address, a password or a key.
 
 const { randomBytes } = require('node:crypto');
 
@@ -68,9 +69,10 @@ async function main({ argv = process.argv.slice(2), env = process.env, deps = {}
     const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
     if (!key) throw new Refusal('SUPABASE_SERVICE_ROLE_KEY is missing');
     const write = env.DRY_RUN === 'false';
+    log(`api: ${api.host}`);
     log(`provider: ${provider.host}`);
     log(`mode: ${write ? 'replace' : 'dry run'}`);
-    if (write && env.CONFIRM !== provider.host) throw new Refusal('CONFIRM must be the host of SUPABASE_URL');
+    if (write && env.CONFIRM !== `${api.host} ${provider.host}`) throw new Refusal('CONFIRM must be "<host of API_URL> <host of SUPABASE_URL>"');
 
     const login = await call(new URL('/api/auth/login', api), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     const answer = login && login.status === 410 ? await login.json().catch(() => null) : null;

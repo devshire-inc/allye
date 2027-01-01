@@ -548,6 +548,8 @@ describe('ALY-192 token typing, 30-day sessions and MFA assurance', () => {
 
   describe('AC-24, BR-09, D-16: MFA completion and social login take auth_time from the Supabase amr evidence (ALY-192.7)', () => {
     const INVALID_SOCIAL_LOGIN = { statusCode: 401, message: 'Invalid social login token', error: 'Unauthorized' };
+    /** A session with a second factor always began with a first one; a social login is proved by its `oauth` entry alone. */
+    const withPassword = (method: string, timestamp: number) => (method === 'totp' ? [{ method: 'password', timestamp }] : []);
     const completeMfa = () => auth.completeMfa(SUPABASE_TOKEN, { correlationId: 'corr-1' }) as Promise<{ accessToken: string; refreshToken: string }>;
     const socialLogin = () => auth.socialLogin({ supabaseAccessToken: SUPABASE_TOKEN }, { correlationId: 'corr-1' }) as Promise<{ accessToken: string; refreshToken: string }>;
     const supabaseSaysAmr = (amr: unknown) =>
@@ -557,7 +559,7 @@ describe('ALY-192 token typing, 30-day sessions and MFA assurance', () => {
       ['MFA completion', completeMfa, 'totp'],
       ['social login', socialLogin, 'oauth'],
     ])('%s answers 401 SESSION_EXPIRED for evidence 30 days and 1 s old and issues nothing', async (_label, issue, method) => {
-      supabaseSaysAmr([{ method, timestamp: NOW_SECONDS - 30 * DAY - 1 }]);
+      supabaseSaysAmr([...withPassword(method, NOW_SECONDS - 30 * DAY - 1), { method, timestamp: NOW_SECONDS - 30 * DAY - 1 }]);
 
       await expectRefusal(issue(), 401, SESSION_EXPIRED);
       expectNothingIssued();
@@ -568,7 +570,7 @@ describe('ALY-192 token typing, 30-day sessions and MFA assurance', () => {
       ['MFA completion', completeMfa, 'totp'],
       ['social login', socialLogin, 'oauth'],
     ])('%s accepts evidence exactly 30 days old', async (_label, issue, method) => {
-      supabaseSaysAmr([{ method, timestamp: NOW_SECONDS - 30 * DAY }]);
+      supabaseSaysAmr([...withPassword(method, NOW_SECONDS - 30 * DAY), { method, timestamp: NOW_SECONDS - 30 * DAY }]);
 
       const issued = (await issue()) as { accessToken: string };
 
@@ -645,7 +647,7 @@ describe('ALY-192 token typing, 30-day sessions and MFA assurance', () => {
     ])('a %s session refreshes exactly 30 days after the evidence and is refused 1 s later', async (_label, issue, method) => {
       // Issued now from evidence 30 days minus 60 s old, so both refreshes fall inside the refresh token's own lifetime.
       const evidenceAt = NOW_SECONDS - 30 * DAY + 60;
-      supabaseSaysAmr([{ method, timestamp: evidenceAt }]);
+      supabaseSaysAmr([...withPassword(method, evidenceAt), { method, timestamp: evidenceAt }]);
       const issued = (await issue()) as { refreshToken: string };
 
       now = (evidenceAt + 30 * DAY) * 1000;
@@ -852,7 +854,7 @@ describe('ALY-192 token typing, 30-day sessions and MFA assurance', () => {
         // These issuers stamp mfaVerifiedAt from the real clock: pin Date.now to its next whole second.
         now = Math.ceil(new Date().getTime() / 1000) * 1000;
         supabase.validateSupabaseTokenAndGetAal.mockResolvedValue({
-          userId: USER, email: 'user@example.test', aal: 'aal2', amr: [{ method: 'totp', timestamp: now / 1000 }],
+          userId: USER, email: 'user@example.test', aal: 'aal2', amr: [{ method: 'password', timestamp: now / 1000 }, { method: 'totp', timestamp: now / 1000 }],
         });
       });
 

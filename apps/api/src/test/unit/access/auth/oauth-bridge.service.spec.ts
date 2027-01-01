@@ -927,7 +927,7 @@ describe('start-with-link (AC-08, BR-06)', () => {
       response: {
         statusCode: 403,
         code: 'ACCESS_EMAIL_MISMATCH',
-        message: 'This Google or GitHub account uses a different email than your invitation. Use the invited email or the password form.',
+        message: 'This Google or GitHub account uses a different email than your invitation. Use the invited email, or open the link from your invitation again.',
       },
     });
     expect(h.store.puts.some((p) => p.kind === 'social_intent')).toBe(false);

@@ -25,7 +25,7 @@ export const LIVE_REQUEST_ERRORS = {
   push_not_configured: { status: HttpStatus.NOT_FOUND, message: "Push notifications are not configured." },
   invalid_subscription: { status: HttpStatus.BAD_REQUEST, message: "The push subscription is not valid." },
   // The one uppercase code (ALY-289 D-28): the app's shared reauthRequired matches a 403 with exactly this string.
-  REAUTH_REQUIRED: { status: HttpStatus.FORBIDDEN, message: "Confirm your password or MFA code again to continue." },
+  REAUTH_REQUIRED: { status: HttpStatus.FORBIDDEN, message: "Confirm that it is you to continue." },
 } as const;
 
 export type LiveRequestErrorCode = keyof typeof LIVE_REQUEST_ERRORS;
