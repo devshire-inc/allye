@@ -18,6 +18,7 @@
     "db:migrate:dry-run": "node scripts/db/migrate.cjs apply --phase all --dry-run",
     "db:migrate:apply": "node scripts/db/migrate.cjs apply --phase all",
     "db:migrate:check": "node scripts/db/migrate.cjs check",
+    "passwords:end": "node scripts/ops/end-passwords.cjs",
     "waitlist:ops": "node scripts/db/waitlist-ops.cjs",
     "db:migrate:test": "node --test --test-concurrency=1 scripts/db/migrate.test.cjs scripts/db/migrate-public.test.cjs scripts/db/wait-for-health.test.cjs scripts/db/migrate.integration.test.cjs scripts/db/psql-url.test.cjs scripts/db/rls-gate.test.cjs scripts/db/waitlist-ops.test.cjs",
     "db:seed": "ts-node prisma/seed.ts",

@@ -4,6 +4,7 @@ import type { SupportedStorage } from '@supabase/supabase-js';
 import { getFrontendUrl } from '../../../config/environments.js';
 import { LoggerService } from '../../../common/logging/logger.service.js';
 import { PrismaService } from '../../../database/prisma.service.js';
+import { isPasswordsEnded } from '../../auth-bridge/auth-bridge.config.js';
 import { AuthBridgeStore } from '../../auth-bridge/auth-bridge.store.js';
 import { bridgeError } from '../../auth-bridge/auth-bridge.types.js';
 import { getOAuthIssuerOrigin } from '../../../modules/oauth/oauth.config.js';
@@ -61,6 +62,17 @@ interface CodeRecord {
   linkHash?: string;
   /** When the provider was asked to authenticate, in seconds. */
   authenticatedAt?: number;
+  /** When a mailed code was the first factor, in seconds. Such a code opens only the account of its row. */
+  codeAt?: number;
+}
+
+/** What POST /auth/oauth/exchange needs from a sign-in with a mailed code that goes on in another app. */
+export function codeSignInRecord(input: { challenge: string; email: string; session: CodeRecord['session']; codeAt: number }): CodeRecord {
+  return { ...input, authenticatedAt: input.codeAt };
+}
+
+export function isPkceChallenge(value: unknown): value is string {
+  return typeof value === 'string' && CHALLENGE_PATTERN.test(value);
 }
 
 export interface OAuthStartInput {
@@ -158,7 +170,7 @@ function newestOauthEvidence(amr: unknown): number | undefined {
   for (const entry of amr) {
     const method = (entry as { method?: unknown })?.method;
     const timestamp = (entry as { timestamp?: unknown })?.timestamp;
-    if ((method !== 'oauth' && method !== 'password') || typeof timestamp !== 'number' || !Number.isFinite(timestamp)) continue;
+    if ((method !== 'oauth' && (method !== 'password' || isPasswordsEnded())) || typeof timestamp !== 'number' || !Number.isFinite(timestamp)) continue;
     if (timestamp <= latest && (newest === undefined || timestamp > newest)) newest = timestamp;
   }
   return newest;
@@ -194,7 +206,7 @@ export class OAuthBridgeService {
   async start(input: OAuthStartInput): Promise<{ providerUrl: string; stateId: string }> {
     const provider = (OAUTH_PROVIDERS as readonly string[]).includes(input.provider) ? (input.provider as OAuthProvider) : undefined;
     if (!provider) throw new BadRequestException('Unsupported provider.');
-    if (typeof input.codeChallenge !== 'string' || !CHALLENGE_PATTERN.test(input.codeChallenge)) {
+    if (!isPkceChallenge(input.codeChallenge)) {
       throw new BadRequestException('code_challenge must be an S256 challenge (43 base64url characters).');
     }
     if (input.target !== 'web' && input.target !== 'desktop') throw redirectNotAllowed();
@@ -308,6 +320,7 @@ export class OAuthBridgeService {
 
     try {
       const user = await this.loadUser(record.email);
+      if (record.codeAt !== undefined && user?.id !== entry.userId) throw invalidCode();
       // No local account: the social gate decides (ALY-247); nothing local is created here.
       if (!user) {
         return await this.social.resolveUnknown({
@@ -321,7 +334,7 @@ export class OAuthBridgeService {
         });
       }
       if (user.status !== 'active') throw new UnauthorizedException('User is not active');
-      return await this.authentication.buildLoginResult(user, record.session, correlationId, record.authenticatedAt, inviteLinkToken);
+      return await this.authentication.buildLoginResult(user, record.session, correlationId, record.authenticatedAt, inviteLinkToken, record.codeAt);
     } catch (error) {
       if (error instanceof HttpException) throw error;
       this.logFailure('exchange', HttpStatus.INTERNAL_SERVER_ERROR);

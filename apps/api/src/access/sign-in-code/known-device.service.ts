@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuthBridgeStore } from '../auth-bridge/auth-bridge.store.js';
-import { findCodeAccount } from './code-address.js';
 
 export const KNOWN_DEVICE_TTL_MS = 90 * 24 * 60 * 60_000;
 
@@ -25,15 +24,21 @@ export class KnownDeviceService {
     return `${userId}.${issuedAt}.${this.sign(userId, issuedAt)}`;
   }
 
-  /** The account of `email` when the mark is a live one of that same account, else null. */
+  /**
+   * The account the mark names when `email` is its address, else null. Read by the signed id, never by the typed address:
+   * this runs before the answer, and its time must not tell who has an account.
+   */
   async accountOf(mark: unknown, email: string): Promise<string | null> {
     const signed = this.read(mark);
     if (!signed) return null;
     try {
-      const account = await findCodeAccount(this.prisma, email);
-      if (!account || account.id !== signed.userId) return null;
+      const account = await this.prisma.user.findFirst({
+        where: { id: signed.userId, status: { not: 'deleted' } },
+        select: { email: true, sessions_valid_from: true },
+      });
+      if (!account || account.email.toLowerCase() !== email.trim().toLowerCase()) return null;
       if (account.sessions_valid_from && signed.issuedAt <= account.sessions_valid_from.getTime()) return null;
-      return account.id;
+      return signed.userId;
     } catch {
       return null; // without proof the request is one of a stranger
     }

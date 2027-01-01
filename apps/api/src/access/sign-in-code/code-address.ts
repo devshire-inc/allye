@@ -7,7 +7,8 @@ export interface CodeAccount {
   id: string;
   /** The stored address, which may differ from the typed one in capitals. */
   email: string;
-  sessions_valid_from: Date | null;
+  name: string;
+  status: string;
 }
 
 /** The live account of a typed address, found as the sign-in does: the exact address, else the only one in other capitals. */
@@ -15,7 +16,7 @@ export function findCodeAccount(prisma: PrismaService, typed: string): Promise<C
   return findByAddress(prisma.user, typed.trim(), (email) =>
     prisma.user.findFirst({
       where: { email, status: { not: 'deleted' } },
-      select: { id: true, email: true, sessions_valid_from: true },
+      select: { id: true, email: true, name: true, status: true },
     }),
   );
 }

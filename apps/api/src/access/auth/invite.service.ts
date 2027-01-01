@@ -17,6 +17,7 @@ import { SupabaseService } from "../supabase/supabase.service.js";
 import { AcceptInviteDto } from "./dto/accept-invite.dto.js";
 import { Prisma, TenantUserStatus, UserStatus } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service.js";
+import { isPasswordsEnded } from "../auth-bridge/auth-bridge.config.js";
 import { LinkService } from "../auth-bridge/link.service.js";
 import { JoinPassService } from "../auth-bridge/join-pass.service.js";
 import { validationFailed } from "../../common/http/api-error.js";
@@ -57,7 +58,7 @@ class InviteStepChangedException extends ConflictException {
   }
 }
 
-/** How the person accepts: an account that was never activated sets a password, a working account signs in (ALY-332 D-02). */
+/** How the person accepts: an account that was never activated accepts the terms, a working account signs in (ALY-332 D-02). */
 export type InviteStep = "password" | "sign_in";
 
 /** What the join needs of the caller's credential; every principal but the web session is refused. */
@@ -109,17 +110,18 @@ export class InviteService {
   }
 
   /**
-   * Accept without a session: with a password and the terms, or with the one-time pass of a sign-in that found no open
+   * Accept without a session: with the terms and, if sent, a password, or with the one-time pass of a sign-in that found no open
    * organization (ALY-332 D-08). With a pass only the pass proves the person; a session sent along is not looked at.
    */
   async acceptInvite(dto: AcceptInviteDto, userAgent?: string): Promise<{ message: string }> {
-    const { linkToken, password, joinPass } = dto;
-    if ((password == null) === (joinPass == null)) {
+    const { linkToken, joinPass } = dto;
+    const password = isPasswordsEnded() ? undefined : (dto.password ?? undefined);
+    if (password !== undefined && joinPass != null) {
       throw validationFailed([{ field: "password", constraints: ["passwordOrJoinPass"], messages: ["send either password or joinPass"] }]);
     }
-    if (password != null) return this.acceptWithPassword(dto, password, userAgent);
+    if (joinPass == null) return this.acceptAsNewAccount(dto, password, userAgent);
     if (!this.joinPasses) throw new UnauthorizedException();
-    return this.joinAs(await this.joinPasses.redeem(joinPass!, linkToken), linkToken);
+    return this.joinAs(await this.joinPasses.redeem(joinPass, linkToken), linkToken);
   }
 
   /**
@@ -127,9 +129,10 @@ export class InviteService {
    * tenant come only from the stored link record and the database, never from the request. Order: peek (type/expiry errors
    * change nothing) -> atomic claim -> end the open signup and recovery links -> GoTrue password + confirm (a failure
    * undoes the claim and keeps the link) -> consume. Returns no API session; the user signs in through the normal login,
-   * MFA included. The organization is the one of the record; a record without one is refused (ALY-94 D-06).
+   * MFA included. Without a password the provider is not asked at all: the address stays unconfirmed there until the first
+   * right sign-in code proves the mailbox. The organization is the one of the record; a record without one is refused (ALY-94 D-06).
    */
-  private async acceptWithPassword(dto: AcceptInviteDto, password: string, userAgent?: string): Promise<{ message: string }> {
+  private async acceptAsNewAccount(dto: AcceptInviteDto, password: string | undefined, userAgent?: string): Promise<{ message: string }> {
     // ALY-241 AC-10: refuse before any peek, claim or write (422 TERMS_NOT_ACCEPTED / 409 TERMS_VERSION_STALE)
     this.termsService.assertCurrentPayload(dto);
     const { linkToken } = dto;
@@ -141,7 +144,7 @@ export class InviteService {
       try {
         // a signup link that stays open would set the password typed at that signup, maybe by somebody else
         await this.linkService.revokeOthers(link.userId);
-        await this.updateSupabaseUser(link.userId, password);
+        if (password !== undefined) await this.updateSupabaseUser(link.userId, password);
       } catch (error) {
         await this.releaseInviteClaim(link.userId, claim);
         throw error;

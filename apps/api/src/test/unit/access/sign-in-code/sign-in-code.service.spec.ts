@@ -12,13 +12,18 @@ const OTHER = { id: '22222222-2222-4222-8222-222222222222', email: 'other@exampl
 const IP = '203.0.113.7';
 const INVALID = { status: 401, response: { statusCode: 401, code: 'CODE_INVALID', message: 'This code is not valid. Check it or ask for a new one.' } };
 
-/** The two reads of public.users the service makes. */
-function usersTable(rows: Array<typeof OWNER>) {
+/** The reads of public.users the services make; `reads` keeps what each one asked for. */
+function usersTable(rows: Array<typeof OWNER>, reads: unknown[]) {
   const live = () => rows.filter((row) => row.status !== 'deleted');
   return {
-    findFirst: async ({ where }: { where: { email: string } }) => live().find((row) => row.email === where.email) ?? null,
-    findMany: async ({ where, take }: { where: { email: { equals: string } }; take: number }) =>
-      live().filter((row) => row.email.toLowerCase() === where.email.equals.replace(/\\(.)/g, '$1').toLowerCase()).slice(0, take),
+    findFirst: async ({ where }: { where: { email?: string; id?: string } }) => {
+      reads.push(where);
+      return live().find((row) => (where.id === undefined ? row.email === where.email : row.id === where.id)) ?? null;
+    },
+    findMany: async ({ where, take }: { where: { email: { equals: string } }; take: number }) => {
+      reads.push(where);
+      return live().filter((row) => row.email.toLowerCase() === where.email.equals.replace(/\\(.)/g, '$1').toLowerCase()).slice(0, take);
+    },
   };
 }
 
@@ -29,6 +34,7 @@ describe('SignInCodeService (ALY-373)', () => {
   let devices: KnownDeviceService;
   let logs: LogCapture;
   let settings: Record<string, string>;
+  let reads: unknown[];
 
   beforeEach(() => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'], now: new Date('2027-01-01T12:00:00Z') });
@@ -36,7 +42,8 @@ describe('SignInCodeService (ALY-373)', () => {
     store = new MemoryBridgeStore();
     owner = { ...OWNER };
     settings = {};
-    const prisma = { user: usersTable([owner, { ...OTHER }]) } as never;
+    reads = [];
+    const prisma = { user: usersTable([owner, { ...OTHER }], reads) } as never;
     devices = new KnownDeviceService(store as never, prisma);
     codes = new SignInCodeService(store as never, prisma, { get: (name: string) => settings[name] } as never, devices);
   });
@@ -260,6 +267,20 @@ describe('SignInCodeService (ALY-373)', () => {
       expect(await known(mark, 'ana.owner@example.test')).toBe(OWNER.id);
       expect(await known(mark, OTHER.email)).toBeNull();
       expect(await known(mark, 'nobody@example.test')).toBeNull();
+    });
+
+    it('is read by the account it names: what is asked before the answer does not depend on the typed address', async () => {
+      const mark = devices.issue(OWNER.id);
+      const asked: unknown[] = [];
+      for (const email of [OWNER.email, ' ana.owner@example.test ', OTHER.email, 'nobody@example.test']) {
+        reads.length = 0;
+        await known(mark, email);
+        asked.push([...reads]);
+      }
+      expect(asked).toEqual(Array(4).fill([{ id: OWNER.id, status: { not: 'deleted' } }]));
+      reads.length = 0;
+      await known(undefined, OWNER.email);
+      expect(reads).toEqual([]);
     });
 
     it('ends after 90 days and when all sign-ins of the account are ended', async () => {

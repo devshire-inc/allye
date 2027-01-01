@@ -55,7 +55,7 @@ export const PAT_ROUTE_RULES: Readonly<Record<string, PatRouteRule>> = Object.fr
   "POST /api/api-catalog/import/file": scope("write:api-catalog"),
   "POST /api/api-catalog/import/url": scope("write:api-catalog"),
 
-  // deny (74)
+  // deny (77)
   "GET /api/members": DENY, // REVIEW: tenant-wide directory of names/emails, side door to /users
   "GET /api/kb/settings/embeddings": DENY, // REVIEW: tenant-admin setting
   "PUT /api/kb/settings/embeddings": DENY, // REVIEW: tenant-admin, destructive (nulls vectors)
@@ -118,11 +118,14 @@ export const PAT_ROUTE_RULES: Readonly<Record<string, PatRouteRule>> = Object.fr
   "POST /api/audit/cleanup": DENY,
   "POST /api/auth/accept-invite/join": DENY,
   "POST /api/auth/change-password": DENY,
+  "POST /api/auth/code/confirm": DENY,
+  "POST /api/auth/code/confirm/verify": DENY,
   "POST /api/auth/mfa/admin-reset": DENY,
   "POST /api/auth/mfa/setup-session": DENY,
   "POST /api/auth/mfa/sudo-start": DENY,
   "POST /api/auth/mfa/sudo-verify": DENY,
   "POST /api/auth/pat": DENY,
+  "POST /api/auth/sessions/end-all": DENY,
   "POST /api/auth/switch-organization": DENY,
   "POST /api/auth/switch-team": DENY,
   "POST /api/auth/terms/accept": DENY,

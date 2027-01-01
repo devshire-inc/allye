@@ -3599,6 +3599,7 @@
     "controller": "AuthController",
     "handler": "changePassword",
     "guards": [
+      "PasswordsEndedGuard",
       "AuthGuard"
     ],
     "permissions": [],
@@ -3609,10 +3610,64 @@
     "coverageId": null
   },
   {
+    "key": "POST /api/auth/code",
+    "controller": "SignInCodeController",
+    "handler": "ask",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: asks for a sign-in code before any session exists; the same answer for every address, the code goes only to the mailbox, limits per address and network counted in the database",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/code/confirm",
+    "controller": "SignInCodeController",
+    "handler": "askConfirmation",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session only (checked in AuthenticationService.assertWebSession), mails a code to the stored address of req.user.userId, refused with 409 for an account with a second factor",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/code/confirm/verify",
+    "controller": "SignInCodeController",
+    "handler": "verifyConfirmation",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session only, the code is bound to req.user.userId and to confirmations, answers new tokens of the same session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/code/verify",
+    "controller": "SignInCodeController",
+    "handler": "verify",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: signs in with the mailed code bound to its request id, single use, five tries, 10 minutes; the second factor and every refusal of the normal sign-in follow",
+    "coverageId": null
+  },
+  {
     "key": "POST /api/auth/forgot-password",
     "controller": "AuthController",
     "handler": "forgotPassword",
-    "guards": [],
+    "guards": [
+      "PasswordsEndedGuard"
+    ],
     "permissions": [],
     "sudo": false,
     "skillDistributionToken": false,
@@ -3624,7 +3679,9 @@
     "key": "POST /api/auth/login",
     "controller": "AuthController",
     "handler": "login",
-    "guards": [],
+    "guards": [
+      "PasswordsEndedGuard"
+    ],
     "permissions": [],
     "sudo": false,
     "skillDistributionToken": false,
@@ -3817,12 +3874,28 @@
     "key": "POST /api/auth/reset-password",
     "controller": "AuthController",
     "handler": "resetPassword",
-    "guards": [],
+    "guards": [
+      "PasswordsEndedGuard"
+    ],
     "permissions": [],
     "sudo": false,
     "skillDistributionToken": false,
     "disposition": "public",
     "reason": "public: completes the reset with the emailed reset token in the body (AuthService.resetPassword), caller has no session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/sessions/end-all",
+    "controller": "AuthController",
+    "handler": "endAllSessions",
+    "guards": [
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session only with a confirmation at most 5 minutes old, ends the sessions, tokens and grants of req.user.userId",
     "coverageId": null
   },
   {

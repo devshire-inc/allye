@@ -125,6 +125,11 @@ export class SignInCodeService {
     await this.use('confirm', input, input.userId);
   }
 
+  /** The address moved to another account after the code was made. */
+  refuseOtherAccount(address: string): never {
+    return this.refuse('sign_in', 'other_account', address);
+  }
+
   private async make(purpose: CodePurpose, requestId: string, address: string, userId: string | null): Promise<MadeCode> {
     const code = String(randomInt(100_000_000)).padStart(8, '0');
     const payload: CodePayload = { address, hash: this.hash(purpose, requestId, code) };
@@ -196,12 +201,12 @@ export class SignInCodeService {
   }
 
   /** Never the code, the address or the request id. */
-  private log(result: 'limited' | 'used' | 'refused', purpose: CodePurpose, address?: string, reason?: string, level?: 'warn' | 'error'): void {
+  log(result: 'sent' | 'mail_failed' | 'limited' | 'used' | 'refused', purpose: CodePurpose, address?: string, reason?: string, level?: 'warn' | 'error'): void {
     const event = `sign_in_code.${result}`;
     const addressHash = address === undefined ? undefined : this.store.hmac('sign-in-code-log', mailboxKey(address));
     const context = { data: { event, purpose, ...(reason ? { reason } : {}), ...(addressHash ? { addressHash } : {}) } };
-    if (level === 'error') LoggerService.logError(event, context);
-    else if (result === 'used') LoggerService.logInfo(event, context);
+    if (level === 'error' || result === 'mail_failed') LoggerService.logError(event, context);
+    else if (result === 'used' || result === 'sent') LoggerService.logInfo(event, context);
     else LoggerService.logWarn(event, context);
   }
 }
