@@ -14,7 +14,7 @@ import { HARNESS_IDS, HARNESS_NAMES } from "../match-harness";
 const TENANT = "Acme Dev";
 const MCP_URL = "https://mcp.allye.app/mcp";
 const VERSION_LINE =
-  "VERSION=$(curl -fsSL https://api.github.com/repos/allye-app/allye-plugin/releases/latest | jq -r '.tag_name // empty'); VERSION=\"${VERSION#v}\"";
+  "VERSION=$(curl -fsSL https://api.github.com/repos/devshire-inc/allye-plugin/releases/latest | jq -r '.tag_name // empty'); VERSION=\"${VERSION#v}\"";
 
 // The UX harness tables (ALY-254 steps, ALY-335 guided setup cards), written out literally: one assertion per cell.
 const EXPECTED = {
@@ -27,14 +27,14 @@ const EXPECTED = {
       description:
         "Paste into Claude Code. It installs the plugin, connects Allye and links your project folders. It asks before it changes anything and you sign in once.",
       prompt:
-        "Set up Allye for my projects in Claude Code: read docs/setup-tools.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
+        "Set up Allye for my projects in Claude Code: read docs/setup-tools.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
       disclosure: "Manual path: plugin, MCP server and sign-in, without linking project folders. Pairing hooks is only here.",
     },
     steps: [
       {
         title: "Add the Allye marketplace",
         description: "In Claude Code, run:",
-        code: "/plugin marketplace add allye-app/allye-plugin",
+        code: "/plugin marketplace add devshire-inc/allye-plugin",
         group: "install",
       },
       {
@@ -66,7 +66,7 @@ const EXPECTED = {
       description:
         "Paste into Codex. It installs the Bridge skill and the Allye section in AGENTS.md, connects Allye and links your project folders. It asks before it changes anything and you sign in once.",
       prompt:
-        "Set up Allye for my projects in Codex: read docs/setup-tools.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
+        "Set up Allye for my projects in Codex: read docs/setup-tools.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
       disclosure: "Manual path: MCP server and sign-in only. Guided setup also installs the Bridge skill and the Allye section in AGENTS.md, and links your project folders.",
     },
     steps: [
@@ -93,7 +93,7 @@ const EXPECTED = {
       description:
         "Paste into OpenCode. It installs the Allye plugin, connects Allye and links your project folders. It asks before it changes anything and you sign in once.",
       prompt:
-        "Set up Allye for my projects in OpenCode: read docs/setup-tools.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
+        "Set up Allye for my projects in OpenCode: read docs/setup-tools.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
       disclosure: "Manual path: MCP server and sign-in only. Guided setup also installs the Allye plugin and links your project folders.",
     },
     steps: [
@@ -120,14 +120,14 @@ const EXPECTED = {
       description:
         "Paste into Pi. It installs the Allye package, connects Allye and links your project folders. It asks before it changes anything and you sign in once.",
       prompt:
-        "Set up Allye for my projects in Pi: read docs/setup-tools.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
+        "Set up Allye for my projects in Pi: read docs/setup-tools.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
       disclosure: "Manual path: package, MCP server and sign-in, without linking project folders.",
     },
     steps: [
       {
         title: "Install the package",
         description: "Pinned to the latest release.",
-        code: `${VERSION_LINE}\npi install npm:allye-pi@"$VERSION"`,
+        code: `${VERSION_LINE}\npi install npm:@allye/pi@"$VERSION"`,
         group: "install",
       },
       {
@@ -153,14 +153,14 @@ const EXPECTED = {
       description:
         "Paste into OMP. It installs the Allye plugin, connects Allye and links your project folders. It asks before it changes anything and you sign in once.",
       prompt:
-        "Set up Allye for my projects in OMP: read docs/setup-tools.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
+        "Set up Allye for my projects in OMP: read docs/setup-tools.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
       disclosure: "Manual path: plugin, MCP server and sign-in, without linking project folders.",
     },
     steps: [
       {
         title: "Install the plugin",
         description: "Pinned to the latest release.",
-        code: `${VERSION_LINE}\nomp plugin install allye-pi@"$VERSION"`,
+        code: `${VERSION_LINE}\nomp plugin install @allye/pi@"$VERSION"`,
         group: "install",
       },
       {
@@ -180,7 +180,7 @@ const EXPECTED = {
       description:
         "Paste into any OpenBot chat. Your bot sets up one Commander bot per project. It asks before it creates anything and you sign in once. All bots on your OpenBot server get access to Allye.",
       prompt:
-        "Set up Allye for my projects: read docs/install-openbot.md of the latest release of allye-app/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
+        "Set up Allye for my projects: read docs/install-openbot.md of the latest release of devshire-inc/allye-plugin on GitHub (the release, never a branch) and go through it with me step by step.",
       disclosure: null,
     },
     steps: [],
@@ -243,7 +243,7 @@ describe("harness guides (BR-03, AC-10..AC-14)", () => {
       expect(text).not.toMatch(/todo/i);
       expect(text).not.toMatch(/needs api/i);
       expect(text).not.toMatch(/\d+\.\d+\.\d+/);
-      expect(text).not.toContain("allye-pi@0");
+      expect(text).not.toMatch(/allye-(pi|opencode)/); // the old package names
     }
     expect(MCP_SERVER_LABEL).toBe("mcp.allye.app/mcp");
     expect(MCP_URL).toBe(`https://${MCP_SERVER_LABEL}`);
