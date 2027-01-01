@@ -18,7 +18,9 @@ import {
 } from "../../../../../modules/kb/content-guard/index.js";
 
 const SOURCE_DIR = join(__dirname, "../../../../../modules/kb/content-guard");
-const REPO_NODE_MODULES = join(__dirname, "../../../../../../node_modules");
+const MARKED = require.resolve("marked");
+/** The folder with the `marked` that the API loads: the web app may have another version of it. */
+const NODE_MODULES = MARKED.slice(0, MARKED.lastIndexOf(join("node_modules", "marked")) + "node_modules".length);
 const MAX_CONTENT = 500_000;
 // heavy acceptance asserts the model (counters), not the host clock
 const GENEROUS = { maxCpuMs: 10_000 };
@@ -92,7 +94,7 @@ describe("block-level bound (container work)", () => {
     const child = spawnSync(process.execPath, ["--max-old-space-size=256", join(dir, "child-entry.js"), JSON.stringify(spec)], {
       encoding: "utf8",
       timeout: 60_000,
-      env: { ...process.env, NODE_PATH: REPO_NODE_MODULES, NODE_ENV: "production" },
+      env: { ...process.env, NODE_PATH: NODE_MODULES, NODE_ENV: "production" },
     });
     expect({ status: child.status, signal: child.signal, stderr: child.stderr.slice(0, 200) }).toEqual({
       status: 0,

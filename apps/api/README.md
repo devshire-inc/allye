@@ -20,10 +20,10 @@
 ## Quick Start
 
 ```bash
-npm ci                   # Install dependencies
+bun install              # Install dependencies (the whole repository, from any folder of it)
 cp env.example .env      # Configure environment (edit .env; it is not in the repository)
-npm run db:push          # Sync schema with your LOCAL database only (never HML/PROD)
-npm run dev              # Run dev server → http://localhost:3001
+bun run db:push          # Sync schema with your LOCAL database only (never HML/PROD)
+bun run dev              # Run dev server → http://localhost:3001
 ```
 
 > **Swagger UI**: http://localhost:3001/docs
@@ -34,7 +34,8 @@ npm run dev              # Run dev server → http://localhost:3001
 
 | Requirement | Version |
 |-------------|---------|
-| Node.js | >=22.12.0 <23 (required for OAuth v2) |
+| Node.js | the version of [`.node-version`](../../.node-version) |
+| Bun | the version of `packageManager` in [`package.json`](../../package.json); it installs and starts scripts, Node runs them |
 | PostgreSQL | 14+ with pgvector |
 
 ---
@@ -68,16 +69,17 @@ teams and people apply. The byte caps for knowledge base files are optional and 
 
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Dev mode (watch) |
-| `npm run build` | Production build |
-| `npm start` | Run build |
-| `npm run db:push` | Sync schema with your LOCAL database only (never HML/PROD) |
-| `npm run db:generate` | Generate Prisma client |
-| `npm run db:migrate` | Apply pending migrations, pre then post (local DBs; CI applies HML/PROD per phase) |
-| `npm run db:studio` | Prisma Studio |
-| `npm run test -- --maxWorkers=4` | All tests |
-| `npm run test:unit -- --maxWorkers=4` | Unit tests |
-| `npm run test:cov -- --maxWorkers=4` | Coverage |
+| `bun run dev` | Dev mode (watch) |
+| `bun run build` | Production build |
+| `bun run start` | Run build |
+| `bun run db:push` | Sync schema with your LOCAL database only (never HML/PROD) |
+| `bun run db:generate` | Generate Prisma client |
+| `bun run db:migrate` | Apply pending migrations, pre then post (local DBs; CI applies HML/PROD per phase) |
+| `bun run db:studio` | Prisma Studio |
+| `bun run test` | All tests |
+| `bun run test:unit` | Unit tests |
+| `bun run test:cov` | Coverage |
+| `bun run lint`, `bun run typecheck` | ESLint (only new findings fail), TypeScript |
 
 ---
 
@@ -108,17 +110,20 @@ The module pattern and the conventions: [AGENTS.md](AGENTS.md).
 
 | Platform | Usage |
 |----------|-------|
-| GitHub Actions | Build and deploy to Railway (no tests: they run locally) |
-| Railway | Runs the API |
+| GitHub Actions | Checks every pull request (`check.yml`), deploys to Railway |
+| Railway | Builds [`Dockerfile`](Dockerfile) from the root of the repository and runs the image |
 
-The deploy workflows are in `.github/workflows/` of the root (`api-hml.yml`, `api-prod.yml`); migrations:
-[db/migrations/README.md](db/migrations/README.md).
+The deploy workflows are in `.github/workflows/` of the root (`api-hml.yml`, `api-prod.yml`); how a deploy works and the way
+back: [docs/runbooks/deploy.md](../../docs/runbooks/deploy.md). Migrations: [db/migrations/README.md](db/migrations/README.md);
+where that page still says `npm run <name> --`, use `bun run <name>`, and `bunx` for `npx`.
+
+The image on your own computer, from the root of the repository: `docker build -f apps/api/Dockerfile -t allye-api .`
 
 ---
 
 ## Troubleshooting
 
-`Cannot find module '.prisma/client'`: run `npm run db:generate`.
+`Cannot find module '.prisma/client'`: run `bun run db:generate`.
 
 ---
 
@@ -127,5 +132,5 @@ The deploy workflows are in `.github/workflows/` of the root (`api-hml.yml`, `ap
 | Resource | URL |
 |----------|-----|
 | Swagger UI | http://localhost:3001/docs |
-| Prisma Studio | `npm run db:studio` |
+| Prisma Studio | `bun run db:studio` |
 | Health Check | http://localhost:3001/health |

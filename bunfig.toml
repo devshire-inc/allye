@@ -1,0 +1,5 @@
+# Bun does not load a .env file into the commands of this repository.
+env = false
+
+[install]
+linker = "hoisted"

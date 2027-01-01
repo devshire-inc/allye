@@ -41,10 +41,10 @@
  *  - DRY_RUN=false           to write.
  *
  * Usage (dry by default):
- *   npm run db:backfill-embeddings-v2 -- [--table memories|api_endpoint_embeddings]
+ *   bun run db:backfill-embeddings-v2 [--table memories|api_endpoint_embeddings]
  *                                        [--batch-size 50] [--delay-ms 1000] [--max-rows N]
  *                                        [--tenant <uuid>] [--confirm-host <hostname>]
- *   DRY_RUN=false npm run db:backfill-embeddings-v2
+ *   DRY_RUN=false bun run db:backfill-embeddings-v2
  */
 
 import path from 'path';

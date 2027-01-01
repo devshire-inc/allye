@@ -264,9 +264,23 @@ def test_deploys_only_the_mcp_folder_and_hides_its_private_address(
 
 
 def test_railway_command_comes_from_the_lockfile_with_an_exact_version() -> None:
-    folder = ROOT / "apps" / "mcp-py"
-    package = json.loads((folder / "package.json").read_text())
-    lock = json.loads((folder / "package-lock.json").read_text())
+    package = json.loads((ROOT / "package.json").read_text())
     version = package["devDependencies"].get("@railway/cli", "missing")
     assert re.fullmatch(r"\d+\.\d+\.\d+", version)
-    assert lock["packages"]["node_modules/@railway/cli"]["version"] == version
+    # bun.lock has commas at the end of lists, so it is read as text.
+    lock = (ROOT / "bun.lock").read_text()
+    assert f'"@railway/cli": ["@railway/cli@{version}", ' in lock
+
+
+@pytest.mark.parametrize("workflow", WORKFLOW_FILES)
+def test_the_job_installs_only_the_tools_of_the_root_and_uses_no_cache(
+    workflow: str,
+) -> None:
+    text = (WORKFLOWS / workflow).read_text()
+    before_railway = text.split("- name: Install Railway CLI")[0]
+    assert re.findall(r"bun install.*", before_railway) == [
+        "bun install --frozen-lockfile --filter allye-core"
+    ]
+    assert "node-version-file: .node-version" in text
+    assert "no-cache: true" in text
+    assert not re.search(r"^\s*cache:|actions/cache", text, re.M)

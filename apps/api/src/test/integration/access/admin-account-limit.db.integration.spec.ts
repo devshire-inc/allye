@@ -10,7 +10,7 @@ import { describeDb } from '../modules/projects/projects-db.harness.js';
 /**
  * What an administrator may change on a person's account (admin-limit AC-02 to AC-06), on real PostgreSQL. Needs the
  * disposable loopback *_oauth_test database (`node scripts/oauth-v2/database.cjs prepare`).
- * Run alone: npx jest --runInBand --forceExit --testPathPatterns "access/admin-account-limit"
+ * Run alone: bunx jest --runInBand --forceExit --testPathPatterns "access/admin-account-limit"
  */
 // ciOnly
 describeDb('limits on an administrator, on PostgreSQL', () => {

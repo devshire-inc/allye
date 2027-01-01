@@ -27,27 +27,30 @@ jobs:
     environment: hml
     timeout-minutes: 20
 
-    defaults:
-      run:
-        working-directory: apps/mcp-py
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
+      # No cache in this file: a job with an environment uses nothing that another job stored.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version-file: apps/api/package.json
-          cache: "npm"
-          cache-dependency-path: apps/mcp-py/package-lock.json
+          node-version-file: .node-version
 
+      # Only the tools of the root.
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile --filter allye-core
 
       - name: Install Railway CLI
-        # The version of the lockfile, installed by npm ci. The npm package downloads the program itself, which no
+        # The version of the lockfile, installed by bun install. The package downloads the program itself, which no
         # lockfile covers: SHA256 is the file "railway" in railway-v<VERSION>-x86_64-unknown-linux-musl.tar.gz of the
         # release on github.com/railwayapp/cli. Only this one command goes on PATH.
         env:
@@ -56,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -x node_modules/.bin/railway ]; then
-            echo "::error::@railway/cli is not in the lockfile of apps/mcp-py"
+            echo "::error::@railway/cli is not in bun.lock"
             exit 1
           fi
           if ! echo "$SHA256  node_modules/@railway/cli/bin/railway" | sha256sum --check --status; then

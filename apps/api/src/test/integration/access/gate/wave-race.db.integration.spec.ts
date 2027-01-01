@@ -23,7 +23,7 @@ const { Client } = require('pg') as { Client: new (opts: { connectionString: str
  * prisma/schema.prisma). beforeAll also applies db/migrations/202610260416_gated_access/01_operator.sql (idempotent:
  * CREATE OR REPLACE FUNCTION, role guarded) so the lockstep test can call the real waitlist_counts() function.
  * Run alone: NODE_ENV=test OAUTH_DATABASE_URL=<url> DATABASE_URL=<same url> ENCRYPTION_KEY unset is fine (the spec
- * builds its own key) npx jest --runInBand --forceExit --testPathPatterns test/integration/access/gate/wave-race.
+ * builds its own key) bunx jest --runInBand --forceExit --testPathPatterns test/integration/access/gate/wave-race.
  * The race uses 20 separate PrismaService instances (20 pools, no shared connection) and the real advisory lock.
  */
 describeDb('wave gate on PostgreSQL (ALY-243.2 AC-19, AC-03, AC-04, AC-11)', () => {

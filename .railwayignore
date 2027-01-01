@@ -1,0 +1,42 @@
+# What the deploy of the API uploads: the files of .dockerignore, that file and the Dockerfile.
+# The MCP server has its own file in apps/mcp-py.
+/*
+!/package.json
+!/bun.lock
+!/bunfig.toml
+!/.node-version
+!/tsconfig.base.json
+!/.dockerignore
+!/scripts/
+/scripts/*
+!/scripts/check-image.mjs
+!/scripts/check-tools.mjs
+!/scripts/patches/
+!/apps/
+/apps/*
+!/apps/api/
+!/apps/web/
+!/apps/desktop/
+!/apps/mobile/
+# Name each app here: a pattern for all of them would also empty the upload of apps/mcp-py.
+/apps/api/*
+/apps/web/*
+/apps/desktop/*
+/apps/mobile/*
+!/apps/api/package.json
+!/apps/web/package.json
+!/apps/desktop/package.json
+!/apps/mobile/package.json
+!/apps/api/Dockerfile
+!/apps/api/tsconfig.json
+!/apps/api/certs/
+!/apps/api/prisma/
+!/apps/api/src/
+/apps/api/src/test/
+
+# Never, wherever they are.
+node_modules/
+.env
+.env.*
+*.pem
+*.key

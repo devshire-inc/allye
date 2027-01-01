@@ -1,4 +1,4 @@
-// Which checks a push needs. Stand-ins replace npm, bun and python; each one only writes down its call.
+// Which checks a push needs. Stand-ins replace bun and python; each one only writes down its call.
 // Run: node --test scripts/check-push.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,7 @@ const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'allye-push-'));
 test.after(() => fs.rmSync(folder, { recursive: true, force: true }));
 
 let count = 0;
+const TOOLS = 'repo: bun run --silent node scripts/check-tools.mjs';
 /** A clone whose origin/develop is the first commit; `files` are the change on top of it. */
 function clone(files, { develop = true, fail = '' } = {}) {
   const base = path.join(folder, String(++count));
@@ -23,10 +24,9 @@ function clone(files, { develop = true, fail = '' } = {}) {
     fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
     fs.writeFileSync(path.join(repo, file), text);
   };
-  for (const name of ['npm', 'bun', 'python3', 'node']) {
+  for (const name of ['bun', 'python3', 'node']) {
     fs.writeFileSync(path.join(bin, name), `#!/bin/sh
 echo "$(basename "$PWD"): ${name} $*" >> "${log}"
-case "$*" in *process.versions.node*) echo 26 ;; esac
 [ "${name} $*" != "${fail}" ]
 `, { mode: 0o755 });
   }
@@ -36,8 +36,9 @@ case "$*" in *process.versions.node*) echo 26 ;; esac
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim();
   };
-  for (const app of ['api', 'mcp-py', 'web']) write(`apps/${app}/package.json`, '{}');
+  for (const app of ['api', 'desktop', 'mcp-py', 'mobile', 'web']) write(`apps/${app}/package.json`, '{}');
   write('scripts/check-push.sh', fs.readFileSync(path.join(root, 'scripts/check-push.sh'), 'utf8'));
+  write('scripts/check-push.test.mjs', '');
   git('init', '-q', '-b', 'work');
   git('add', '-A');
   git('commit', '-q', '-m', 'base');
@@ -50,22 +51,28 @@ case "$*" in *process.versions.node*) echo 26 ;; esac
   return {
     check: () => script(),
     push: () => script(['verify'], `refs/heads/work ${sha} refs/heads/work ${'0'.repeat(40)}\n`),
-    apps: () => [...new Set(fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map(line => line.split(':')[0]) : [])].sort(),
+    parts: () => script(['parts', 'HEAD^']).stdout.split('\n').filter(Boolean),
+    apps: () => [...new Set(fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(line => line && line !== TOOLS).map(line => line.split(':')[0]) : [])].sort(),
+    // Every check first asks for the versions of Node and Bun, in the root.
     calls: () => fs.readFileSync(log, 'utf8'),
   };
 }
 
-// repo: the test of the workflows, which runs in the root.
+// repo: the tests of scripts/, which run in the root.
+const EVERY = ['api', 'desktop', 'mcp-py', 'repo', 'web'];
 for (const [files, apps] of [
   [['apps/api/src/a.ts'], ['api']],
   [['apps/api/docs/a.md'], ['api']],
   [['apps/mcp-py/allye_mcp/a.py'], ['mcp-py']],
   [['apps/web/src/a.ts'], ['web']],
-  [['apps/desktop/src-electron/a.ts'], ['web']],
-  [['bun.lock'], ['repo', 'web']],
-  [['package.json'], ['repo', 'web']],
-  [['scripts/a.sh'], ['repo', 'web']],
-  [['.github/workflows/api-hml.yml'], ['api', 'mcp-py', 'repo']],
+  [['apps/web/package.json'], ['repo', 'web']],
+  [['apps/desktop/src-electron/a.ts'], ['desktop', 'repo', 'web']],
+  [['apps/mobile/package.json'], ['repo']],
+  ...['package.json', 'bun.lock', 'bunfig.toml', '.node-version', 'tsconfig.base.json', 'turbo.json', 'eslint.config.js', 'scripts/check-tools.mjs', 'scripts/patches/a.patch', '.github/workflows/api-hml.yml', 'packages/a/index.ts']
+    .map(file => [[file], EVERY]),
+  [['.dockerignore'], ['api', 'repo']],
+  [['.railwayignore'], ['api', 'repo']],
+  [['scripts/a.sh'], ['repo']],
   [['apps/api/src/a.ts', 'apps/web/src/a.ts', 'docs/a.md'], ['api', 'web']],
 ]) {
   test(`${files.join(' and ')}: checks ${apps.join(' and ')}, then the push passes`, () => {
@@ -75,6 +82,9 @@ for (const [files, apps] of [
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(c.apps(), apps);
     assert.equal(c.push().status, 0);
+    // check.yml asks for the same parts.
+    const folders = { mcp: 'mcp-py', scripts: 'repo' };
+    assert.deepEqual(c.parts().map(part => folders[part] ?? part).sort(), apps);
   });
 }
 
@@ -88,14 +98,15 @@ test('without origin/develop every part is checked, the web app with its whole s
   const c = clone(['docs/a.md'], { develop: false });
   assert.equal(c.push().status, 1);
   assert.equal(c.check().status, 0);
-  assert.deepEqual(c.apps(), ['api', 'mcp-py', 'repo', 'web']);
+  assert.deepEqual(c.apps(), EVERY);
   assert.match(c.calls(), /^web: bun run test$/m);
-  assert.match(c.calls(), /^repo: node --test scripts\/workflows\.test\.mjs$/m);
+  assert.match(c.calls(), /^repo: bun run --silent node scripts\/check-tools\.mjs --repository$/m);
+  assert.match(c.calls(), /^repo: bun run --silent node --test scripts\/.*check-push\.test\.mjs/m);
 });
 
 test('a check that fails in one part, also not the last one, refuses the push', () => {
-  for (const fail of ['npm run build', 'npm run test:module -- test/unit', 'bun run lint', 'python3 -m flake8 allye_mcp tests', 'node --test scripts/workflows.test.mjs']) {
-    const c = clone(['scripts/a.sh', 'apps/api/src/a.ts', 'apps/mcp-py/allye_mcp/a.py', 'apps/web/src/a.ts'], { fail });
+  for (const fail of [TOOLS.slice('repo: '.length), 'bun run build', 'bun run test:unit', 'bun run lint', 'bun run compile', 'python3 -m flake8 allye_mcp tests', 'bun run --silent node scripts/check-tools.mjs --repository']) {
+    const c = clone(['scripts/a.sh', 'apps/api/src/a.ts', 'apps/desktop/src-electron/a.ts', 'apps/mcp-py/allye_mcp/a.py', 'apps/web/src/a.ts'], { fail });
     assert.notEqual(c.check().status, 0, fail);
     assert.equal(c.push().status, 1, fail);
   }

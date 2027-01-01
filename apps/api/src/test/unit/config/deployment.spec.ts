@@ -20,7 +20,7 @@ describe('parseDeploymentMode', () => {
 
 /** The start with everything it builds replaced: any call on the app answers the app. */
 describe('the start log', () => {
-  it('names the mode of the server', async () => {
+  it('names the mode of the server and the exact version of Node', async () => {
     const app: unknown = new Proxy(() => undefined, { get: (_t, key) => (key === 'then' ? undefined : () => app), apply: () => app });
     jest.doMock('../../../app.module', () => ({ AppModule: class {} }));
     jest.doMock('@nestjs/core', () => ({ ...jest.requireActual('@nestjs/core'), NestFactory: { create: async () => app } }));
@@ -34,6 +34,7 @@ describe('the start log', () => {
       await import('../../../main.js');
       await new Promise((resolve) => setImmediate(resolve));
       expect(logInfo).toHaveBeenCalledWith('deployment_mode', { data: { mode: 'self_hosted' } });
+      expect(logInfo).toHaveBeenCalledWith('node_version', { data: { version: process.versions.node } });
     } finally {
       process.env = before;
       jest.restoreAllMocks();

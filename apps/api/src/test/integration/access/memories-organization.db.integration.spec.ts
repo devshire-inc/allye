@@ -42,6 +42,9 @@ import { cleanupHookSeeds, createHookSeedTracker, describeDb, seedUserTenantMemb
  * the skills view rule are stood in. Needs the disposable loopback *_oauth_test database; a skipped run is never evidence.
  */
 // ciOnly
+// The access tokens of this file have no scopes, like the ones from before scopes existed.
+Object.assign(process.env, { PAT_REQUIRE_SCOPES: 'false', PAT_LEGACY_FULL_ACCESS_UNTIL: '2999-01-01T00:00:00Z' });
+
 describeDb('memories stay in their own organization (ALY-331)', () => {
   const prisma = new PrismaService();
   const tracker = createHookSeedTracker();

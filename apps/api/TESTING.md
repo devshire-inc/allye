@@ -6,34 +6,34 @@
 
 ```bash
 # Single test file
-npx jest --maxWorkers=4 --testPathPatterns="smart-memory.service.spec"
+bunx jest --testPathPatterns="smart-memory.service.spec"
 
 # All unit tests
-npm run test:unit -- --maxWorkers=4
+bun run test:unit
 
 # Coverage report
-npm run test:cov -- --maxWorkers=4
+bun run test:cov
 ```
 
-> **Important:** Use `--testPathPatterns` (plural) — the singular `--testPathPattern` was removed in Jest 30 and fails. Run the full suite only with `--maxWorkers=4` (CPU limit below); while iterating, prefer the unit/integration scripts or a single path pattern.
+> **Important:** Use `--testPathPatterns` (plural) — the singular `--testPathPattern` was removed in Jest 30 and fails. While iterating, prefer the unit/integration scripts or a single path pattern.
 
-> **CPU limit:** always pass `--maxWorkers=4` to Jest (e.g. `npm test -- --maxWorkers=4 --testPathPatterns=<path>`), keep any other parallel tool at 4 jobs, and never run two test suites or builds at the same time.
+> **CPU limit:** `jest.config.js` limits Jest to 4 processes: do not raise it, keep any other parallel tool at 4 jobs, and never run two test suites or builds at the same time.
 
 All test commands:
 
 ```bash
-npm run test -- --maxWorkers=4                 # Run all tests
-npm run test:unit -- --maxWorkers=4            # Unit tests only (src/test/unit/)
-npm run test:integration -- --maxWorkers=4     # Integration tests only (src/test/integration/)
-npm run test:e2e -- --maxWorkers=4             # E2E tests only (src/test/e2e/)
-npm run test:watch -- --maxWorkers=4           # Watch mode
-npm run test:cov -- --maxWorkers=4             # Coverage report
+bun run test                 # Run all tests
+bun run test:unit            # Unit tests only (src/test/unit/)
+bun run test:integration     # Integration tests only (src/test/integration/)
+bun run test:e2e             # E2E tests only (src/test/e2e/)
+bun run test:watch           # Watch mode
+bun run test:cov             # Coverage report
 
 # Single test file
-npx jest --maxWorkers=4 --testPathPatterns="smart-memory"
+bunx jest --testPathPatterns="smart-memory"
 
 # Single test case
-npx jest --maxWorkers=4 --testPathPatterns="smart-memory" -t "creates a new memory"
+bunx jest --testPathPatterns="smart-memory" -t "creates a new memory"
 ```
 
 Test config: `jest.config.js` (rootDir: `src`, ts-jest transform, node environment). Path alias `src/*` mapped to `<rootDir>/*`. Setup file: `src/test/setup.ts`.
@@ -43,6 +43,18 @@ Tests with special needs:
 - `src/test/unit/database/database-tls.spec.ts`, `prisma-tls.spec.ts` and `scripts/db/migrate.test.cjs` start a TLS server
   on `127.0.0.2` and make their certificates with the `openssl` command. Linux answers on that address without any setup;
   on macOS run `sudo ifconfig lo0 alias 127.0.0.2` first.
+
+### Integration tests with a database
+
+They need PostgreSQL 16 with pgvector on this computer (`127.0.0.1`), and a database whose name ends in `_oauth_test`. Without
+an address they are skipped, in CI they fail. Every file gets its own copy of that database
+(`src/test/database-environment.cjs`), so no other program may be connected to it:
+
+```bash
+export DATABASE_URL=postgresql://postgres:test@127.0.0.1:5432/allye_oauth_test OAUTH_DATABASE_URL=postgresql://postgres:test@127.0.0.1:5432/allye_oauth_test
+node scripts/oauth-v2/database.cjs prepare     # creates the database, once and after a change of the schema
+bun run test:integration --forceExit
+```
 
 ### Test File Placement
 
@@ -97,7 +109,7 @@ whose name ends `_oauth_test` with `DATABASE_URL` equal to `OAUTH_DATABASE_URL`;
 because Jest 30 rejects it combined with `--maxWorkers`:
 
 ```bash
-npx jest --runInBand --testPathPatterns=integration/modules/authz-matrix
+bunx jest --runInBand --testPathPatterns=integration/modules/authz-matrix
 ```
 
 ### Key Patterns
