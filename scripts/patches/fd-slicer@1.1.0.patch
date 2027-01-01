@@ -28,12 +28,13 @@ index 65d32a3..196fb79 100644
          self.push(null);
          self.context.unref();
        } else {
-@@ -124,7 +124,7 @@ ReadStream.prototype._read = function(n) {
+@@ -124,7 +124,9 @@ ReadStream.prototype._read = function(n) {
  };
  
  ReadStream.prototype.destroy = function(err) {
--  if (this.destroyed) return;
-+  if (this.destroyed || this.ended) return;
+   if (this.destroyed) return;
++  // Already read to the end: only close, so that who waits for "close" gets it.
++  if (this.ended) return Readable.prototype.destroy.call(this, err);
    err = err || new Error("stream destroyed");
    this.destroyed = true;
    this.emit('error', err);
