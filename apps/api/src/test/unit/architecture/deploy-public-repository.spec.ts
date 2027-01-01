@@ -73,7 +73,8 @@ describe('the image of the API (AC-06)', () => {
     expect(readFileSync(join(ROOT, '.railwayignore'), 'utf8')).not.toMatch(/^\/?(apps\/)?\*\*?\/\*/m);
     const ignored = readFileSync(join(ROOT, '.dockerignore'), 'utf8').split('\n').filter((line) => line && !line.startsWith('#'));
     expect(ignored[0]).toBe('*');
-    const allowed = ignored.filter((line) => line.startsWith('!')).map((line) => new RegExp(`^${line.slice(1).replace(/[.]/g, '\\.').replace(/\*/g, '[^/]+')}(/|$)`));
+    const literal = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const allowed = ignored.filter((line) => line.startsWith('!')).map((line) => new RegExp(`^${line.slice(1).split('*').map(literal).join('[^/]+')}(/|$)`));
     for (const file of copied()) expect([file, allowed.some((pattern) => pattern.test(file))]).toEqual([file, true]);
     expect(ignored.slice(-5)).toEqual(['**/node_modules', '**/.env', '**/.env.*', '**/*.pem', '**/*.key']);
   });

@@ -65,7 +65,8 @@ async function main([image, database]) {
     // The answer of the API may be in an envelope.
     const { status, node } = answer.data ?? answer;
     if (status !== 'ok' || node !== major) throw new Error(`/health answered status ${status} and node ${node}, not ok and ${major}`);
-    const users = docker('top', container, '-eo', 'uid,comm').split('\n').slice(1).map(line => line.trim().split(/\s+/)[0]);
+    // Docker needs the PID column to tell which processes belong to the container.
+    const users = docker('top', container, '-eo', 'pid,uid,comm').split('\n').slice(1).map(line => line.trim().split(/\s+/)[1]);
     if (users.length === 0 || users.includes('0')) throw new Error('a process of the image runs as root');
     console.log(`The image starts, answers /health with Node ${node}, and no process runs as root.`);
   } catch (error) {
