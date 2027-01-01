@@ -8,7 +8,7 @@ const LOGOS = ['https://app.example.test/hq/logos/email/logo-light.png', 'https:
 const CHROME_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
 const input = { code: '04815162', validForMinutes: 10, askedAt: new Date('2027-01-01T20:53:10Z'), userAgent: CHROME_WINDOWS };
 /** What a person sees of the HTML part. */
-const seen = (html: string) => html.slice(html.indexOf('<h1')).split(/<[^>]*>/).join('');
+const seen = (html: string) => html.slice(html.indexOf('<h1')).split(/<[^>]*>/).join('').replace(/&#8204;/g, '');
 
 describe('sign-in code template (ALY-373 AC-06, BR-04)', () => {
   it.each([
@@ -33,6 +33,14 @@ describe('sign-in code template (ALY-373 AC-06, BR-04)', () => {
     expect(mail.html).not.toMatch(/<a\b|<button|href=|m-btn"/i);
     expect(mail.html.match(/https?:\/\/[^\s"'<>]+/g)).toEqual(LOGOS);
     expect(mail.text).not.toMatch(/https?:|<[a-z]/i);
+  });
+
+  it.each(['sign_in', 'confirm'] as const)('%s: writes the domain so that a mail client does not link it, only in the HTML part (ALY-402 AC-02)', (purpose) => {
+    const mail = renderSignInCodeMail({ ...input, purpose });
+    expect(mail.html).toContain('Type it only on allye&#8204;.app.');
+    expect(mail.html).not.toContain('allye.app');
+    expect(mail.text).toContain('Type it only on allye.app.');
+    expect(mail.text).not.toMatch(/\u200c|&#/);
   });
 
   it.each([
