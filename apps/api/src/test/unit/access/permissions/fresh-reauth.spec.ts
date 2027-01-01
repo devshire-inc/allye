@@ -17,7 +17,7 @@ const NOW_MS = NOW_S * 1000;
 const REFUSED = {
   reason: 'reauth_required',
   code: 'REAUTH_REQUIRED',
-  message: 'Confirm your password or MFA code again to continue.',
+  message: 'Confirm that it is you to continue.',
 };
 const PRINCIPAL_REFUSED = { ...REFUSED, reason: 'reauth_principal_forbidden' };
 
@@ -141,7 +141,7 @@ describe('AuthGuard fresh re-authentication (AC-17)', () => {
     jwtService.verifyBearer.mockResolvedValue({ userId: 'u1', tenantId: 'tenant-1', email: 'secret@example.com', exp: nowS() + 600, authTime: nowS() - 3600 });
     const error = await reject(guarded());
     expect(error?.getStatus()).toBe(403);
-    expect(error?.getResponse()).toEqual({ code: 'REAUTH_REQUIRED', message: 'Confirm your password or MFA code again to continue.' });
+    expect(error?.getResponse()).toEqual({ code: 'REAUTH_REQUIRED', message: 'Confirm that it is you to continue.' });
     const rejection = warnSpy.mock.calls.find(([m]) => m === 'auth.rejected');
     expect(rejection?.[1]).toMatchObject({ data: { reason: 'reauth_required', principal: 'jwt' } });
     expect(JSON.stringify(warnSpy.mock.calls)).not.toContain('secret@example.com');

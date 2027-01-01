@@ -20,7 +20,7 @@ import { WaveCapacityService } from './wave-capacity.service.js';
 export const QUEUED_MESSAGE = "You're on the list — we'll email you when your access is ready.";
 export const ACCESS_EMAIL_MISMATCH = 'ACCESS_EMAIL_MISMATCH';
 export const ACCESS_EMAIL_MISMATCH_MESSAGE =
-  'This Google or GitHub account uses a different email than your invitation. Use the invited email or the password form.';
+  'This Google or GitHub account uses a different email than your invitation. Use the invited email, or open the link from your invitation again.';
 
 export const INTENT_EXPIRED = 'INTENT_EXPIRED';
 export const INTENT_EXPIRED_MESSAGE = 'This sign-in step expired. Start again from the sign-in page.';

@@ -5,7 +5,7 @@ import { LoggerService } from "../logging/logger.service.js";
 export const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 export const MAIL_SEND_TIMEOUT_MS = 5000;
 
-export type MailType = "invite" | "signup" | "recovery" | "waitlist" | "access" | "welcome" | "password_changed" | "mfa_locked";
+export type MailType = "invite" | "signup" | "recovery" | "waitlist" | "access" | "welcome" | "password_changed" | "mfa_locked" | "sign_in_code";
 
 export interface MailMessage {
   to: string;

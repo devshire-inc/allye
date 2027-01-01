@@ -26,7 +26,7 @@ import { AuthBoundaryError } from "../../common/http/auth-boundary-error.js";
 import { PrismaService } from "../../database/prisma.service.js";
 
 import { LinkService } from "../auth-bridge/link.service.js";
-import { isOwnMailEnabled } from "../auth-bridge/auth-bridge.config.js";
+import { isOwnMailEnabled, isPasswordsEnded } from "../auth-bridge/auth-bridge.config.js";
 import { MailService } from "../../common/mail/mail.service.js";
 import { renderSignupMail } from "../../common/mail/templates/signup.template.js";
 import { DEPLOYMENT_MODE, type DeploymentMode } from "../../config/deployment.js";
@@ -174,7 +174,7 @@ export class SignupService {
 
   /**
    * Signup link redemption (ALY-225 AC-05, AC-24, BR-13, BR-15). Identity comes from the stored link record. Order: peek
-   * -> apply the sealed password when the record has one (a resend-issued link has none and never sets a password)
+   * -> apply the sealed password when the record has one (a resend-issued link has none and never sets a password; while AUTH_PASSWORDS_ENDED is on no stored one is applied)
    * -> confirm the email -> activate the local user -> revoke all sessions -> consume -> delete the user's other links.
    * Any failure before the consume keeps the link and answers a retryable error without provider text.
    * Returns no API session; the user signs in through the normal login.
@@ -183,7 +183,7 @@ export class SignupService {
     const { userId, payload } = await this.linkService.peek("signup", linkToken);
     const password = (payload as { password?: unknown } | undefined)?.password;
     try {
-      if (typeof password === "string" && password.length > 0) {
+      if (!isPasswordsEnded() && typeof password === "string" && password.length > 0) {
         await this.supabaseService.updateUserPassword(userId, password);
       }
       await this.supabaseService.confirmUserEmail(userId);

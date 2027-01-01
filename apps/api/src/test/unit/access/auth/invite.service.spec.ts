@@ -136,6 +136,39 @@ describe('InviteService', () => {
     return service.acceptInvite({ linkToken: 'LT', password: 'Password123!', ...ACCEPT }, userAgent);
   };
 
+  describe('acceptInvite() — without a password (ALY-373 AC-12)', () => {
+    const body = { linkToken: 'LT', ...ACCEPT };
+    beforeEach(() => mockPrisma.user.findUnique.mockResolvedValue(createMockUser()));
+    afterEach(() => delete process.env.AUTH_PASSWORDS_ENDED);
+
+    async function joinsWithoutTheProvider(extra: object) {
+      await expect(service.acceptInvite({ ...body, ...extra })).resolves.toEqual({ message: 'users.invite_accepted' });
+      expect(mockPrisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'active' }) }));
+      expect(links.revokeOthers).toHaveBeenCalledWith('user-uuid-1');
+      expect(links.consume).toHaveBeenCalledWith('invite', 'LT');
+      expect(mockSupabaseService.updateUserPassword).not.toHaveBeenCalled();
+      expect(mockSupabaseService.confirmUserEmail).not.toHaveBeenCalled();
+    }
+
+    it('joins and leaves the address unconfirmed at the provider', () => joinsWithoutTheProvider({}));
+
+    it('while passwords ended, ignores a password that an older app sends', async () => {
+      process.env.AUTH_PASSWORDS_ENDED = 'true';
+      await joinsWithoutTheProvider({ password: 'Password123!' });
+    });
+
+    it('while passwords ended, a password next to a pass is ignored too: the pass decides', async () => {
+      process.env.AUTH_PASSWORDS_ENDED = 'true';
+      await service.acceptInvite({ ...body, joinPass: 'JP', password: 'Password123!' }).catch(() => undefined);
+      expect(passes.redeem).toHaveBeenCalledWith('JP', 'LT');
+    });
+
+    it('still needs the terms', async () => {
+      await expect(service.acceptInvite({ linkToken: 'LT' })).rejects.toMatchObject({ status: 422 });
+      expect(links.peek).not.toHaveBeenCalled();
+    });
+  });
+
   // ── acceptInvite — terms acceptance (ALY-241 AC-10, AC-11, D-82) ───
   describe('acceptInvite() — terms acceptance', () => {
     const bodyOf = (e: any) => e.getResponse() as Record<string, unknown>;
@@ -724,8 +757,8 @@ describe('InviteService', () => {
         nothingWritten();
       });
 
-      it.each([{ password: 'Password123!', ...ACCEPT }, { joinPass: undefined }])('both or neither of password and pass (%p): 400, the pass is kept', async (extra) => {
-        expect(await outcome(withPass(extra))).toEqual([400, 'VALIDATION_FAILED']);
+      it('both password and pass: 400, the pass is kept', async () => {
+        expect(await outcome(withPass({ password: 'Password123!', ...ACCEPT }))).toEqual([400, 'VALIDATION_FAILED']);
         expect(passes.redeem).not.toHaveBeenCalled();
         expect(links.peek).not.toHaveBeenCalled();
       });

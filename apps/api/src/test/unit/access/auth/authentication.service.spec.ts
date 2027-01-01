@@ -1108,7 +1108,7 @@ describe('AuthenticationService', () => {
           userId: 'sb-user-id',
           email: 'test@example.com',
           aal: 'aal2',
-          amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
+          amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - 20 }, { method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
         });
         prisma.user.findUnique.mockResolvedValue(createMockUserWithTenant());
       });
@@ -1156,7 +1156,7 @@ describe('AuthenticationService', () => {
           userId: 'id',
           email: 'unknown@test.com',
           aal: 'aal2',
-          amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
+          amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - 20 }, { method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
         });
         prisma.user.findUnique.mockResolvedValue(null);
 
@@ -1168,7 +1168,7 @@ describe('AuthenticationService', () => {
           userId: 'id',
           email: 'test@example.com',
           aal: 'aal2',
-          amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
+          amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - 20 }, { method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
         });
         prisma.user.findUnique.mockResolvedValue(createMockUserWithTenant({ status: 'suspended' }));
 
@@ -1180,7 +1180,7 @@ describe('AuthenticationService', () => {
           userId: 'id',
           email: 'test@example.com',
           aal: 'aal2',
-          amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
+          amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - 20 }, { method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 10 }],
         });
         prisma.user.findUnique.mockResolvedValue(createMockUserWithTenant({ tenant_users: [] }));
 

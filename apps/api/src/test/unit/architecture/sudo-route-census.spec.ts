@@ -8,6 +8,7 @@ import { AppModule } from '../../../app.module.js';
 import { APP_GLOBAL_GUARDS } from '../../../app-global-guards.js';
 import { REQUIRE_SUDO_KEY } from '../../../access/permissions/decorators/sudo.decorator.js';
 import { ALLOW_SKILL_DISTRIBUTION_EXECUTION_TOKEN } from '../../../access/permissions/decorators/skill-distribution-execution-token.decorator.js';
+import { PasswordsEndedGuard } from '../../../access/sign-in-code/passwords-ended.guard.js';
 import { AuthGuard } from '../../../access/permissions/guards/auth.guard.js';
 import { HookCredentialGuard } from '../../../access/permissions/guards/hook-credential.guard.js';
 import { McpDelegationGuard } from '../../../access/permissions/guards/mcp-delegation.guard.js';
@@ -126,10 +127,12 @@ describe('Sudo route census (ALY-192 AC-04)', () => {
     expect(sudoHandlers.map(keyOf).sort()).toEqual([...PINNED_SUDO_ROUTES].sort());
   });
 
-  it('runs AuthGuard first on every sudo handler (class guards, then method guards)', () => {
+  // 410 PASSWORDS_ENDED comes before any check of the caller; that guard reads only a setting and lets nobody in by itself.
+  it('runs AuthGuard first on every sudo handler (class guards, then method guards), after only PasswordsEndedGuard on change-password', () => {
     const notFirst = sudoHandlers
-      .filter(({ ctrl, handler }) => {
+      .filter(({ key, ctrl, handler }) => {
         const guards = [...(Reflect.getMetadata(GUARDS_METADATA, ctrl) ?? []), ...(Reflect.getMetadata(GUARDS_METADATA, handler) ?? [])];
+        if (key === 'POST /api/auth/change-password') return guards[0] !== PasswordsEndedGuard || guards[1] !== AuthGuard;
         return guards[0] !== AuthGuard;
       })
       .map(keyOf);

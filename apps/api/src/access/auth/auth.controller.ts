@@ -11,6 +11,7 @@ import {
   UseGuards,
   Request,
   Header,
+  Optional,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -40,16 +41,30 @@ import { UpdateLanguageDto } from "./dto/update-language.dto.js";
 import { AcceptInviteDto } from "./dto/accept-invite.dto.js";
 import { InviteLinkDto } from "./dto/invite-link.dto.js";
 import { ResendVerificationDto } from "./dto/resend-verification.dto.js";
+import type { ConfirmingCaller } from "./authentication.service.js";
+import { setKnownDevice } from "../sign-in-code/known-device.cookie.js";
+import { PasswordsEndedGuard } from "../sign-in-code/passwords-ended.guard.js";
+import { isPasswordsEnded } from "../auth-bridge/auth-bridge.config.js";
+import { KnownDeviceService } from "../sign-in-code/known-device.service.js";
 import { LoggerService } from "../../common/logging/logger.service.js";
 import {
   AuditAction,
   AuditEntity,
 } from "../../modules/audit/types/audit.types.js";
 
+/** Whether the second-factor routes check a password; without one they need a fresh confirmation. */
+function takesPassword(body: { password?: string } | undefined): body is { password: string } {
+  return !isPasswordsEnded() && body?.password !== undefined && body.password !== null;
+}
+
 @ApiTags("auth")
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    /** Absent only in tests: no device is then marked as known. */
+    @Optional() private readonly devices?: KnownDeviceService,
+  ) {}
 
   @Post("signup")
   @Throttle({ default: { limit: 3, ttl: 60000 } }) // 3 signups por minuto por IP
@@ -90,6 +105,7 @@ export class AuthController {
   }
 
   @Post("login")
+  @UseGuards(PasswordsEndedGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 logins por minuto por IP
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -97,6 +113,7 @@ export class AuthController {
     description: "Authenticates user and returns JWT token. With an inviteLinkToken and no open organization it answers { joinPass } without tokens.",
   })
   @ApiBody({ type: LoginDto })
+  @ApiResponse({ status: 410, description: "PASSWORDS_ENDED, while AUTH_PASSWORDS_ENDED is on" })
   @ApiResponse({
     status: 200,
     description: "Login successful",
@@ -150,6 +167,7 @@ export class AuthController {
   }
 
   @Post("forgot-password")
+  @UseGuards(PasswordsEndedGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } }) // 3 requests por minuto por IP
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -157,6 +175,7 @@ export class AuthController {
     description: "Sends email with link to reset password",
   })
   @ApiBody({ type: ForgotPasswordDto })
+  @ApiResponse({ status: 410, description: "PASSWORDS_ENDED, while AUTH_PASSWORDS_ENDED is on" })
   @ApiResponse({
     status: 200,
     description: "Recovery email sent (if email exists)",
@@ -172,6 +191,7 @@ export class AuthController {
   }
 
   @Post("reset-password")
+  @UseGuards(PasswordsEndedGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // D-08
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -179,6 +199,7 @@ export class AuthController {
     description: "Resets password using token received via email",
   })
   @ApiBody({ type: ResetPasswordDto })
+  @ApiResponse({ status: 410, description: "PASSWORDS_ENDED, while AUTH_PASSWORDS_ENDED is on" })
   @ApiResponse({
     status: 200,
     description: "Password reset successfully",
@@ -195,7 +216,7 @@ export class AuthController {
   }
 
   @Post("change-password")
-  @UseGuards(AuthGuard)
+  @UseGuards(PasswordsEndedGuard, AuthGuard)
   @RequireSudo()
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 por minuto por usuário (ALY-192 BR-10)
   @ApiBearerAuth()
@@ -205,6 +226,7 @@ export class AuthController {
     description: "Allows changing password by providing current password",
   })
   @ApiBody({ type: ChangePasswordDto })
+  @ApiResponse({ status: 410, description: "PASSWORDS_ENDED, while AUTH_PASSWORDS_ENDED is on" })
   @ApiResponse({
     status: 200,
     description: "Senha alterada com sucesso",
@@ -465,9 +487,9 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } }) // D-08
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: "Accept invitation and set password",
+    summary: "Accept an invitation",
     description:
-      "Without a session: a password and the terms for an account that was never activated, or the joinPass of a sign-in for a working account without an open organization. Never both.",
+      "Without a session: the terms for an account that was never activated (a password is optional), or the joinPass of a sign-in for a working account without an open organization. Never both.",
   })
   @ApiBody({ type: AcceptInviteDto })
   @ApiResponse({
@@ -475,7 +497,7 @@ export class AuthController {
     description: "Invitation accepted successfully; the user then signs in",
     schema: { example: { message: "Invitation accepted successfully. Welcome to the platform!" } },
   })
-  @ApiResponse({ status: 400, description: "Invalid or expired token, or password and joinPass both sent or both missing" })
+  @ApiResponse({ status: 400, description: "Invalid or expired token, or password and joinPass both sent" })
   @ApiResponse({ status: 401, description: "JOIN_PASS_INVALID: the pass is used, older than five minutes, or of another link" })
   @ApiResponse({ status: 404, description: "User not found" })
   @ApiResponse({ status: 409, description: "TERMS_VERSION_STALE: the accepted versions are not the current ones; INVITE_STEP_CHANGED: the account works, sign in and join" })
@@ -556,6 +578,22 @@ export class AuthController {
     return this.authService.switchOrganization(req.user, dto, req.requestId);
   }
 
+  @Post("sessions/end-all")
+  @UseGuards(AuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "End every sign-in, personal token and AI-tool connection of this account",
+    description: "Web session only, with a confirmation at most 5 minutes old. This session ends too.",
+  })
+  @ApiResponse({ status: 204, description: "Everything ended" })
+  @ApiResponse({ status: 403, description: "REAUTH_REQUIRED or INTERACTIVE_SESSION_REQUIRED" })
+  @ApiResponse({ status: 503, description: "AUTH_UNAVAILABLE: not everything ended, try again" })
+  async endAllSessions(@Request() req: { user: ConfirmingCaller }): Promise<void> {
+    await this.authService.endAllSessions(req.user);
+  }
+
   // ===== MFA ENDPOINTS =====
 
   @Post("mfa/sudo-verify")
@@ -595,7 +633,9 @@ export class AuthController {
   ) {
     if (typeof body?.mfaTicket === "string") {
       const inviteLinkToken = typeof body.inviteLinkToken === "string" ? body.inviteLinkToken : undefined;
-      return this.authService.completeMfaWithTicket(body.mfaTicket, req, inviteLinkToken);
+      return this.authService.completeMfaWithTicket(body.mfaTicket, req, inviteLinkToken, (userId) => {
+        if (this.devices && req.res) setKnownDevice(req.res, this.devices.issue(userId));
+      });
     }
     return this.authService.completeMfa(body?.supabaseAccessToken as string, req);
   }
@@ -619,12 +659,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: "Create Supabase session for MFA setup",
-    description: "Verifies password and returns an mfaTicket for MFA enrollment (plus legacy Supabase tokens while AUTH_LEGACY_SUPABASE_TOKENS_ENABLED is on)",
+    description: "Verifies the password, or without one a confirmation at most 5 minutes old, and returns an mfaTicket for MFA enrollment (plus legacy Supabase tokens while AUTH_LEGACY_SUPABASE_TOKENS_ENABLED is on)",
   })
   @ApiResponse({ status: 200, description: "Supabase session tokens" })
   @ApiResponse({ status: 401, description: "Invalid password" })
   async mfaSetupSession(
-    @Body() body: { password: string },
+    @Body() body: { password?: string },
     @Request() req: any,
   ) {
     // Only a signed-in web session (positive JWT marker) may verify a password here (ALY-192 BR-10).
@@ -642,6 +682,7 @@ export class AuthController {
       });
       throw new ForbiddenException({ code: "INTERACTIVE_SESSION_REQUIRED", message: "Step-up needs a signed-in web session." });
     }
+    if (!takesPassword(body)) return this.authService.createConfirmedMfaSetupSession(req.user);
     return this.authService.createMfaSetupSession(req.user.userId, body.password);
   }
 
@@ -653,14 +694,16 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: "Disable MFA",
-    description: "Disables MFA for the current user (requires password confirmation)",
+    description: "Disables MFA for the current user. Needs the password, or without one a second-factor code at most 5 minutes old",
   })
   @ApiResponse({ status: 200, description: "MFA disabled" })
   @ApiResponse({ status: 400, description: "MFA required by organization" })
+  @ApiResponse({ status: 403, description: "REAUTH_REQUIRED" })
   async mfaDisable(
-    @Body() body: { password: string },
+    @Body() body: { password?: string },
     @Request() req: any,
   ) {
+    if (!takesPassword(body)) return this.authService.disableConfirmedMfa(req.user);
     return this.authService.disableMfa(req.user.userId, body.password);
   }
 

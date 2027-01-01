@@ -51,7 +51,7 @@ describeDb('a web session stays in its own organization (ALY-331)', () => {
   let factors: () => unknown[];
   const provider = {
     listMfaFactors: async () => ({ factors: factors() }),
-    validateSupabaseTokenAndGetAal: async () => ({ userId: person, email: address, aal: 'aal2', amr: [{ method: 'totp', timestamp: now() }] }),
+    validateSupabaseTokenAndGetAal: async () => ({ userId: person, email: address, aal: 'aal2', amr: [{ method: 'password', timestamp: now() }, { method: 'totp', timestamp: now() }] }),
   };
   const auth = new AuthenticationService(
     {} as never, jwt, provider as never, prisma, { getPermissionsAsStrings: async (_user: string, tenant: string) => [`of:${tenant}`] } as never,

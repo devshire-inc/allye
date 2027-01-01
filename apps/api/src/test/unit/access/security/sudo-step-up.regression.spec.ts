@@ -269,7 +269,7 @@ const bearer = (token: string) => `Bearer ${token}`;
 describe('MFA completion evidence feeds step-up (ALY-192.7)', () => {
   const supabaseSaysTotpAt = (timestamp: number) =>
     validateSupabaseTokenAndGetAal.mockResolvedValue({
-      userId: USER, email: 'user@example.test', aal: 'aal2', amr: [{ method: 'totp', timestamp }],
+      userId: USER, email: 'user@example.test', aal: 'aal2', amr: [{ method: 'password', timestamp }, { method: 'totp', timestamp }],
     });
 
   async function completeMfa() {

@@ -103,6 +103,13 @@ describe('password changed template (ALY-321)', () => {
 });
 
 describe('second factor locked template (ALY-337 AC-04)', () => {
+  it('speaks of no password once passwords ended (ALY-373 BR-07)', () => {
+    const mail = renderMfaLockedMail(new Date('2026-12-28T20:53:10Z'), '15 minutes', true);
+    for (const body of [mail.subject, mail.html, mail.text]) expect(body).not.toMatch(/password/i);
+    expect(mail.text).toContain('New codes are refused for 15 minutes.');
+    expect(mail.text).toContain('Secure those accounts now.');
+  });
+
   it('says when and for how long, in the decided words, with no link, button, code or place', () => {
     const mail = renderMfaLockedMail(new Date('2026-12-28T20:53:10Z'), '15 minutes');
     expect(mail.subject).toBe('Wrong codes were entered for your Allye account');

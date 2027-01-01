@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { isPasswordsEnded } from '../../auth-bridge/auth-bridge.config.js';
 import { IsNewPassword } from '../../../common/validation/new-password.decorator.js';
 
 /**
@@ -24,15 +25,16 @@ export class RedeemDto {
   name!: string;
 
   @ApiProperty({
-    description: 'Account password, at most 72 bytes in UTF-8 (sent to the identity provider only).',
+    description: 'Account password, at most 72 bytes in UTF-8 (sent to the identity provider only). Not needed and ignored while AUTH_PASSWORDS_ENDED is on.',
     example: 'senha1234',
     minLength: 8,
     maxLength: 72,
   })
+  @ValidateIf(() => !isPasswordsEnded())
   @IsString()
   @IsNotEmpty()
   @IsNewPassword()
-  password!: string;
+  password?: string;
 
   @ApiPropertyOptional({ description: 'Must be true. Checked by the terms contract (422 TERMS_NOT_ACCEPTED).' })
   @IsOptional()

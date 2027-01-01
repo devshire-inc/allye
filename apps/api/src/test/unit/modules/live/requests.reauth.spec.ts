@@ -18,7 +18,7 @@ const REQ = "22222222-2222-4222-8222-222222222222";
 const HASH = "a".repeat(64);
 const T0 = new Date("2026-10-30T12:00:00.000Z");
 const NOW_S = 1_800_000_000;
-const MESSAGE = "Confirm your password or MFA code again to continue.";
+const MESSAGE = "Confirm that it is you to continue.";
 const ALL_IDS = OPTION_TABLE.map((o) => o.id);
 
 function row(over: Partial<LiveRequestRow & { past_expiry: boolean }> = {}): LiveRequestRow & { past_expiry: boolean } {

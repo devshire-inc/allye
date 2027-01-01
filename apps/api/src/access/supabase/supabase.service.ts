@@ -493,6 +493,57 @@ export class SupabaseService {
     return { accessToken: session.access_token, refreshToken: session.refresh_token };
   }
 
+  /** Whether the address of this account was ever confirmed; null only when the provider says that there is no such account. */
+  async readConfirmation(userId: string): Promise<{ confirmed: boolean } | null> {
+    const { data, error } = await this.adminClient.auth.admin.getUserById(userId);
+    if (error) {
+      const { status, code } = error as { status?: number; code?: string };
+      if (status === 404 || code === 'user_not_found') return null;
+      LoggerService.logError('Failed to read user confirmation', { data: { status } });
+      throw new Error('auth.user_lookup_failed');
+    }
+    if (!data?.user) throw new Error('auth.user_lookup_failed');
+    return { confirmed: !!data.user.email_confirmed_at };
+  }
+
+  /**
+   * Replaces an account whose address was never confirmed, or that is missing, by a new confirmed one with the same id and a
+   * password nobody knows. Whoever prepared the old one loses its password, sessions, factors and identities. Only after the
+   * person proved the address. When it fails between the two steps the account is missing, and the next call makes it.
+   */
+  async replaceUnconfirmedUser(user: { id: string; email: string; name: string }): Promise<void> {
+    await this.deleteAuthUser(user.id);
+    const created = await this.createConfirmedUser({ ...user, password: randomBytes(32).toString('base64url') });
+    if (created.id !== user.id) throw new Error('auth.user_create_failed');
+  }
+
+  /**
+   * A session for a person our server already authenticated in another way, without mail. Only for a confirmed address, because
+   * the one-time token would confirm it, and only when the provider answers with this very account. The link is made for the
+   * address the provider has for this id: for an unknown address it would create an account.
+   */
+  async createSessionFor(userId: string): Promise<{ access_token: string; refresh_token: string }> {
+    try {
+      const { data: found, error: lookupError } = await this.adminClient.auth.admin.getUserById(userId);
+      const email = found?.user?.email;
+      if (lookupError || !email) throw new Error('lookup');
+      if (!found.user.email_confirmed_at) throw new Error('unconfirmed');
+      const { data: link, error: linkError } = await this.adminClient.auth.admin.generateLink({ type: 'magiclink', email });
+      const tokenHash = link?.properties?.hashed_token;
+      if (linkError || !tokenHash) throw new Error('link');
+      const { data: otp, error: otpError } = await this.throwawayClient().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+      const session = otp?.session;
+      if (otpError || !session?.access_token || !session.refresh_token) throw new Error('session');
+      if (session.user?.id !== userId) throw new Error('other_user');
+      return { access_token: session.access_token, refresh_token: session.refresh_token };
+    } catch (error) {
+      LoggerService.logError('Failed to create a server session', {
+        data: { step: error instanceof Error ? error.message : 'unknown', userId },
+      });
+      throw new Error('auth.session_create_failed');
+    }
+  }
+
   /** Enrolls a TOTP factor for the session's user; returns the factor id and the secret material for the authenticator. */
   async mfaEnrollWithSession(
     session: SupabaseSessionTokens,
