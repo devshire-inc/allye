@@ -29,7 +29,7 @@ import { OPEN_TEAM } from "../identity/open-team.js";
 
 // ✅ NOVOS SERVICES SEPARADOS
 import { SignupService } from "./signup.service.js";
-import { AuthenticationService, SudoVerifyCaller, SwitchOrganizationCaller } from "./authentication.service.js";
+import { AuthenticationService, ConfirmingCaller, SudoVerifyCaller, SwitchOrganizationCaller } from "./authentication.service.js";
 import { PasswordService } from "./password.service.js";
 import { ProfileService } from "./profile.service.js";
 import { InviteService, JoinCaller } from "./invite.service.js";
@@ -140,8 +140,8 @@ export class AuthService {
     return this.authenticationService.completeMfa(supabaseAccessToken, req);
   }
 
-  async completeMfaWithTicket(mfaTicket: string, req?: any, inviteLinkToken?: string) {
-    return this.authenticationService.completeMfaWithTicket(mfaTicket, req, inviteLinkToken);
+  async completeMfaWithTicket(mfaTicket: string, req?: any, inviteLinkToken?: string, onCodeSignIn?: (userId: string) => void) {
+    return this.authenticationService.completeMfaWithTicket(mfaTicket, req, inviteLinkToken, onCodeSignIn);
   }
 
   async getMfaStatus(userId: string) {
@@ -152,8 +152,22 @@ export class AuthService {
     return this.authenticationService.createMfaSetupSession(userId, password);
   }
 
+  async createConfirmedMfaSetupSession(caller: ConfirmingCaller) {
+    return this.authenticationService.createConfirmedMfaSetupSession(caller);
+  }
+
   async disableMfa(userId: string, password: string) {
     return this.authenticationService.disableMfa(userId, password);
+  }
+
+  async disableConfirmedMfa(caller: ConfirmingCaller) {
+    return this.authenticationService.disableConfirmedMfa(caller);
+  }
+
+  /** Ends every sign-in, personal token and AI-tool connection of the caller, this session too. */
+  async endAllSessions(caller: ConfirmingCaller): Promise<void> {
+    await this.authenticationService.assertFreshConfirmation(caller, 'POST /api/auth/sessions/end-all');
+    await this.passwordService.endAllSessions(caller.userId);
   }
 
   async adminResetMfa(targetUserId: string, actingTenantId: string | null | undefined, actingUserId: string) {

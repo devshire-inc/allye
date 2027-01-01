@@ -185,10 +185,11 @@ export class AuthBridgeStore {
 
   /**
    * Fixed-window counter in one atomic upsert: the first hit opens a window of `windowMs`, later hits inside it
-   * add one. `allowed` is `count <= limit`. Used for mail caps and MFA-failure counts.
+   * add one. `allowed` is `count <= limit`. Used for mail caps, MFA-failure counts
+   * and the limits of sign-in codes.
    */
   async hit(
-    kind: 'mail_cap' | 'mfa_lock',
+    kind: 'mail_cap' | 'mfa_lock' | 'code_limit',
     key: string,
     windowMs: number,
     limit: number,

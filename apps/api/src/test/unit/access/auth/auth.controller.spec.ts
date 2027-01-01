@@ -352,7 +352,7 @@ describe('AuthController', () => {
       const result = await controller.mfaComplete({ mfaTicket: 'ticket-1' }, mockReq);
 
       expect(result).toEqual({ ok: true });
-      expect(authService.completeMfaWithTicket).toHaveBeenCalledWith('ticket-1', mockReq, undefined);
+      expect(authService.completeMfaWithTicket).toHaveBeenCalledWith('ticket-1', mockReq, undefined, expect.any(Function));
 
       await controller.mfaComplete({ mfaTicket: 'ticket-1', inviteLinkToken: 'LT' }, mockReq);
       await controller.mfaComplete({ mfaTicket: 'ticket-1', inviteLinkToken: { a: 1 } as never }, mockReq);
@@ -517,13 +517,18 @@ describe('AuthController accept-invite (wire, real GlobalExceptionsFilter, ALY-2
 
   // ALY-332 D-04, D-08
   it.each<[string, object]>([
-    ['neither a password nor a pass', {}],
     ['a password and a pass', { password: 'Password123!', joinPass: 'P' }],
     ['a weak password beside a pass', { password: 'x', joinPass: 'P' }],
     ['a pass that is not text', { joinPass: { a: 1 } }],
   ])('%s is a 400 VALIDATION_FAILED, nothing peeked', async (_case, body) => {
     const r = await request(app.getHttpServer()).post('/api/auth/accept-invite').send({ linkToken: 'LT', ...body }).expect(400);
     expect(r.body.error.message).toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(peek).not.toHaveBeenCalled();
+  });
+
+  it('a body with neither a password nor a pass is valid: the terms decide (ALY-373)', async () => {
+    const r = await request(app.getHttpServer()).post('/api/auth/accept-invite').send({ linkToken: 'LT' }).expect(422);
+    expect(r.body.error.message).toMatchObject({ code: 'TERMS_NOT_ACCEPTED' });
     expect(peek).not.toHaveBeenCalled();
   });
 

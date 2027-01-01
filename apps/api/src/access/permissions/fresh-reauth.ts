@@ -10,7 +10,7 @@ export interface FreshReauthRefusal {
   message: string;
 }
 
-const MESSAGE = 'Confirm your password or MFA code again to continue.';
+const MESSAGE = 'Confirm that it is you to continue.';
 
 const hasMetadata = (target: unknown): boolean =>
   (typeof target === 'function' || (typeof target === 'object' && target !== null)) &&

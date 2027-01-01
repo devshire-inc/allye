@@ -150,6 +150,20 @@ describe("RedeemService.redeem (ALY-243.4)", () => {
       expect(mail.sendWelcome).toHaveBeenCalledWith(EMAIL);
     });
 
+    it("while passwords ended, a sent password is ignored and the account gets a random one (ALY-373 BR-07)", async () => {
+      process.env.AUTH_PASSWORDS_ENDED = "true";
+      try {
+        const { service, supabase } = build();
+        await service.redeem(dto(), {});
+        await service.redeem(dto({ password: undefined }), {});
+        const sent = supabase.createConfirmedUser.mock.calls.map(([user]: unknown[]) => (user as { password: string }).password);
+        expect(sent).toEqual([expect.stringMatching(/^[\w-]{43}$/), expect.stringMatching(/^[\w-]{43}$/)]);
+        expect(sent[0]).not.toBe(sent[1]);
+      } finally {
+        delete process.env.AUTH_PASSWORDS_ENDED;
+      }
+    });
+
     it("never logs the email, password or token (redeem.created only)", async () => {
       const { service } = build();
       await service.redeem(dto(), {});

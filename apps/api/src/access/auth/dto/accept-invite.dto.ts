@@ -1,5 +1,6 @@
 import { IsBoolean, IsOptional, IsString, IsNotEmpty, MaxLength, ValidateIf } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { isPasswordsEnded } from '../../auth-bridge/auth-bridge.config.js';
 import { IsNewPassword } from '../../../common/validation/new-password.decorator.js';
 
 export class AcceptInviteDto {
@@ -12,12 +13,12 @@ export class AcceptInviteDto {
   linkToken!: string;
 
   @ApiPropertyOptional({
-    description: 'New password for the user (at most 72 bytes in UTF-8). Required with the terms, unless a joinPass is sent; never both',
+    description: 'Optional password (at most 72 bytes in UTF-8), never with a joinPass. Ignored while AUTH_PASSWORDS_ENDED is on',
     example: 'Password123!',
     minLength: 8,
     maxLength: 72
   })
-  @ValidateIf((body: AcceptInviteDto) => body.password != null || body.joinPass == null)
+  @ValidateIf((body: AcceptInviteDto) => body.password != null && !isPasswordsEnded())
   @IsString()
   @IsNotEmpty()
   @IsNewPassword()

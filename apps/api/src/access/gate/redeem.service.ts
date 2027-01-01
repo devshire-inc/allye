@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { HttpException, HttpStatus, Inject, Injectable, InternalServerErrorException, Optional } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { DEPLOYMENT_MODE, type DeploymentMode } from '../../config/deployment.js';
@@ -6,6 +7,7 @@ import { PrismaService } from '../../database/prisma.service.js';
 import { TermsService } from '../../modules/terms/terms.service.js';
 import { UsersRepository } from '../../modules/users/infrastructure/users.repository.js';
 import { LINK_USED_MESSAGE, LINK_EXPIRED_MESSAGE, bridgeError } from '../auth-bridge/auth-bridge.types.js';
+import { isPasswordsEnded } from '../auth-bridge/auth-bridge.config.js';
 import { LinkService } from '../auth-bridge/link.service.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import { WaitlistRepository, type WaitlistEntryRef } from '../waitlist/waitlist.repository.js';
@@ -108,7 +110,8 @@ export class RedeemService {
       if (existingId) await this.supabase.deleteUser(existingId);
 
       // (c) fresh confirmed GoTrue user
-      const created = await this.supabase.createConfirmedUser({ email: claim.email, password: dto.password, name: dto.name, id: adoptId });
+      const password = isPasswordsEnded() ? randomBytes(32).toString('base64url') : dto.password!; // checked by the DTO
+      const created = await this.supabase.createConfirmedUser({ email: claim.email, password, name: dto.name, id: adoptId });
       ownGoTrueId = created.id;
 
       // (d) ONE database transaction
