@@ -12,7 +12,6 @@ FROM base AS manifests
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock bunfig.toml .node-version tsconfig.base.json ./
 COPY scripts/check-tools.mjs scripts/
-COPY scripts/patches scripts/patches
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/desktop/package.json apps/desktop/

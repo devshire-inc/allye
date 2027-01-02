@@ -29,6 +29,7 @@
  * ```
  */
 
+import type { Mock } from 'vitest'
 import type { AxiosResponse, AxiosError, AxiosHeaders, InternalAxiosRequestConfig } from 'axios'
 
 // ---------------------------------------------------------------------------
@@ -84,16 +85,19 @@ export function mockApiError(status: number, message = 'Error', code?: string): 
 // Mock API instance factory
 // ---------------------------------------------------------------------------
 
+// Vitest 4 types a bare `vi.fn()` as a function or a class, which cannot be called.
+type MockFn = Mock<(...args: unknown[]) => Promise<AxiosResponse>>
+
 export interface MockApiInstance {
-  get: ReturnType<typeof vi.fn>
-  post: ReturnType<typeof vi.fn>
-  put: ReturnType<typeof vi.fn>
-  patch: ReturnType<typeof vi.fn>
-  delete: ReturnType<typeof vi.fn>
+  get: MockFn
+  post: MockFn
+  put: MockFn
+  patch: MockFn
+  delete: MockFn
   defaults: { headers: { common: Record<string, string> } }
   interceptors: {
-    request: { use: ReturnType<typeof vi.fn>; eject: ReturnType<typeof vi.fn> }
-    response: { use: ReturnType<typeof vi.fn>; eject: ReturnType<typeof vi.fn> }
+    request: { use: MockFn; eject: MockFn }
+    response: { use: MockFn; eject: MockFn }
   }
 }
 

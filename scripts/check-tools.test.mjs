@@ -90,20 +90,18 @@ test('no script starts a program on the Bun runtime, which would read the .env o
 });
 
 test('install scripts run only for the packages of this list', () => {
-  // The engines of Prisma, the Railway command and Electron download their program in it. The scripts of prisma,
+  // The engines of Prisma and the Railway command download their program in it. The scripts of prisma,
   // @prisma/client, esbuild, @swc/core and workerd only check or speed up what the lockfile already brings.
-  assert.deepEqual(manifest.trustedDependencies, ['@prisma/engines', '@railway/cli', 'electron']);
-  assert.deepEqual(Object.keys(manifest.patchedDependencies), ['fd-slicer@1.1.0'], 'without it Electron is not unpacked on Node 26');
+  assert.deepEqual(manifest.trustedDependencies, ['@prisma/engines', '@railway/cli']);
 });
 
 test('a missing program of an install script is named; a package that is not installed is not missed', () => {
   assert.equal(repo().check(['--installed']).status, 0);
-  const packages = { 'node_modules/@prisma/client/package.json': '{}', 'node_modules/prisma/package.json': '{}', 'node_modules/electron/package.json': '{}' };
+  const packages = { 'node_modules/@prisma/client/package.json': '{}', 'node_modules/prisma/package.json': '{}' };
   const missing = repo(packages).check(['--installed']);
   assert.equal(missing.status, 1);
   assert.match(missing.out, /@prisma\/engines/);
-  assert.match(missing.out, /install script of electron/);
-  assert.equal(repo({ ...packages, 'node_modules/.prisma/client/schema.prisma': '', 'node_modules/electron/path.txt': 'electron', 'node_modules/electron/dist/electron': '' }).check(['--installed']).status, 0);
+  assert.equal(repo({ ...packages, 'node_modules/.prisma/client/schema.prisma': '' }).check(['--installed']).status, 0);
 });
 
 /** Runs the check of the whole repository with these files added. */
