@@ -365,6 +365,37 @@ describe("AC-05 (ALY-273.1): appShellKey finds the one AppShell chunk of the man
     expect(appShellKey(renamed)).toBe("_AppShell-abc.js");
   });
 
+  // Vite 8 gives a chunk that other chunks also import no `src`: only the name of its module is left.
+  const withoutSrc = (): Manifest => {
+    const manifest: Manifest = {};
+    for (const [key, chunk] of Object.entries(SHELL_MANIFEST)) {
+      const renamed = (list?: string[]) => list?.map((item) => (item === "src/v2/shell/AppShell.tsx" ? "_AppShell-abc.js" : item));
+      manifest[key] = { ...chunk, imports: renamed(chunk.imports), dynamicImports: renamed(chunk.dynamicImports) };
+    }
+    const { src: _src, isDynamicEntry: _dynamic, ...shell } = manifest["src/v2/shell/AppShell.tsx"];
+    delete manifest["src/v2/shell/AppShell.tsx"];
+    manifest["_AppShell-abc.js"] = { ...shell, name: "AppShell" };
+    return manifest;
+  };
+
+  it("finds the chunk named AppShell without a src that another chunk imports dynamically", () => {
+    expect(appShellKey(withoutSrc())).toBe("_AppShell-abc.js");
+    expect([...precacheFiles(withoutSrc()).js].sort()).toEqual([...precacheFiles(SHELL_MANIFEST).js].sort());
+  });
+
+  it("does not take a chunk named AppShell that nothing imports dynamically", () => {
+    const manifest = withoutSrc();
+    for (const chunk of Object.values(manifest)) delete chunk.dynamicImports;
+    expect(() => appShellKey(manifest)).toThrow(/AppShell/);
+  });
+
+  it("throws when two chunks without a src are named AppShell", () => {
+    const manifest = withoutSrc();
+    manifest["_AppShell-def.js"] = { ...manifest["_AppShell-abc.js"], file: "assets/AppShell-dup.js" };
+    manifest["index.html"] = { ...manifest["index.html"], dynamicImports: ["_AppShell-abc.js", "_AppShell-def.js"] };
+    expect(() => appShellKey(manifest)).toThrow(/more than one|ambiguous/i);
+  });
+
   it("throws a plain Error when no chunk is the AppShell", () => {
     const without = { ...SHELL_MANIFEST };
     delete without["src/v2/shell/AppShell.tsx"];

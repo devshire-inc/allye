@@ -51,6 +51,7 @@ bun run test:cov                           # coverage (limit 80%), by hand
 | `pure` | same first line, and no `vi`, `globalThis` or environment variables | one process and its modules shared, no page; runs last |
 
 - A new `.test.ts` that needs no page starts with `// @vitest-environment node`.
+- The calls of a mock are not cleared between tests (`clearMocks: false`): clear them where a test counts them.
 - `src/test/clean-up.ts` stops the timers a file leaves running and makes `vi.restoreAllMocks()` also reset every `vi.fn()`.
   To check the order: `bun run test --sequence.shuffle.files --sequence.seed=<n>`.
 - A test never sleeps. Use `waitFor` or `findBy`, or for a debounce `startRunningClock()` and `passTime(ms)`.

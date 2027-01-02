@@ -21,6 +21,8 @@ export const PRECACHE_REVISIONED_FILES = ["index.html", "theme-boot.js"];
 
 /** Source suffix of the app shell, as the manifest `src` of its chunk. */
 const APP_SHELL_SRC = "src/v2/shell/AppShell.tsx";
+/** The name that Vite gives its chunk. */
+const APP_SHELL_NAME = "AppShell";
 
 /**
  * @typedef {object} ManifestChunk Vite build-manifest entry (Vite 5: dist/.vite/manifest.json).
@@ -74,12 +76,18 @@ export function initialChunks(manifest) {
 }
 
 /**
- * The manifest key of the AppShell chunk: the one whose `src` ends in `src/v2/shell/AppShell.tsx`.
+ * The manifest key of the AppShell chunk: the one whose `src` ends in `src/v2/shell/AppShell.tsx`. Vite 8 leaves `src`
+ * out when other chunks import the chunk too; then it is the one with the name of the module, without a `src`, that a
+ * chunk imports dynamically.
  * @param {Record<string, ManifestChunk>} manifest
  * @returns {string}
  */
 export function appShellKey(manifest) {
-  const keys = Object.keys(manifest).filter((key) => (manifest[key].src ?? "").endsWith(APP_SHELL_SRC));
+  let keys = Object.keys(manifest).filter((key) => (manifest[key].src ?? "").endsWith(APP_SHELL_SRC));
+  if (keys.length === 0) {
+    const lazy = new Set(Object.values(manifest).flatMap((chunk) => chunk.dynamicImports ?? []));
+    keys = Object.keys(manifest).filter((key) => manifest[key].src === undefined && manifest[key].name === APP_SHELL_NAME && lazy.has(key));
+  }
   if (keys.length === 0) throw new Error(`no chunk of the Vite manifest has a src ending in ${APP_SHELL_SRC} (the AppShell chunk)`);
   if (keys.length > 1) {
     throw new Error(`more than one chunk of the Vite manifest has a src ending in ${APP_SHELL_SRC} (ambiguous AppShell): ${keys.join(", ")}`);
