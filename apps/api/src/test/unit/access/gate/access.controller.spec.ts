@@ -1,4 +1,4 @@
-import { HttpCode, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { AccessController } from '../../../../access/gate/access.controller.js';
@@ -6,25 +6,6 @@ import { InspectLinkDto } from '../../../../access/gate/dto/inspect-link.dto.js'
 import { RedeemDto } from '../../../../access/gate/dto/redeem.dto.js';
 
 describe('AccessController', () => {
-  it('POST link/inspect delegates the token to AccessLinkService.inspect', async () => {
-    const links = { inspect: jest.fn(async () => ({ email: 'a@b.co', termsVersion: 'T', privacyVersion: 'P' })) };
-    const controller = new AccessController(links as never, {} as never, {} as never);
-    await expect(controller.inspect({ linkToken: 'abc' })).resolves.toEqual({ email: 'a@b.co', termsVersion: 'T', privacyVersion: 'P' });
-    expect(links.inspect).toHaveBeenCalledWith('abc');
-  });
-
-  it('answers 200, is public (no guards) and throttled 10/min', () => {
-    const handler = AccessController.prototype.inspect;
-    expect(Reflect.getMetadata('__httpCode__', handler)).toBe(200);
-    expect(Reflect.getMetadata('__guards__', handler)).toBeUndefined();
-    expect(Reflect.getMetadata('__guards__', AccessController)).toBeUndefined();
-    expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(10);
-    expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(60000);
-    expect(Reflect.getMetadata('path', AccessController)).toBe('access');
-    expect(Reflect.getMetadata('path', handler)).toBe('link/inspect');
-    void HttpCode;
-  });
-
   describe('InspectLinkDto', () => {
     const check = async (v: unknown) => validate(plainToInstance(InspectLinkDto, { linkToken: v }));
     it('accepts a normal token', async () => expect(await check('a'.repeat(43))).toHaveLength(0));
@@ -32,35 +13,12 @@ describe('AccessController', () => {
     it('is wired to the global ValidationPipe whitelist', () => expect(ValidationPipe).toBeDefined());
   });
 
-  describe('POST redeem (ALY-243.4)', () => {
-    it('delegates the body and the user agent to RedeemService.redeem and returns its body', async () => {
-      const redeem = { redeem: jest.fn(async () => ({ created: true, email: 'a@b.co' })) };
-      const controller = new AccessController({} as never, redeem as never, {} as never);
-      const dto = { linkToken: 't' } as RedeemDto;
-      await expect(controller.redeem(dto, 'UA/1')).resolves.toEqual({ created: true, email: 'a@b.co' });
-      expect(redeem.redeem).toHaveBeenCalledWith(dto, { userAgent: 'UA/1' });
-    });
-
-    it('answers 201, is public (no guards) and throttled 10/min on POST /access/redeem', () => {
-      const handler = AccessController.prototype.redeem;
-      expect(Reflect.getMetadata('__httpCode__', handler)).toBe(201);
-      expect(Reflect.getMetadata('__guards__', handler)).toBeUndefined();
-      expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(10);
-      expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(60000);
-      expect(Reflect.getMetadata('path', handler)).toBe('redeem');
-    });
-  });
-
   describe('POST social/complete (ALY-247.4)', () => {
-    it('created: 201 with only { code }; queued: forces 200 and returns the queued body', async () => {
-      const complete = jest.fn().mockResolvedValueOnce({ outcome: 'created', code: 'c1' }).mockResolvedValueOnce({ outcome: 'queued', message: 'm' });
-      const controller = new AccessController({} as never, {} as never, { complete } as never);
-      const res = { status: jest.fn() };
-      await expect(controller.completeSocial({ intent: 'i' } as never, res, 'UA')).resolves.toEqual({ code: 'c1' });
-      expect(res.status).not.toHaveBeenCalled();
-      await expect(controller.completeSocial({ intent: 'i' } as never, res, 'UA')).resolves.toEqual({ outcome: 'queued', message: 'm' });
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(complete).toHaveBeenCalledWith({ intent: 'i' }, { userAgent: 'UA' });
+    it('hands over the network address, browser and correlation id, and answers what the service says', async () => {
+      const complete = jest.fn().mockResolvedValueOnce({ code: 'c1' });
+      const controller = new AccessController({ complete } as never);
+      await expect(controller.completeSocial({ intent: 'i' } as never, { ip: '203.0.113.7', correlationId: 'c' } as never, 'UA')).resolves.toEqual({ code: 'c1' });
+      expect(complete).toHaveBeenCalledWith({ intent: 'i' }, { ip: '203.0.113.7', userAgent: 'UA', correlationId: 'c' });
     });
 
     it('is public, 201 by default and throttled 10/min on POST /access/social/complete', () => {

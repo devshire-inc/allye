@@ -1,6 +1,5 @@
 import { Injectable, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Cron } from "@nestjs/schedule";
 import { LoggerService } from "../../common/logging/logger.service.js";
 import { MailService } from "../../common/mail/mail.service.js";
 import { renderAccessMail } from "../../common/mail/templates/access.template.js";
@@ -89,8 +88,7 @@ export class AccessMailDispatcher implements AccessMailPort {
     }
   }
 
-  /** Every minute: delivers access mails that are due (operator approvals, retries after a cap or a failure). */
-  @Cron("* * * * *")
+  /** Delivers access mails that are due. Nothing calls it since access links ended (ALY-377 BR-08): it has no timer any more. */
   async poll(): Promise<void> {
     if (this.running) return;
     this.running = true;

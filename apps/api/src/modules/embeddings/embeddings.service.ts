@@ -143,6 +143,14 @@ function describeFailure(error: unknown): string {
   return describeErrorSafely(error);
 }
 
+/** True when the daily AI budget refused the call (ALY-377): waiting a few minutes does not help, the next day does. */
+export function isAiBudgetRefusal(error: unknown): boolean {
+  return (
+    error instanceof TenantEmbeddingCapHttpException ||
+    (error instanceof GeminiRateLimitError && (error as { reason?: unknown }).reason === "tenant_daily_cap")
+  );
+}
+
 /**
  * Facade over the EmbeddingPort: keeps the LRU cache, the per-user rate limit
  * and the batch pacing; the provider call itself lives behind the port (the
@@ -432,6 +440,9 @@ export class EmbeddingsService {
       // no HTTP status and stays status-less, as before.
       if (error.httpStatus !== undefined) {
         Object.assign(limited, { status: error.httpStatus });
+      }
+      if (error.opts.reason === "tenant_daily_cap") {
+        Object.assign(limited, { reason: error.opts.reason });
       }
       return limited;
     }

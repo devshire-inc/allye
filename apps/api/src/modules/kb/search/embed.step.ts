@@ -39,6 +39,10 @@ export const KB_REENABLE_MARK_BUDGET_MS = 20_000;
  */
 export const KB_BACKLOG_RECENT_CHANGE_MS = 60 * 60_000;
 export const KB_BACKLOG_EVERY_TICKS = 15;
+/** The sweeper runs every minute: a refusal that lasts longer keeps its tenant paused across ticks. */
+export const KB_EMBED_TICK_MS = 60_000;
+/** Longest pause of a tenant across ticks; then one page asks again (the budget can change meanwhile). */
+export const KB_EMBED_PAUSE_MAX_MS = 15 * 60_000;
 /** Failure code of a port call that failed (not rate limited, not an unavailable version). */
 const PORT_FAILURE_CODE = "KB_EMBED_UNAVAILABLE";
 /** Upper bound of one port call; a timeout is a failure (attempt counted). */
@@ -99,13 +103,16 @@ type EmbedOne =
  *
  * Per tick: tenants paused by a 429, tenants held by the budget, a pending model (stops all embedding
  * for the tick: the mismatch is global), and a wall-clock bound checked per page and per chunk. Per
- * process: a version reported unavailable (sticky for a TTL; the marking sweep runs again once, after
+ * process: tenants refused for longer than a tick (their held pages leave the selection, so they take no
+ * slot from other tenants); a version reported unavailable (sticky for a TTL; the marking sweep runs again once, after
  * the first successful store) and our own shutdown abort. Logs ids, counts and codes only, never chunk text.
  */
 @Injectable()
 export class EmbedStep implements OnApplicationShutdown {
   private readonly shutdown = new AbortController();
   private paused = new Set<string>();
+  /** Tenants refused for longer than a tick, until when (epoch ms); bounded by KB_EMBED_PAUSE_MAX_MS. */
+  private readonly pausedUntil = new Map<string, number>();
   private held = new Set<string>();
   private tenantEnabled = new Map<string, boolean>();
   private pendingThisTick = false;
@@ -158,7 +165,7 @@ export class EmbedStep implements OnApplicationShutdown {
 
   /** Resets the per-tick state; the sweeper calls it at the start of every batch. */
   beginTick(): void {
-    this.paused = new Set();
+    this.paused = new Set(this.pausedTenants());
     this.held = new Set();
     this.tenantEnabled = new Map();
     this.pendingThisTick = false;
@@ -228,7 +235,22 @@ export class EmbedStep implements OnApplicationShutdown {
   async heldSpec(db?: KbPagesDb): Promise<HeldSpec | null> {
     if (!this.config.embeddingsActive() || this.versionUnavailable()) return null;
     const target = await this.targetOf(db);
-    return target ? { ...target, budget: KB_EMBED_DAILY_BUDGET } : null;
+    if (!target) return null;
+    const pausedTenants = this.pausedTenants();
+    return { ...target, budget: KB_EMBED_DAILY_BUDGET, ...(pausedTenants.length > 0 ? { pausedTenants } : {}) };
+  }
+
+  /** The tenants still paused across ticks; forgets the ones whose pause ended. */
+  private pausedTenants(): string[] {
+    const now = Date.now();
+    for (const [tenantId, until] of this.pausedUntil) if (until <= now) this.pausedUntil.delete(tenantId);
+    return [...this.pausedUntil.keys()];
+  }
+
+  private pause(tenantId: string, error: unknown): void {
+    this.paused.add(tenantId);
+    const retryAfterMs = error instanceof KbEmbedError ? (error.retryAfterMs ?? 0) : 0;
+    if (retryAfterMs > KB_EMBED_TICK_MS) this.pausedUntil.set(tenantId, Date.now() + Math.min(retryAfterMs, KB_EMBED_PAUSE_MAX_MS));
   }
 
   /**
@@ -483,7 +505,7 @@ export class EmbedStep implements OnApplicationShutdown {
       });
     } catch (error) {
       const stop = this.stopReasonOf(error);
-      if (stop === "paused") this.paused.add(tenantId);
+      if (stop === "paused") this.pause(tenantId, error);
       if (stop === "unavailable_version") this.markVersionUnavailable(tenantId, pageId);
       return stop === "failed" ? { kind: "stop", stop, code: PORT_FAILURE_CODE } : { kind: "stop", stop };
     }

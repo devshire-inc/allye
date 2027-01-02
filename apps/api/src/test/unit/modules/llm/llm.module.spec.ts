@@ -4,10 +4,10 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { Logger } from "@nestjs/common";
+import { Global, Module } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { ConfigModule } from "@nestjs/config";
-import { LlmModule } from "../../../../modules/llm/llm.module";
+import { AI_BUDGET, LlmModule } from "../../../../modules/llm/llm.module";
 import { LLM_PORT } from "../../../../modules/llm/ports/llm.port";
 import { EMBEDDING_PORT } from "../../../../modules/llm/ports/embedding.port";
 import { VersionedEmbeddingPort } from "../../../../modules/llm/infrastructure/versioned-embedding.port";
@@ -23,6 +23,8 @@ import {
   RetryingEmbeddingPort,
 } from "../../../../modules/llm/infrastructure/retrying-embedding.port";
 import { GeminiEmbeddingAdapter } from "../../../../modules/llm/infrastructure/gemini-embedding.adapter";
+import { AiBudget } from "../../../../modules/llm/infrastructure/ai-budget";
+import { PrismaService } from "../../../../database/prisma.service";
 import { LLM_CONFIG, loadLlmConfig } from "../../../../modules/llm/llm.config";
 import { OpenRouterEmbeddingAdapter } from "../../../../modules/llm/infrastructure/openrouter-embedding.adapter";
 import {
@@ -50,7 +52,8 @@ const KEYS = [
   "LLM_LIMITER_MAX_QUEUE",
   "LLM_LIMITER_RETRY_AFTER_MS",
   "LLM_TENANT_MAX_SHARE",
-  "LLM_TENANT_DAILY_SPEND_CAP_USD",
+  "AI_BUDGET_MODE",
+  "ALLYE_DEPLOYMENT",
   "EMBEDDING_BOUND_MS",
   "EMBEDDING_BATCH_BOUND_MS",
   "EMBEDDING_V2_PREFLIP_BOUND_MS",
@@ -157,6 +160,10 @@ describe("loadLlmConfig", () => {
   });
 });
 
+@Global()
+@Module({ providers: [{ provide: PrismaService, useValue: {} }], exports: [PrismaService] })
+class FakeDatabaseModule {}
+
 /** LLM_PORT is the Limited decorator over the adapter chosen at boot. */
 const innerOf = (port: unknown) => {
   expect(port).toBeInstanceOf(LimitedLlmPort);
@@ -170,9 +177,6 @@ describe("limits config (ALY-37.5)", () => {
       maxQueue: 64,
       retryAfterMs: 1000,
       tenantMaxShare: 0.5,
-      dailySpendCapUsd: 0,
-      embeddingTenantDailyTokenCap: 2_000_000,
-      embeddingTenantCapMode: "log",
       embeddingBoundMs: 8000,
       embeddingBatchBoundMs: 120000,
       embeddingV2PreflipBoundMs: 3000,
@@ -205,24 +209,33 @@ describe("limits config (ALY-37.5)", () => {
     });
   });
 
-  describe("embeddings tenant cap (ALY-223.5)", () => {
-    const load = (e: Record<string, string>) => loadLlmConfig(e as NodeJS.ProcessEnv).limits;
+  describe("daily AI budget (ALY-377 D-51)", () => {
+    const load = (e: Record<string, string>) => loadLlmConfig(e as NodeJS.ProcessEnv).aiBudget;
+    const NUMBERS = { AI_BUDGET_DAILY_FREE: "1", AI_BUDGET_DAILY_FREE_NEW: "2", AI_BUDGET_DAILY_FREE_TOTAL: "3", AI_BUDGET_DAILY_PER_PERSON: "0" };
+    const limits = { free: 1, freeNew: 2, freeTotal: 3, perPerson: 0 };
 
-    it("parses the cap and the mode", () => {
-      expect(
-        load({ EMBEDDINGS_TENANT_DAILY_TOKEN_CAP: "500", EMBEDDINGS_TENANT_CAP_MODE: "enforce" }),
-      ).toMatchObject({ embeddingTenantDailyTokenCap: 500, embeddingTenantCapMode: "enforce" });
-      expect(load({ EMBEDDINGS_TENANT_DAILY_TOKEN_CAP: "0" }).embeddingTenantDailyTokenCap).toBe(0);
+    it("only counts by default, with or without numbers", () => {
+      expect(load({})).toEqual({ mode: "count", limits: null });
+      expect(load({ ...NUMBERS, RERANK_ENABLED: "true" })).toEqual({ mode: "count", limits });
     });
 
-    it.each([
-      ["EMBEDDINGS_TENANT_CAP_MODE", "block"],
-      ["EMBEDDINGS_TENANT_CAP_MODE", "ENFORCE"],
-      ["EMBEDDINGS_TENANT_DAILY_TOKEN_CAP", "-1"],
-      ["EMBEDDINGS_TENANT_DAILY_TOKEN_CAP", "1.5"],
-      ["EMBEDDINGS_TENANT_DAILY_TOKEN_CAP", "abc"],
-    ])("rejects %s=%s naming only the variable", (name, v) => {
-      expect(() => load({ [name]: v })).toThrow(new RegExp(name));
+    it("enforces with all numbers and rerank off", () => {
+      for (const more of [{}, { RERANK_ENABLED: "false" }] as Array<Record<string, string>>) expect(load({ ...NUMBERS, AI_BUDGET_MODE: "enforce", ...more })).toEqual({ mode: "enforce", limits });
+      for (const on of ["true", "1", ""]) expect(() => load({ ...NUMBERS, AI_BUDGET_MODE: "enforce", RERANK_ENABLED: on })).toThrow("RERANK_ENABLED=false");
+    });
+
+    it.each(Object.keys(NUMBERS))("does not start without %s", (name) => {
+      for (const mode of ["enforce", "count"]) expect(() => load({ ...NUMBERS, AI_BUDGET_MODE: mode, [name]: "" })).toThrow(name);
+      for (const wrong of ["-1", "1.5", "abc"]) expect(() => load({ ...NUMBERS, [name]: wrong })).toThrow(name);
+    });
+
+    it("does not start enforcing without numbers, or with another mode", () => {
+      expect(() => load({ AI_BUDGET_MODE: "enforce" })).toThrow("AI_BUDGET_DAILY_FREE");
+      expect(() => load({ AI_BUDGET_MODE: "ENFORCE" })).toThrow("AI_BUDGET_MODE");
+    });
+
+    it("a self-hosted server has none, and rerank may be on (AC-14)", () => {
+      expect(load({ ALLYE_DEPLOYMENT: "self_hosted", AI_BUDGET_MODE: "enforce", RERANK_ENABLED: "true" })).toBeNull();
     });
   });
 
@@ -231,7 +244,6 @@ describe("limits config (ALY-37.5)", () => {
       LLM_LIMITER_MAX_CONCURRENT: "4",
       LLM_LIMITER_MAX_QUEUE: "0",
       LLM_TENANT_MAX_SHARE: "1",
-      LLM_TENANT_DAILY_SPEND_CAP_USD: "2.5",
       EMBEDDING_BOUND_MS: "5000",
       EMBEDDING_BATCH_BOUND_MS: "30000",
       LLM_HOLD_BOUND_MS: "45000",
@@ -240,7 +252,6 @@ describe("limits config (ALY-37.5)", () => {
       maxConcurrent: 4,
       maxQueue: 0,
       tenantMaxShare: 1,
-      dailySpendCapUsd: 2.5,
       embeddingBoundMs: 5000,
       embeddingBatchBoundMs: 30000,
       holdBoundMs: 45000,
@@ -252,16 +263,12 @@ describe("limits config (ALY-37.5)", () => {
     ["LLM_LIMITER_MAX_QUEUE", "-1"],
     ["LLM_TENANT_MAX_SHARE", "1.5"],
     ["LLM_TENANT_MAX_SHARE", "0"],
-    ["LLM_TENANT_DAILY_SPEND_CAP_USD", "-1"],
     ["EMBEDDING_BOUND_MS", "abc"],
     ["LLM_LIMITER_MAX_CONCURRENT", "0x20"],
     ["LLM_LIMITER_MAX_CONCURRENT", "1e3"],
     ["LLM_LIMITER_MAX_CONCURRENT", "1001"],
     ["LLM_LIMITER_MAX_QUEUE", "10001"],
     ["LLM_LIMITER_RETRY_AFTER_MS", "60001"],
-    ["LLM_TENANT_DAILY_SPEND_CAP_USD", "1e308"],
-    ["LLM_TENANT_DAILY_SPEND_CAP_USD", "1000001"],
-    ["LLM_TENANT_DAILY_SPEND_CAP_USD", "NaN"],
     ["LLM_TENANT_MAX_SHARE", "0x1"],
     ["EMBEDDING_BOUND_MS", "60001"],
     ["EMBEDDING_BOUND_MS", "1e3"],
@@ -294,7 +301,7 @@ describe("LlmModule flag selection (AC-17)", () => {
 
   const boot = async () => {
     const m = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true }), LlmModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true }), FakeDatabaseModule, LlmModule],
     }).compile();
     return m;
   };
@@ -331,35 +338,10 @@ describe("LlmModule flag selection (AC-17)", () => {
     expect(innerOf(restarted.get(LLM_PORT))).toBeInstanceOf(OpenRouterLlmAdapter);
   });
 
-  it("warns once at boot, naming only the variable, when openrouter runs without a spend cap", async () => {
-    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    try {
-      process.env.LLM_CHAT_PROVIDER = "openrouter";
-      Object.assign(process.env, OR_ENV);
-      await boot();
-      const msgs = warn.mock.calls.map((c) => String(c[0]));
-      const hit = msgs.filter((m) => m.includes("LLM_TENANT_DAILY_SPEND_CAP_USD"));
-      expect(hit).toHaveLength(1);
-      expect(hit[0]).not.toContain("sk-or-test-key");
-    } finally {
-      warn.mockRestore();
-    }
-  });
-
-  it("does not warn about the cap on the direct provider or when a cap is set", async () => {
-    const warn = jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    try {
-      await boot();
-      process.env.LLM_CHAT_PROVIDER = "openrouter";
-      Object.assign(process.env, OR_ENV);
-      process.env.LLM_TENANT_DAILY_SPEND_CAP_USD = "5";
-      await boot();
-      expect(
-        warn.mock.calls.some((c) => String(c[0]).includes("LLM_TENANT_DAILY_SPEND_CAP_USD")),
-      ).toBe(false);
-    } finally {
-      warn.mockRestore();
-    }
+  it("chat and embeddings share one budget in the cloud; a self-hosted server has none (AC-14)", async () => {
+    expect((await boot()).get(AI_BUDGET)).toBeInstanceOf(AiBudget);
+    process.env.ALLYE_DEPLOYMENT = "self_hosted";
+    expect((await boot()).get(AI_BUDGET)).toBeNull();
   });
 
   it("decorates EMBEDDING_PORT as Retrying(Limited(Gemini adapter))", async () => {
@@ -455,7 +437,7 @@ describe("LlmModule embedding composition (ALY-37.9, AC-16, AC-17)", () => {
 
   const bootWith = async (config: ReturnType<typeof loadLlmConfig>) => {
     const m = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true }), LlmModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true }), FakeDatabaseModule, LlmModule],
     })
       .overrideProvider(LLM_CONFIG)
       .useValue(config)

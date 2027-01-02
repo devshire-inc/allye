@@ -79,6 +79,12 @@ const NON_SECRET_PASSTHROUGH = [
   'MAIL_REPLY_TO',
   // ALY-243: optional Discord invite link, read by gate.config.
   'DISCORD_INVITE_URL',
+  // ALY-377: the page of the human check, read by the challenge service.
+  'CHALLENGE_PAGE_URL',
+  // ALY-377: opens sign-up, read by gate.config.
+  'SIGNUP_OPEN',
+  // ALY-377: counts or enforces the daily AI budget, read by llm.config.
+  'AI_BUDGET_MODE',
 ];
 
 /**
@@ -92,8 +98,15 @@ const LIMITS = [
   'LLM_LIMITER_MAX_QUEUE',
   'LLM_LIMITER_RETRY_AFTER_MS',
   'LLM_TENANT_MAX_SHARE',
-  'LLM_TENANT_DAILY_SPEND_CAP_USD',
   'ALPHA_WAVE_CAP',
+  'SIGNUP_DAILY_MAX_PER_ADDRESS',
+  'SIGNUP_DAILY_MAX_PER_NETWORK',
+  'SIGNUP_DAILY_MAX_PER_DOMAIN',
+  'SIGNUP_DAILY_MAX_TOTAL',
+  'AI_BUDGET_DAILY_FREE',
+  'AI_BUDGET_DAILY_FREE_NEW',
+  'AI_BUDGET_DAILY_FREE_TOTAL',
+  'AI_BUDGET_DAILY_PER_PERSON',
 ];
 
 /**
@@ -114,11 +127,11 @@ const ALWAYS_SET: Record<string, string> = {
 const SECRET_PASSTHROUGH = ['OPENROUTER_API_KEY', 'OPENROUTER_USER_HASH_SALT'];
 
 /**
- * ALY-225 (D-02): the Resend key of MailService. It is the one non-LLM *_API_KEY secret; it is a
+ * ALY-225 (D-02): the Resend key of MailService, and ALY-377: the secret of the human check. Each is a
  * secret mapped from secrets.* and sent with set_secret (stdin), only when non-empty. Kept apart from
  * SECRET_PASSTHROUGH, whose checks are OpenRouter-specific.
  */
-const MAIL_SECRET_PASSTHROUGH = ['RESEND_API_KEY'];
+const OPTIONAL_SECRET_PASSTHROUGH = ['RESEND_API_KEY', 'TURNSTILE_SECRET_KEY'];
 
 /**
  * ALY-200 (D-03): the edge proxy secret. The Railway variable is EDGE_PROXY_SECRET; the GitHub
@@ -135,6 +148,7 @@ const NAME_SOURCES = [
   'src/modules/kb/search/kb-embedding-config.ts',
   'src/common/mail/mail.service.ts',
   'src/access/gate/gate.config.ts',
+  'src/access/challenge/challenge.service.ts',
 ];
 
 /** Drops block and line comments so a name in a comment is not a read. */
@@ -179,10 +193,6 @@ const EXCLUDED_FROM_PASSTHROUGH: Record<string, string> = {
   HYBRID_SEARCH_WEIGHTS: 'pre-existing search setting, out of ALY-37.10 scope',
   RERANK_ENABLED: 'pre-existing rerank setting, out of ALY-37.10 scope',
   RERANK_CANDIDATE_POOL_SIZE: 'pre-existing rerank setting, out of ALY-37.10 scope',
-  EMBEDDINGS_TENANT_DAILY_TOKEN_CAP:
-    'ALY-223.5: ships in log mode with a default; not forwarded until someone decides to tune or enforce it',
-  EMBEDDINGS_TENANT_CAP_MODE:
-    'ALY-223.5: defaults to log; forwarding it by the deploy workflows comes with the enforce decision',
   SAVE_SKIPPED_RELATIONS: 'log/reason literal, not an environment variable',
   SAVE_SKIPPED_RESOLVER: 'log/reason literal, not an environment variable',
   SAVE_SKIPPED_SECTOR: 'log/reason literal, not an environment variable',
@@ -197,7 +207,7 @@ export function unforwardedReads(src: string): string[] {
       !NON_SECRET_PASSTHROUGH.includes(n) &&
       !LIMITS.includes(n) &&
       !SECRET_PASSTHROUGH.includes(n) &&
-      !MAIL_SECRET_PASSTHROUGH.includes(n) &&
+      !OPTIONAL_SECRET_PASSTHROUGH.includes(n) &&
       !Object.prototype.hasOwnProperty.call(EXCLUDED_FROM_PASSTHROUGH, n),
   );
 }
@@ -325,7 +335,7 @@ describe.each(WORKFLOWS)('%s gateway passthrough (D-52)', (rel) => {
     expect(step).toContain('set_secret DATABASE_URL');
   });
 
-  it.each([...LIMITS, 'RATE_LIMIT_MAX'])('neither reads nor sets the limit %s', (name) => {
+  it.each([...LIMITS, 'RATE_LIMIT_MAX', 'AUTH_CODE_UNKNOWN_CHECKED_PER_HOUR'])('neither reads nor sets the limit %s', (name) => {
     const code = yml.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n');
     expect(code).not.toMatch(new RegExp(`\\b${name}\\b`));
   });
@@ -372,7 +382,7 @@ describe.each(WORKFLOWS)('%s gateway passthrough (D-52)', (rel) => {
     expect(step).not.toMatch(new RegExp(`set_variable\\s+${name}\\b`));
   });
 
-  it.each(MAIL_SECRET_PASSTHROUGH)('forwards %s through secrets.* and set_secret only when non-empty (ALY-225)', (name) => {
+  it.each(OPTIONAL_SECRET_PASSTHROUGH)('forwards %s through secrets.* and set_secret only when non-empty', (name) => {
     expect(step).toMatch(
       new RegExp(`^\\s+${name}: \\$\\{\\{ secrets\\.${name} \\}\\}\\s*$`, 'm'),
     );

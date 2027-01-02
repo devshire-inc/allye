@@ -71,6 +71,7 @@ const TENANT_PATHS: Readonly<Record<string, (ids: string[]) => Where>> = {
   ApiEndpointEmbedding: (ids) => ({ version: { specification: { tenant_id: { in: ids } } } }),
   ServiceResource: (ids) => ({ service: { tenant_id: { in: ids } } }),
   ServiceDependency: (ids) => ({ source_service: { tenant_id: { in: ids } } }),
+  AiUsageDaily: (ids) => ({ scope: { in: ids } }),
   SkillRevision: (ids) => ({ skill: { tenant_id: { in: ids } } }),
   SkillDistribution: (ids) => ({ skill: { tenant_id: { in: ids } } }),
   SkillMaintainerGrantAudit: (ids) => ({ skill: { tenant_id: { in: ids } } }),

@@ -65,6 +65,28 @@ describeMemoryDb('embeddings version-column search (real DB)', () => {
     expect(v2[0].similarity).toBeGreaterThan(0.9999);
   });
 
+  it('text search without a query vector (ALY-377 AC-10): title or content, the caller\'s memories only, no archived one', async () => {
+    const userOf = userId;
+    const mk = (over: Record<string, unknown>) => insertMemoryRow(ctx, { user_id: userOf, title: 'plain', content: 'plain', ...over } as never);
+    const inTitle = await mk({ title: 'Deploy 50%_done' });
+    const inContent = await mk({ content: 'how we DEPLOY 50%_done today' });
+    await mk({ title: 'deploy 50 xdone' }); // a wildcard read as text does not match
+    const archived = await mk({ title: 'deploy 50%_done old' });
+    await ctx.prisma.$executeRaw`UPDATE memories SET archived_at = now() WHERE id = ${archived}`;
+    const search = (user: string, tenantId: string, tables = ['memories']) =>
+      repo('v1').searchSimilarByText(user, tenantId, ' deploy 50%_done ', tables as never, 10);
+
+    const rows = await search(userOf, ctx.tenantId);
+    expect(idsOf(rows)).toEqual([inTitle, inContent].sort());
+    expect(rows[0]).toMatchObject({ table: 'memories', similarity: 0 });
+    expect(Object.keys(rows[0]).sort()).toEqual(
+      Object.keys((await repo('v1').searchSimilarMemories(userOf, ctx.tenantId, [], text(vec(1)), 1, 0.0))[0]).sort(),
+    );
+    expect(await search('somebody-else', ctx.tenantId)).toEqual([]);
+    expect(await search(userOf, 'another-organization')).toEqual([]);
+    expect(await search(userOf, ctx.tenantId, [])).toEqual([]);
+  });
+
   it('light search follows the same column rule', async () => {
     const tenantId = ctx.tenantId;
     const v2 = await repo('v2').searchMemoriesLight(userId, text(vec(5)), 10, 0.0, false, [], null, tenantId);

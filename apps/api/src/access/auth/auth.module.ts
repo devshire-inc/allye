@@ -45,7 +45,7 @@ import { OAuthBridgeService } from './oauth-bridge/oauth-bridge.service.js';
     MailModule,
     AuthBridgeModule,
     TermsModule,
-    // ALY-247: the OAuth bridge calls SocialGateService and AccessLinkService; GateModule never imports AuthModule.
+    // ALY-247: the OAuth bridge calls SocialGateService; GateModule never imports AuthModule.
     GateModule,
     // ALY-274 AC-14: the push subscription cleaner for the account-security paths (the store module imports nothing app-specific).
     LivePushStoreModule,

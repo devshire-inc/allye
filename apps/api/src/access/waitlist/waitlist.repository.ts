@@ -1,3 +1,4 @@
+import { domainToUnicode } from "node:url";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../database/prisma.service.js";
@@ -38,15 +39,24 @@ export interface GateEntryRow {
   access_valid: boolean;
 }
 
-/** SQL of the identity-key rule of email-normalize.ts, applied to users.email (see findUserByIdentity). */
-const USER_IDENTITY_KEY_SQL = Prisma.sql`(
+/** SQL of the identity-key rule of email-normalize.ts for the part before the @, applied to users.email (see findUserByIdentity). */
+const USER_IDENTITY_LOCAL_SQL = Prisma.sql`
   COALESCE(
     NULLIF(
       CASE WHEN split_part(lower(email), '@', 2) IN ('gmail.com', 'googlemail.com')
            THEN replace(split_part(split_part(lower(email), '@', 1), '+', 1), '.', '')
            ELSE split_part(split_part(lower(email), '@', 1), '+', 1) END,
       ''),
-    split_part(lower(email), '@', 1)) || '@' || split_part(lower(email), '@', 2))`;
+    split_part(lower(email), '@', 1))`;
+
+const GMAIL = ["gmail.com", "googlemail.com"];
+
+/** Every way a stored address may write this domain: the two names of Gmail, and the letters of an international domain. */
+function spellingsOfDomain(domain: string): string[] {
+  return GMAIL.includes(domain) ? GMAIL : [...new Set([domain, domainToUnicode(domain)])];
+}
+
+type Reader = Pick<PrismaService, "user" | "$queryRaw"> | Prisma.TransactionClient;
 
 /** The entry as the access mail dispatcher sees it right after a successful claim (ALY-243.3). */
 export interface AccessMailClaim {
@@ -128,8 +138,8 @@ export class WaitlistRepository {
   }
 
   /** The registered-user candidate for an address (case-insensitive; users.email is unique), or null. */
-  async findUserByEmail(email: string): Promise<WaitlistUserRef | null> {
-    const user = await this.prisma.user.findFirst({
+  async findUserByEmail(email: string, client: Reader = this.prisma): Promise<WaitlistUserRef | null> {
+    const user = await client.user.findFirst({
       where: { email: sameAddress(email) },
       select: { id: true, status: true },
     });
@@ -139,20 +149,21 @@ export class WaitlistRepository {
   /**
    * The registered-user candidate for an address, by IDENTITY KEY (ALY-237 alias gap): an exact (case-insensitive)
    * match first, which uses the unique index; otherwise a user whose own email normalizes to the same identity key
-   * (+tag removed, dots removed for gmail/googlemail), so jane.doe+x@gmail.com and j.ane.doe@gmail.com see a user
-   * registered as janedoe@gmail.com. The fallback restricts to the same domain with a LIKE on lower(email), which
-   * cannot use the btree index: a scan of users per post-response run. Non-deleted, then non-inactive, rows win.
+   * (+tag removed, dots removed for gmail/googlemail, which are one domain), so jane.doe+x@gmail.com and
+   * j.ane.doe@googlemail.com see a user registered as janedoe@gmail.com. The fallback cannot use the btree index: a scan
+   * of users. Non-deleted, then non-inactive, rows win. Pass the transaction to read inside it.
    */
-  async findUserByIdentity(email: string, identityKey: string): Promise<WaitlistUserRef | null> {
-    const exact = await this.findUserByEmail(email);
+  async findUserByIdentity(email: string, identityKey: string, client: Reader = this.prisma): Promise<WaitlistUserRef | null> {
+    const exact = await this.findUserByEmail(email, client);
     if (exact && exact.status !== "deleted") return exact;
-    const domain = identityKey.slice(identityKey.lastIndexOf("@") + 1);
-    if (!domain || identityKey.indexOf("@") < 0) return exact;
-    const rows = await this.prisma.$queryRaw<WaitlistUserRef[]>`
+    const at = identityKey.lastIndexOf("@");
+    const domain = identityKey.slice(at + 1);
+    if (!domain || at < 0) return exact;
+    const rows = await client.$queryRaw<WaitlistUserRef[]>`
       SELECT id, status::text AS status
       FROM public.users
-      WHERE lower(email) LIKE ${`%@${domain.replace(/[\\%_]/g, "\\$&")}`}
-        AND ${USER_IDENTITY_KEY_SQL} = ${identityKey}
+      WHERE split_part(lower(email), '@', 2) = ANY(${spellingsOfDomain(domain)}::text[])
+        AND ${USER_IDENTITY_LOCAL_SQL} = ${identityKey.slice(0, at)}
       ORDER BY CASE status::text WHEN 'deleted' THEN 2 WHEN 'inactive' THEN 1 ELSE 0 END
       LIMIT 1`;
     return rows.length > 0 ? rows[0] : exact;

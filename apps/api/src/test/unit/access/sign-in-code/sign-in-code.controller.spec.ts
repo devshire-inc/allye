@@ -121,9 +121,63 @@ describe('sign in with a mailed code (ALY-373)', () => {
       expect(logs.text()).not.toMatch(/ana@example|ben@example/i);
     });
 
-    it('takes challengeToken and refuses what is not an address', async () => {
+    it('without the human check it ignores challengeToken, and refuses what is not an address', async () => {
       await http().post('/auth/code').send({ email: ANA.email, challengeToken: 'x' }).expect(202);
+      await http().post('/auth/code').send({ email: BEN.email }).expect(202);
       await http().post('/auth/code').send({ email: 'no address' }).expect(400);
+    });
+  });
+
+  describe('with the human check on (ALY-377)', () => {
+    /** Like the real provider: a token works once. */
+    let good: Set<string>;
+    let provider: jest.SpiedFunction<typeof fetch>;
+    beforeEach(async () => {
+      await flow.app.close();
+      gotrue.reset();
+      flow = await buildCodeFlow(gotrue, { challenge: { url: 'https://check.example.test/check/', secret: 'the-secret' } });
+      flow.users.push({ ...ANA, status: 'active' });
+      good = new Set(['t1', 't2']);
+      const real = globalThis.fetch;
+      provider = jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+        if (!String(url).startsWith('https://challenges.cloudflare.com/')) return real(url, init);
+        const passed = good.delete(JSON.parse(String(init?.body)).response);
+        return new Response(JSON.stringify(passed ? { success: true, 'error-codes': [], action: 'sign-in', hostname: 'check.example.test' } : { success: false, 'error-codes': ['timeout-or-duplicate'] }));
+      });
+    });
+    afterEach(() => provider.mockRestore());
+    const ask = (email: string, challengeToken?: unknown) => http().post('/auth/code').send({ email, challengeToken });
+
+    it('mails a code only for a token that was not used, to known and unknown addresses alike (AC-02)', async () => {
+      const answers: unknown[] = [];
+      for (const email of [ANA.email, 'nobody@example.test']) {
+        for (const token of [undefined, 'wrong', 5, 'x'.repeat(5000)]) {
+          const { status, body } = await ask(email, token);
+          answers.push([status, body]);
+        }
+      }
+      expect(answers).toEqual(Array(8).fill([422, { statusCode: 422, code: 'CHALLENGE_FAILED', message: expect.any(String) }]));
+      await ask(ANA.email, 't1').expect(202);
+      await ask('nobody@example.test', 't1').expect(422);
+      await ask('nobody@example.test', 't2').expect(202);
+      await until(() => flow.mails.length === 2);
+      expect(flow.mails.map((m) => m.to)).toEqual([ANA.email, 'nobody@example.test']);
+      expect([...flow.store.rows.values()].filter((r) => r.kind === 'sign_in_code')).toHaveLength(2);
+    });
+
+    it('mails nothing while the check cannot be done (AC-03)', async () => {
+      provider.mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce(new Error('down'));
+      for (const email of [ANA.email, 'nobody@example.test']) expect((await ask(email, 't1')).body.code).toBe('CHALLENGE_UNAVAILABLE');
+      await ask(ANA.email, 't1').expect(202);
+      await until(() => flow.mails.length > 0);
+      expect(flow.mails.map((m) => m.to)).toEqual([ANA.email]);
+    });
+
+    it('a signed-in person confirms without the check', async () => {
+      flow.session.user = { userId: ANA.id, email: ANA.email };
+      const answer = await http().post('/auth/code/confirm');
+      expect(answer.body.code).not.toMatch(/^CHALLENGE/);
+      expect(provider.mock.calls.filter(([url]) => String(url).includes('cloudflare'))).toEqual([]);
     });
   });
 

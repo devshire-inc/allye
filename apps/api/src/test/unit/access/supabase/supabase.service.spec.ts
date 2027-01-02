@@ -5,7 +5,6 @@ import { ConfigService } from "@nestjs/config";
 const mockPublicAuth = {
   signUp: jest.fn(),
   getUser: jest.fn(),
-  signInWithPassword: jest.fn(),
   resetPasswordForEmail: jest.fn(),
   verifyOtp: jest.fn(),
   refreshSession: jest.fn(),
@@ -31,10 +30,13 @@ const mockAdminAuth = {
 };
 
 const mockPublicClient = { auth: mockPublicAuth };
+/** A client of its own with the secret key: the only one that may sign in with a password. */
+const mockPasswordAuth = { signInWithPassword: jest.fn() };
 const mockAdminClient = { auth: mockAdminAuth };
 
 jest.mock("@supabase/supabase-js", () => ({
-  createClient: jest.fn().mockImplementation((_url: string, key: string) => {
+  createClient: jest.fn().mockImplementation((_url: string, key: string, options?: { auth?: { detectSessionInUrl?: boolean; persistSession?: boolean } }) => {
+    if (key === "service-role-key" && options?.auth?.detectSessionInUrl === false && options.auth.persistSession === false) return { auth: mockPasswordAuth };
     // service role key → admin client, anon key → public client
     if (key === "service-role-key") return mockAdminClient;
     return mockPublicClient;
@@ -391,19 +393,29 @@ describe("SupabaseService", () => {
   describe("signInWithPassword", () => {
     it("should return full auth data on success", async () => {
       const data = { user: { id: "u1" }, session: { access_token: "tok" } };
-      mockPublicAuth.signInWithPassword.mockResolvedValue({ data, error: null });
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({ data, error: null });
 
       const result = await service.signInWithPassword("a@b.com", "pass");
 
-      expect(mockPublicAuth.signInWithPassword).toHaveBeenCalledWith({
+      expect(mockPasswordAuth.signInWithPassword).toHaveBeenCalledWith({
         email: "a@b.com",
         password: "pass",
       });
       expect(result).toEqual(data);
     });
 
+    it("uses a new client with the secret key for each call, never a shared one (ALY-377)", async () => {
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({ data: { user: { id: "u1" }, session: {} }, error: null });
+      (createClient as jest.Mock).mockClear();
+      await service.signInWithPassword("a@b.com", "pass");
+      await service.verifyPassword("a@b.com", "pass");
+      expect((createClient as jest.Mock).mock.calls.map(([, key, options]) => [key, options.auth])).toEqual(
+        Array(2).fill(["service-role-key", { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }]),
+      );
+    });
+
     it("should throw when signIn fails", async () => {
-      mockPublicAuth.signInWithPassword.mockResolvedValue({
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({
         data: null,
         error: { message: "Invalid credentials" },
       });
@@ -415,7 +427,7 @@ describe("SupabaseService", () => {
 
     it("should preserve status and code and classify credential rejections", async () => {
       const { SupabaseSignInError, isCredentialRejection } = await import("../../../../access/supabase/supabase.service.js");
-      mockPublicAuth.signInWithPassword.mockResolvedValue({
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({
         data: null,
         error: { message: "Invalid login credentials", status: 400, code: "invalid_credentials" },
       });
@@ -435,7 +447,7 @@ describe("SupabaseService", () => {
     it("signInWithPassword maps 429 to AuthBoundaryError, not a credential rejection", async () => {
       const { SupabaseSignInError, isCredentialRejection } = await import("../../../../access/supabase/supabase.service.js");
       const { AuthBoundaryError } = await import("../../../../common/http/auth-boundary-error.js");
-      mockPublicAuth.signInWithPassword.mockResolvedValue({ data: null, error: limited });
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({ data: null, error: limited });
       const err = await service.signInWithPassword("a@b.com", "pass").catch((e) => e);
       expect(err).toBeInstanceOf(AuthBoundaryError);
       expect(err).not.toBeInstanceOf(SupabaseSignInError);
@@ -476,9 +488,9 @@ describe("SupabaseService", () => {
 
     it("verifyPassword throws AuthBoundaryError on 429 but still returns false on a rejection", async () => {
       const { AuthBoundaryError } = await import("../../../../common/http/auth-boundary-error.js");
-      mockPublicAuth.signInWithPassword.mockResolvedValue({ data: null, error: limited });
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({ data: null, error: limited });
       await expect(service.verifyPassword("a@b.com", "p")).rejects.toBeInstanceOf(AuthBoundaryError);
-      mockPublicAuth.signInWithPassword.mockResolvedValue({ data: null, error: { message: "bad", status: 400 } });
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({ data: null, error: { message: "bad", status: 400 } });
       await expect(service.verifyPassword("a@b.com", "p")).resolves.toBe(false);
     });
   });
@@ -521,7 +533,7 @@ describe("SupabaseService", () => {
 
   describe("verifyPassword", () => {
     it("should return true when signIn succeeds", async () => {
-      mockPublicAuth.signInWithPassword.mockResolvedValue({ error: null });
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({ error: null });
 
       const result = await service.verifyPassword("a@b.com", "pass");
 
@@ -529,7 +541,7 @@ describe("SupabaseService", () => {
     });
 
     it("should return false when signIn returns error", async () => {
-      mockPublicAuth.signInWithPassword.mockResolvedValue({
+      mockPasswordAuth.signInWithPassword.mockResolvedValue({
         error: { message: "Invalid" },
       });
 
@@ -539,7 +551,7 @@ describe("SupabaseService", () => {
     });
 
     it("should return false when signIn throws", async () => {
-      mockPublicAuth.signInWithPassword.mockRejectedValue(new Error("Network"));
+      mockPasswordAuth.signInWithPassword.mockRejectedValue(new Error("Network"));
 
       const result = await service.verifyPassword("a@b.com", "pass");
 

@@ -62,7 +62,6 @@ export const PAT_ROUTE_RULES: Readonly<Record<string, PatRouteRule>> = Object.fr
   "DELETE /api/access-groups/:id": DENY,
   "DELETE /api/account": DENY, // ALY-245: account deletion needs a fresh interactive re-authentication
   "POST /api/account/export": DENY, // ALY-245: personal data export needs a fresh interactive re-authentication
-  "GET /api/access/invite-codes": DENY, // REVIEW: account-bound invite codes are a credential-like surface (ALY-247.6)
   "DELETE /api/auth/mfa/factor": DENY,
   "DELETE /api/auth/pat/:id": DENY,
   "DELETE /api/hook-credentials/:id": DENY,

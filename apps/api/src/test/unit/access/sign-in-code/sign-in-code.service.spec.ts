@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { authBridgeUnavailable } from '../../../../access/auth-bridge/auth-bridge.types.js';
+import { ChallengeService, type ChallengeSettings } from '../../../../access/challenge/challenge.service.js';
 import { KnownDeviceService } from '../../../../access/sign-in-code/known-device.service.js';
 import { SignInCodeService } from '../../../../access/sign-in-code/sign-in-code.service.js';
 import { MemoryBridgeStore, captureLogs, type LogCapture } from '../auth-bridge/fake-gotrue.js';
@@ -31,6 +32,7 @@ describe('SignInCodeService (ALY-373)', () => {
   let store: MemoryBridgeStore;
   let owner: typeof OWNER;
   let codes: SignInCodeService;
+  let makeCodes: (challenge: ChallengeSettings | null) => SignInCodeService;
   let devices: KnownDeviceService;
   let logs: LogCapture;
   let settings: Record<string, string>;
@@ -45,7 +47,8 @@ describe('SignInCodeService (ALY-373)', () => {
     reads = [];
     const prisma = { user: usersTable([owner, { ...OTHER }], reads) } as never;
     devices = new KnownDeviceService(store as never, prisma);
-    codes = new SignInCodeService(store as never, prisma, { get: (name: string) => settings[name] } as never, devices);
+    makeCodes = (challenge) => new SignInCodeService(store as never, prisma, { get: (name: string) => settings[name] } as never, devices, new ChallengeService(challenge));
+    codes = makeCodes(null);
   });
   afterEach(() => {
     logs.restore();
@@ -370,6 +373,45 @@ describe('SignInCodeService (ALY-373)', () => {
       later(HOUR);
       const { requestId } = codes.newRequest();
       expect((await codes.makeSignInCode({ requestId, email: 'z@example.test', knownUserId: null })) !== null).toBe(limit > 0);
+    });
+  });
+
+  describe('with the human check on (ALY-377)', () => {
+    let provider: jest.SpiedFunction<typeof fetch>;
+    beforeEach(() => {
+      provider = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ success: true, action: 'sign-in', hostname: 'check.example.test' })));
+      codes = makeCodes({ url: 'https://check.example.test/check/', secret: 's' });
+    });
+    afterEach(() => provider.mockRestore());
+
+    it('100 requests an hour per network address, and a refused one does not use up its token', async () => {
+      for (let i = 0; i < 100; i += 1) await codes.open({ email: `p${i}@example.test`, ip: IP, challengeToken: 't' });
+      await expect(codes.open({ email: OWNER.email, ip: IP, challengeToken: 't' })).rejects.toMatchObject({ status: 429 });
+      expect(provider).toHaveBeenCalledTimes(100);
+    });
+
+    it('a known device needs the check too', async () => {
+      await expect(codes.open({ email: OWNER.email, ip: IP, deviceMark: devices.issue(OWNER.id) })).rejects.toMatchObject({ status: 422 });
+    });
+
+    it.each([
+      [undefined, 2000],
+      ['4', 4],
+      ['5', 5],
+      ['0', 0],
+    ])('setting %j: at most %i codes an hour to addresses without an account, one alert at half and one when it is reached', async (value, limit) => {
+      settings.AUTH_CODE_UNKNOWN_PER_HOUR = '1'; // the setting of a server without the check
+      if (value !== undefined) settings.AUTH_CODE_UNKNOWN_CHECKED_PER_HOUR = value;
+      const alerts: Array<[number, string]> = [];
+      let made = 0;
+      for (let i = 1; i <= limit + 3; i += 1) {
+        const before = logs.calls().length;
+        if (await codes.makeSignInCode({ requestId: codes.newRequest().requestId, email: `n${i}@example.test`, knownUserId: null })) made += 1;
+        for (const call of logs.calls().slice(before)) if (call.channel === 'LoggerService.logError') alerts.push([i, String(call.args[0])]);
+      }
+      expect(made).toBe(limit);
+      const half: Record<number, number> = { 2000: 1000, 4: 2, 5: 3 };
+      expect(alerts).toEqual([...(limit ? [[half[limit], 'sign_in_code.near_limit']] : []), [limit + 1, 'sign_in_code.limited']]);
     });
   });
 

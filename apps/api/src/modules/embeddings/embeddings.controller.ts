@@ -111,7 +111,7 @@ export class EmbeddingsController {
   // Returns stored memory rows by default: read scope (ALY-36.16).
   @UseGuards(MemoryScopeGuard)
   @Post("search")
-  @ApiOperation({ summary: "Search for similar content using semantic search" })
+  @ApiOperation({ summary: "Search for similar content using semantic search, or text search while no query embedding is available" })
   @ApiResponse({
     status: 200,
     description: "Similar content found",
@@ -125,11 +125,20 @@ export class EmbeddingsController {
     // The caller's own memberships (AuthGuard), never a client value (ALY-223.2).
     const authorizedTeamIds: readonly string[] = req.user.teamIds ?? [];
 
-    // Generate query embedding
-    const queryEmbedding = await this.embeddingsService.generateQueryEmbedding(
-      dto.query,
-      { context: { tenantId, userId } },
-    );
+    const tables = dto.tables ?? [SearchableTable.MEMORIES];
+
+    // Generate query embedding. Without one the search answers by text, like
+    // the memory search (ALY-377 AC-10).
+    let queryEmbedding: number[];
+    try {
+      queryEmbedding = await this.embeddingsService.generateQueryEmbedding(
+        dto.query,
+        { context: { tenantId, userId } },
+      );
+    } catch (error) {
+      this.logger.warn(`Query embedding failed, text search used: ${describeErrorSafely(error)}`);
+      return this.embeddingsRepository.searchSimilarByText(userId, tenantId, dto.query, tables, dto.limit ?? 10);
+    }
 
     // Format embedding for PostgreSQL
     const embeddingVector =
@@ -138,7 +147,6 @@ export class EmbeddingsController {
     // Search similar content. The query was embedded with the active version
     // (generateQueryEmbedding) and the repository reads that version's column.
     // A caller threshold wins; the default is the active version's (AC-07).
-    const tables = dto.tables ?? [SearchableTable.MEMORIES];
     const version = resolveEmbeddingVersion(this.embeddingsService.activeVersion);
     return this.embeddingsRepository.searchSimilar(
       userId,

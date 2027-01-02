@@ -829,7 +829,7 @@ describe('ApiCatalogRepository', () => {
         expect(mockEmbeddingsService.batchGenerateEmbeddings).toHaveBeenCalledWith(
           [expect.any(String)],
           'RETRIEVAL_DOCUMENT',
-          { context: { tenantId: 't-1', userId: 'u-1' } },
+          { context: { tenantId: 't-1', userId: 'u-1', background: true } },
         );
       });
 
