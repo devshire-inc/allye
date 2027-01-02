@@ -12,13 +12,13 @@
     "packages/*"
   ],
   "catalog": {
-    "@eslint/js": "^9.32.0",
-    "@types/node": "^22.16.5",
-    "eslint": "^9.32.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "@typescript/native": "npm:typescript@^7.1.2",
     "typescript-eslint": "8.79.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "scripts": {
     "preinstall": "node scripts/check-tools.mjs",
@@ -38,11 +38,11 @@
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "^1.66.1",
     "@railway/cli": "5.91.2",
     "@types/js-yaml": "^4.0.9",
     "eslint": "catalog:",
-    "railway": "3.16.0",
+    "railway": "3.26.0",
     "turbo": "^2",
     "typescript-eslint": "catalog:",
     "wrangler": "4.177.0"
@@ -63,18 +63,18 @@
     "react-dom": "^19.2.0"
   },
   "dependencies": {
-    "@tiptap/extension-image": "3.32.0",
-    "@tiptap/extension-link": "3.32.0",
-    "@tiptap/extension-placeholder": "3.32.0",
-    "@tiptap/extension-task-item": "3.32.0",
-    "@tiptap/extension-task-list": "3.32.0",
-    "@tiptap/extension-underline": "3.32.0",
-    "@tiptap/markdown": "3.32.0",
-    "@tiptap/react": "3.32.0",
-    "@tiptap/starter-kit": "3.32.0",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extension-link": "3.35.3",
+    "@tiptap/extension-placeholder": "3.35.3",
+    "@tiptap/extension-task-item": "3.35.3",
+    "@tiptap/extension-task-list": "3.35.3",
+    "@tiptap/extension-underline": "3.35.3",
+    "@tiptap/markdown": "3.35.3",
+    "@tiptap/react": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
     "axios": "^1.22.0",
     "browser-image-compression": "^2.0.2",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^5.6.2",
     "qrcode.react": "^4.2.0",
     "typescript": "catalog:",
     "zod": "catalog:"
