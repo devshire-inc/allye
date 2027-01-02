@@ -12,6 +12,7 @@ import type { StartHookPairingDto } from '../../../../access/hook-credentials/dt
 import { HookPairingsService } from '../../../../access/hook-credentials/hook-pairings.service.js';
 import type { HookClock } from '../../../../access/hook-credentials/hook-clock.js';
 import { sha256Hex } from '../../../../access/hook-credentials/hook-token.js';
+import { ReadOnlyCheck } from '../../../../access/permissions/read-only-check.js';
 import { LoggerService } from '../../../../common/logging/logger.service.js';
 import type { PrismaService } from '../../../../database/prisma.service.js';
 import type { OAuthProviderService } from '../../../../modules/oauth/oauth-provider.service.js';
@@ -362,6 +363,22 @@ describe('HookPairingsService (ALY-193.2)', () => {
       expect(fake.store.pairings).toHaveLength(0);
       expect(clientLookup).not.toHaveBeenCalled();
     });
+  });
+
+  it('ALY-380 AC-10: refuses to pair a device with a read-only organization and gives the code back', async () => {
+    const { verifier, challenge } = verifierPair();
+    const { pairingCode } = await startPairing(challenge);
+    const day = 24 * 3_600_000;
+    const findUnique = jest.fn(async () => ({ plan: 'team', read_only_at: new Date(Date.now() - day), checked_at: new Date(Date.now() - day), reason: 'cancelled' }));
+    Object.assign(fake.client, { organizationEntitlement: { findUnique } });
+    const prisma = fake.client as unknown as PrismaService;
+    const withCheck = (enforceReadOnly: boolean) =>
+      new HookPairingsService(new HookCredentialsRepository(prisma, new ReadOnlyCheck(prisma, { enforceReadOnly })), { now: () => new Date(now) }, {} as OAuthProviderService);
+    const error = await errorOf(withCheck(true).exchange({ pairingCode, verifier }));
+    expect([error.getStatus(), (error.getResponse() as { code: string }).code]).toEqual([403, 'ORGANIZATION_READ_ONLY']);
+    expect([fake.store.credentials.length, fake.store.pairings[0].consumed_at]).toEqual([0, null]);
+    expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { tenant_id: TENANT } }));
+    expect(await withCheck(false).exchange({ pairingCode, verifier })).toMatchObject({ tenantName: 'Acme' });
   });
 
   describe('exchange success (AC-04, BR-03, BR-11, D-19, D-26)', () => {

@@ -55,13 +55,21 @@ export const PAT_ROUTE_RULES: Readonly<Record<string, PatRouteRule>> = Object.fr
   "POST /api/api-catalog/import/file": scope("write:api-catalog"),
   "POST /api/api-catalog/import/url": scope("write:api-catalog"),
 
-  // deny (77)
+  // deny (84)
   "GET /api/members": DENY, // REVIEW: tenant-wide directory of names/emails, side door to /users
   "GET /api/kb/settings/embeddings": DENY, // REVIEW: tenant-admin setting
   "PUT /api/kb/settings/embeddings": DENY, // REVIEW: tenant-admin, destructive (nulls vectors)
   "DELETE /api/access-groups/:id": DENY,
   "DELETE /api/account": DENY, // ALY-245: account deletion needs a fresh interactive re-authentication
   "POST /api/account/export": DENY, // ALY-245: personal data export needs a fresh interactive re-authentication
+  // ALY-380: billing takes a signed-in web session only; BillingSessionGuard refuses also what this table lets pass in log mode
+  "GET /api/billing": DENY,
+  "POST /api/billing/change": DENY,
+  "POST /api/billing/change/preview": DENY,
+  "POST /api/billing/checkout": DENY,
+  "POST /api/billing/free": DENY,
+  "POST /api/billing/portal": DENY,
+  "POST /api/billing/refresh": DENY,
   "DELETE /api/auth/mfa/factor": DENY,
   "DELETE /api/auth/pat/:id": DENY,
   "DELETE /api/hook-credentials/:id": DENY,

@@ -72,10 +72,19 @@ describe('who writes the plan and the entitlement of an organization', () => {
     const found = Object.fromEntries(sources.map((file) => [file, writers(text(file))] as const).filter(([, list]) => list.length > 0));
     expect(found).toEqual({
       'apps/api/src/modules/account/tenant-purge.service.ts': ['STEPS: entitlement deleteMany'],
-      'apps/api/src/modules/billing/entitlement.repository.ts': ['saveStatement: entitlement upsert', 'setPlan: plan'],
+      'apps/api/src/modules/billing/entitlement.repository.ts': [
+        'endPending: entitlement updateMany', 'saveCheckoutAsked: entitlement upsert', 'savePending: entitlement update', 'saveStatement: entitlement upsert', 'setPlan: plan',
+      ],
       // spreads name, description and mfa_required only: the type of the parameter, and a DTO that refuses any other key
       'apps/api/src/modules/organization/infrastructure/organization.repository.ts': ['updateTenant: plan'],
     });
+  });
+
+  it('only saveStatement writes a column of the statement', () => {
+    const source = text('apps/api/src/modules/billing/entitlement.repository.ts');
+    const others = ['endPending', 'saveCheckoutAsked', 'savePending'].map((name) => source.slice(source.indexOf(`async ${name}(`)).split('\n  }\n')[0]);
+    const columns = new Set(others.flatMap((body) => [...body.matchAll(/(?:data|create|update): \{([^}]*)\}/g)].flatMap(([, keys]) => keys.split(',').map((key) => key.split(':')[0].trim()))));
+    expect([...columns].sort()).toEqual(['checkout_asked_at', 'pending_seats', 'pending_seats_at', 'tenant_id']);
   });
 
   it('only the service that checks a statement calls that repository', () => {

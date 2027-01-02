@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { MailService } from '../../../../common/mail/mail.service.js';
 import { LoggerService } from '../../../../common/logging/logger.service.js';
 import { PlanUsageRepository } from '../../../../common/plan-limits/plan-usage.repository.js';
 import { PrismaService } from '../../../../database/prisma.service.js';
@@ -12,7 +13,7 @@ import { cleanupHookSeeds, createHookSeedTracker, describeDb, seedUserTenantMemb
 describeDb('applying a statement', () => {
   const prisma = new PrismaService();
   const { settings, statement } = statementSigner();
-  const service = new EntitlementService(new EntitlementRepository(prisma), new PlanUsageRepository(), settings);
+  const service = new EntitlementService(new EntitlementRepository(prisma), new PlanUsageRepository(), settings, { send: async () => ({ ok: true }) } as unknown as MailService);
   const tracker = createHookSeedTracker();
   const plans: Record<string, string> = {};
   const created: string[] = [];
@@ -121,12 +122,12 @@ describeDb('applying a statement', () => {
     expect(await row()).toMatchObject({ plan: 'team', live: false, seats: 3 });
   });
 
-  it('a service that does not know the organization never ends Team: nothing changes and somebody is told', async () => {
+  it('a service that does not know the organization never ends Team: nothing changes and somebody is told, once a day', async () => {
     await apply({ revision: 3 });
     for (const generation of [1, 2]) expect(await apply({ revision: 0, plan: 'none', generation })).toEqual({ organization: org, revision: 3 });
     expect(await planOf()).toBe('Paid');
     expect(await row()).toMatchObject({ plan: 'team', revision: 3, generation: 1 });
-    expect(logError.mock.calls.map(([event, context]) => [event, context.data.reason])).toEqual(Array(2).fill(['entitlement.rejected', 'unknown_organization']));
+    expect(logError.mock.calls.map(([event, context]) => [event, context.data.reason])).toEqual([['entitlement.rejected', 'unknown_organization']]);
   });
 
   it('answers 404 for an unknown or deleted organization and writes nothing', async () => {
@@ -134,6 +135,12 @@ describeDb('applying a statement', () => {
     await prisma.tenant.update({ where: { id: org }, data: { status: 'cancelled' } });
     expect(await refusal(apply())).toEqual([404, 'ORGANIZATION_NOT_FOUND']);
     expect(await row()).toBeNull();
+  });
+
+  it('a missing plan is a fault of this server, never "not found"', async () => {
+    const repository = new EntitlementRepository(prisma);
+    const error = await repository.transaction((tx) => repository.setPlan(tx, org, 'Missing' as never)).catch((e: unknown) => e);
+    expect(error).toEqual(new Error('The plan Missing is missing'));
   });
 
   it('AC-02: a statement of another organization than the asked one changes nothing', async () => {

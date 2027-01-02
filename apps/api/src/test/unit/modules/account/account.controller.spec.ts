@@ -10,6 +10,8 @@ import { AccountService } from "../../../../modules/account/account.service.js";
 import { AccountDeletionService } from "../../../../modules/account/account-deletion.service.js";
 import { AccountCleanupService } from "../../../../modules/account/account-cleanup.service.js";
 import { AccountRepository } from "../../../../modules/account/account.repository.js";
+import type { BillingService } from "../../../../modules/billing/billing.service.js";
+import { billingUnavailable } from "../../../../common/http/auth-boundary-error.js";
 import { PrismaService } from "../../../../database/prisma.service.js";
 import { LoggerService } from "../../../../common/logging/logger.service.js";
 import { REQUIRE_FRESH_REAUTH_KEY } from "../../../../access/permissions/decorators/fresh-reauth.decorator.js";
@@ -28,6 +30,7 @@ describe("AccountController DELETE /account (ALY-245.5)", () => {
   let deleteAccountInTransaction: jest.Mock;
   let run: jest.Mock;
   let transaction: jest.Mock;
+  let refreshBeforeDeletion: jest.Mock;
   let controller: AccountController;
   let openExport: jest.Mock;
 
@@ -52,12 +55,14 @@ describe("AccountController DELETE /account (ALY-245.5)", () => {
       order.push("tx-commit");
       return result;
     });
+    refreshBeforeDeletion = jest.fn().mockImplementation(async () => void order.push("newest-state"));
     openExport = jest.fn().mockResolvedValue({ filename: `allye-export-${USER}-2026-10-26.json`, stream: Readable.from(["{}"]) });
     const service = new AccountService(
       { $transaction: transaction } as unknown as PrismaService,
-      { loadIdentity } as unknown as AccountRepository,
+      { loadIdentity, findSolelyOwnedTenantIds: async () => [T1] } as unknown as AccountRepository,
       { deleteAccountInTransaction } as unknown as AccountDeletionService,
       { run } as unknown as AccountCleanupService,
+      { refreshBeforeDeletion } as unknown as BillingService,
     );
     controller = new AccountController(service, { open: openExport } as unknown as AccountExportService);
   });
@@ -117,10 +122,21 @@ describe("AccountController DELETE /account (ALY-245.5)", () => {
 
   it("success runs the cleanup only after the transaction committed, with ids and counts only", async () => {
     await expect(controller.deleteAccount({ confirmEmail: EMAIL }, req)).resolves.toEqual({ status: "completed" });
-    expect(order).toEqual(["tx-body", "tx-commit", "cleanup"]);
+    expect(order).toEqual(["newest-state", "tx-body", "tx-commit", "cleanup"]);
     expect(run).toHaveBeenCalledWith({ userId: USER, tenantIds: [T1], counts: { Task: 2 } });
     expect(transaction.mock.calls[0][1]).toEqual(expect.objectContaining({ timeout: expect.any(Number) }));
     expect(logged()).toContain("account_deletion_db_done");
+  });
+
+  it("ALY-380 AC-14: asks for the newest state of the organizations that go, after the typed address, and stops with 503 without it", async () => {
+    await controller.deleteAccount({ confirmEmail: "nope" }, req).catch(() => undefined);
+    expect(refreshBeforeDeletion).not.toHaveBeenCalled();
+    refreshBeforeDeletion.mockRejectedValue(billingUnavailable());
+    const error = await controller.deleteAccount({ confirmEmail: EMAIL }, req).catch((e) => e);
+    expect([error.getStatus(), error.getResponse().code]).toEqual([503, "BILLING_UNAVAILABLE"]);
+    expect(refreshBeforeDeletion.mock.calls).toEqual([[T1]]);
+    expect(transaction).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("propagates auth_cleanup_pending", async () => {

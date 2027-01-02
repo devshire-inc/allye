@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service.js";
 import { LoggerService } from "../../common/logging/logger.service.js";
+import { BillingService } from "../billing/billing.service.js";
 import { AccountCleanupService, type AccountCleanupStatus } from "./account-cleanup.service.js";
 import { AccountDeletionService } from "./account-deletion.service.js";
 import { AccountRepository } from "./account.repository.js";
@@ -25,6 +26,7 @@ export class AccountService {
     private readonly repository: AccountRepository,
     private readonly deletion: AccountDeletionService,
     private readonly cleanup: AccountCleanupService,
+    private readonly billing: BillingService,
   ) {}
 
   async deleteAccount(userId: string, confirmEmail: string): Promise<{ status: AccountCleanupStatus }> {
@@ -36,6 +38,9 @@ export class AccountService {
         message: ACCOUNT_DELETE_CONFIRMATION_MISMATCH_MESSAGE,
       });
     }
+
+    // ALY-380 BR-08: before the transaction, because no request goes out while it holds locks. Only organizations that go with the account
+    for (const tenantId of await this.repository.findSolelyOwnedTenantIds(this.prisma, userId)) await this.billing.refreshBeforeDeletion(tenantId);
 
     const result = await this.prisma.$transaction((tx) => this.deletion.deleteAccountInTransaction(tx, { userId }), {
       timeout: DELETE_TX_TIMEOUT_MS,

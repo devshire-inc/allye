@@ -2,8 +2,11 @@ import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
+import { PermissionsModule } from '../../../../access/permissions/permissions.module.js';
 import { createValidationPipe } from '../../../../common/http/api-error.js';
 import { GlobalExceptionsFilter } from '../../../../common/http/exceptions.filter.js';
+import { MailService } from '../../../../common/mail/mail.service.js';
 import { LoggerService } from '../../../../common/logging/logger.service.js';
 import { PlanUsageRepository } from '../../../../common/plan-limits/plan-usage.repository.js';
 import { BILLING_SETTINGS, type BillingSettings } from '../../../../config/billing.js';
@@ -29,7 +32,7 @@ describe('POST /api/entitlements', () => {
       controllers: [EntitlementController],
       providers: [
         EntitlementService, EntitlementRepository, PlanUsageRepository, RefusedStatementLimiter,
-        { provide: BILLING_SETTINGS, useValue: current }, { provide: PrismaService, useValue: { $transaction } },
+        { provide: BILLING_SETTINGS, useValue: current }, { provide: MailService, useValue: {} }, { provide: PrismaService, useValue: { $transaction } },
       ],
     }).compile();
     const app = moduleRef.createNestApplication<NestExpressApplication>();
@@ -92,7 +95,8 @@ describe('the start of the billing module', () => {
   const before = { ...process.env };
   const compile = async (settings: Record<string, string>) => {
     Object.assign(process.env, settings);
-    const moduleRef = await Test.createTestingModule({ imports: [PlanLimitsModule, BillingModule] }).overrideProvider(PrismaService).useValue({}).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [PlanLimitsModule, PermissionsModule, BillingModule] })
+      .overrideProvider(PrismaService).useValue({}).overrideGuard(AuthGuard).useValue({}).compile();
     return moduleRef.get<BillingSettings | null>(BILLING_SETTINGS);
   };
   afterEach(() => {

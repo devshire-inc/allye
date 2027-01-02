@@ -28,7 +28,7 @@ const approved: RouteInventoryEntry[] = JSON.parse(readFileSync(join(__dirname, 
 
 const DENY_SEGMENTS = [
   "access-groups", "audit", "organization", "storage", "users", "user-settings", "user-llm-providers",
-  "events", "activity-events", "auth", "hook-credentials", "hook-pairings", "agent-runs", "members", "account",
+  "events", "activity-events", "auth", "hook-credentials", "hook-pairings", "agent-runs", "members", "account", "billing",
 ];
 // ALY-257 AC-16: the events page may carry crew-step texts, which a PAT never gets: denied outright.
 const DENY_EXTRA = ["GET /api/kb/settings/embeddings", "PUT /api/kb/settings/embeddings", "GET /api/live/runs/:id/events", "POST /api/live/requests", "POST /api/live/requests/:id/ack", "POST /api/live/requests/:id/cancel", "POST /api/live/requests/:id/decision", "GET /api/live/requests/:id/wait", "GET /api/live/runs/:id/requests", "GET /api/live/push/vapid-key", "POST /api/live/push/subscriptions", "DELETE /api/live/push/subscriptions"];

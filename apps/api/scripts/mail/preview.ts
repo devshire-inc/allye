@@ -69,6 +69,7 @@ function loadSrc() {
   const { renderWelcomeMail } = require("../../src/common/mail/templates/welcome.template") as typeof import("../../src/common/mail/templates/welcome.template");
   const { renderPasswordChangedMail } = require("../../src/common/mail/templates/password-changed.template") as typeof import("../../src/common/mail/templates/password-changed.template");
   const { renderMfaLockedMail } = require("../../src/common/mail/templates/mfa-locked.template") as typeof import("../../src/common/mail/templates/mfa-locked.template");
+  const { renderBillingGraceMail } = require("../../src/common/mail/templates/billing-grace.template") as typeof import("../../src/common/mail/templates/billing-grace.template");
   const { renderSignInCodeMail } = require("../../src/common/mail/templates/sign-in-code.template") as typeof import("../../src/common/mail/templates/sign-in-code.template");
   /* eslint-enable @typescript-eslint/no-require-imports */
   const mails: Array<{ type: string; render: (input: MailTemplateInput) => RenderedMail }> = [
@@ -76,7 +77,7 @@ function loadSrc() {
     { type: "signup", render: renderSignupMail },
     { type: "recovery", render: renderRecoveryMail },
   ];
-  return { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderSignInCodeMail };
+  return { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderBillingGraceMail, renderSignInCodeMail };
 }
 
 const DARK_QUERY = "@media (prefers-color-scheme: dark)";
@@ -94,7 +95,7 @@ export interface WriteMailPreviewsResult {
 }
 
 export function writeMailPreviews(outDir: string, opts: WriteMailPreviewsOptions = {}): WriteMailPreviewsResult {
-  const { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderSignInCodeMail } = loadSrc();
+  const { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderBillingGraceMail, renderSignInCodeMail } = loadSrc();
   fs.mkdirSync(outDir, { recursive: true });
   const files: string[] = [];
   const write = (name: string, content: string | Buffer) => {
@@ -148,6 +149,11 @@ export function writeMailPreviews(outDir: string, opts: WriteMailPreviewsOptions
   const gated: Array<{ base: string; label: string; mail: RenderedMail }> = [
     { base: "password-changed", label: "password changed (no button)", mail: renderPasswordChangedMail(new Date("2026-12-26T20:53:00Z")) },
     { base: "mfa-locked", label: "second factor locked (no button)", mail: renderMfaLockedMail(new Date("2026-12-28T20:53:00Z"), "15 minutes") },
+    ...(["payment_failed", "cancelled"] as const).map((reason) => ({
+      base: `billing-grace-${reason.replace("_", "-")}`,
+      label: `grace of the Team plan, ${reason} (no button)`,
+      mail: renderBillingGraceMail({ tenantName: SAMPLE_TENANT, reason, readOnlyAt: new Date("2027-01-17T12:00:00Z") }, new Date("2027-01-10T12:00:00Z")),
+    })),
     { base: "sign-in-code", label: "sign-in code (no button)", mail: renderSignInCodeMail({ ...sampleCode, purpose: "sign_in" }) },
     { base: "confirm-code", label: "confirmation code (no button)", mail: renderSignInCodeMail({ ...sampleCode, purpose: "confirm" }) },
     { base: "access", label: "access", mail: renderAccessMail({ linkUrl: accessLink, validForHours: 24 }) },

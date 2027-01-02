@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { statementSigner } from '../../support/statement-signer.js';
+import type { MailService } from '../../../common/mail/mail.service.js';
 import { PlanUsageRepository } from '../../../common/plan-limits/plan-usage.repository.js';
 import { EntitlementRepository } from '../../../modules/billing/entitlement.repository.js';
 import { EntitlementService } from '../../../modules/billing/entitlement.service.js';
@@ -116,7 +117,7 @@ describeDb('the people limit on every way to join (ALY-342)', () => {
   describe('with paid seats', () => {
     const { settings, statement } = statementSigner();
     const usage = new PlanUsageRepository();
-    const entitlements = new EntitlementService(new EntitlementRepository(prisma), usage, settings);
+    const entitlements = new EntitlementService(new EntitlementRepository(prisma), usage, settings, { send: async () => ({ ok: true }) } as unknown as MailService);
     let revision = 0;
     const addedPlans: string[] = [];
     const buy = (seats: number) => entitlements.apply(statement(org, { seats, revision: (revision += 1) }));
