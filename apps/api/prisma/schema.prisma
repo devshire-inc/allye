@@ -1212,6 +1212,7 @@ model User {
   // sign-ins older than this are refused (set on a password reset or change). Empty = no limit.
   sessions_valid_from           DateTime?                   @db.Timestamp(3)
   ended_sessions                EndedSession[]
+  passkeys                      Passkey[]
   activity_events               ActivityEvent[]
   api_specifications            ApiSpecification[]          @relation("ApiSpecificationCreator")
   api_versions                  ApiVersion[]                @relation("ApiVersionCreator")
@@ -2779,6 +2780,27 @@ model EndedSession {
 
   @@id([user_id, auth_time])
   @@map("ended_sessions")
+}
+
+/// ALY-404: a passkey of a person. It counts only where rp_id is the PASSKEY_RP_ID of this server. Row level security is maintained
+/// by db/migrations.
+model Passkey {
+  id            String    @id @default(uuid())
+  user_id       String
+  rp_id         String
+  credential_id String    @unique
+  public_key    Bytes
+  counter       BigInt
+  transports    String[]
+  device_type   String
+  backed_up     Boolean
+  name          String
+  created_at    DateTime  @default(now()) @db.Timestamp(3)
+  last_used_at  DateTime? @db.Timestamp(3)
+  user          User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, rp_id])
+  @@map("passkeys")
 }
 
 /// ALY-377 (D-51): estimated AI tokens of one day (UTC). scope is a tenant id, or "free" / "free_new" for the free

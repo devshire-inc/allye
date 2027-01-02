@@ -37,6 +37,7 @@ import { LogoutDto } from "./dto/logout.dto.js";
 import { LoggerService } from "../../common/logging/index.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { PermissionsService } from "../permissions/permissions.service.js";
+import { canProveSecondStep, hasPasskey, mustSignInWithPasskey, readPasskeyDuty, requiredSecondStep } from "../permissions/second-step.js";
 import { hasVerifiedSecondFactor } from "../permissions/step-up.js";
 import { FRESH_REAUTH_WINDOW_SECONDS, freshReauthRefusal } from "../permissions/fresh-reauth.js";
 import {
@@ -318,7 +319,8 @@ export class AuthenticationService {
 
   /**
    * The result of a successful primary authentication (password, OAuth or a mailed code): the MFA challenge with an
-   * `mfaTicket` when the user has a verified factor or the tenant requires one, else the JWT login response.
+   * `mfaTicket` when the user has a verified factor or the tenant requires one, else the JWT login response. Who has only a
+   * passkey, in an organization that requires two steps, gets 401 PASSKEY_REQUIRED and no ticket.
    * Public: the OAuth exchange (ALY-225.9) reuses it. `user` is the local user with `tenant_users` and
    * `team_members`; `supabaseSession` is the Supabase session of that authentication.
    */
@@ -349,6 +351,8 @@ export class AuthenticationService {
       // User has MFA enrolled — must verify
       return this.mfaChallenge(user.id, true, supabaseSession, codeAt);
     }
+
+    if (await this.readSecondStep(() => mustSignInWithPasskey(this.prisma, user))) throw this.passkeyRequired(user.id);
 
     if (tenant.mfa_required && !hasVerifiedFactor) {
       // Tenant requires MFA but user hasn't enrolled yet
@@ -494,19 +498,43 @@ export class AuthenticationService {
     throw new ForbiddenException({ code: "INTERACTIVE_SESSION_REQUIRED", message: "Only a signed-in web session can do this." });
   }
 
-  /** Whether the person has a second factor; 503 when it cannot be read. */
-  async hasSecondFactor(userId: string): Promise<boolean> {
-    return hasVerifiedSecondFactor(await this.readFactors(userId));
+  /** The proof without which a password or a mailed code confirms nothing, if any; 503 when it cannot be read. */
+  async requiredSecondStep(userId: string): Promise<"passkey" | "authenticator" | null> {
+    return this.readSecondStep(() =>
+      requiredSecondStep(this.prisma, userId, async () => hasVerifiedSecondFactor(await this.readFactors(userId))),
+    );
+  }
+
+  /** A passkey or a membership that cannot be read is a 503, never "no second step". */
+  private async readSecondStep<T>(read: () => Promise<T>): Promise<T> {
+    try {
+      return await read();
+    } catch (cause) {
+      throw cause instanceof AuthBoundaryError ? cause : mfaCheckUnavailable(cause);
+    }
+  }
+
+  /** A 401, as login() passes no 403 on. */
+  private passkeyRequired(userId: string): UnauthorizedException {
+    LoggerService.logWarn("auth.rejected", {
+      service: "AuthenticationService",
+      user: { id: userId },
+      data: { event: "auth.rejected", reason: "passkey_required" },
+    });
+    return new UnauthorizedException({
+      code: "PASSKEY_REQUIRED",
+      message: "Your organization requires two-step verification. Sign in with your passkey.",
+    });
   }
 
   /**
-   * A confirmation at most 5 minutes old: the sign-in or a confirmation by a mailed code, and for a person with a second
-   * factor always that one. Else 403 REAUTH_REQUIRED.
+   * A confirmation at most 5 minutes old: the sign-in or a confirmation by a mailed code, and for a person who must prove
+   * the second step always that one. Else 403 REAUTH_REQUIRED.
    */
   async assertFreshConfirmation(caller: ConfirmingCaller, route: string): Promise<void> {
     this.assertWebSession(caller, route);
     if (freshReauthRefusal(caller.principal, caller.authTime)) throw this.reauthRequired(caller.userId, route);
-    if (await this.hasSecondFactor(caller.userId)) this.assertFreshSecondFactor(caller, route);
+    if (await this.requiredSecondStep(caller.userId)) this.assertFreshSecondFactor(caller, route);
   }
 
   private assertFreshSecondFactor(caller: ConfirmingCaller, route: string): void {
@@ -629,17 +657,18 @@ export class AuthenticationService {
       // membership of an allowed tenant, so any of them requiring MFA counts.
       const mfaTenant = identity.allowedTenants.some((tenant) => tenant.mfaRequired);
       if (mfaTenant && !hasValidMfaVerifiedAt(decoded.mfaVerifiedAt)) {
-        let hasVerifiedFactor: boolean;
+        let canProve: boolean;
         try {
-          const mfaFactors = await this.supabaseService.listMfaFactors(user.id);
-          const verifiedFactors = (mfaFactors?.factors || []).filter((f: any) => f.factor_type === 'totp' && f.status === 'verified');
-          hasVerifiedFactor = verifiedFactors.length > 0;
+          canProve = await canProveSecondStep(this.prisma, user.id, async () => {
+            const mfaFactors = await this.supabaseService.listMfaFactors(user.id);
+            return (mfaFactors?.factors || []).some((f: any) => f.factor_type === 'totp' && f.status === 'verified');
+          });
         } catch (cause) {
           // Every GoTrue failure is an outage, not a refusal (D-15): 503, retryable, no token. The
           // factory logs the sanitized cause itself.
           throw mfaCheckUnavailable(cause, req?.requestId);
         }
-        if (hasVerifiedFactor) {
+        if (canProve) {
           throw this.refreshRefusal("mfa_verification_required", user.id, {
             code: "MFA_VERIFICATION_REQUIRED",
             message: "Sign in again and complete MFA.",
@@ -818,7 +847,7 @@ export class AuthenticationService {
 
   /**
    * AuthGuard's two-step rule of the destination in the same order, before any token (ALY-331 BR-04). 403 and not 401:
-   * on a 401 the app deletes the current session. Without a factor only a destination that requires two-step refuses.
+   * on a 401 the app deletes the current session. Without a factor or a passkey only a destination that requires two-step refuses.
    */
   private async requireSecondFactorForSwitch(
     caller: SwitchOrganizationCaller,
@@ -827,7 +856,9 @@ export class AuthenticationService {
   ): Promise<void> {
     let enrolled: boolean;
     try {
-      enrolled = hasVerifiedSecondFactor(await this.supabaseService.listMfaFactors(caller.userId));
+      enrolled = await canProveSecondStep(this.prisma, caller.userId, async () =>
+        hasVerifiedSecondFactor(await this.supabaseService.listMfaFactors(caller.userId)),
+      );
     } catch (cause) {
       throw mfaCheckUnavailable(cause, requestId);
     }
@@ -1294,25 +1325,28 @@ export class AuthenticationService {
   }
 
   /**
-   * Get MFA status for a user
+   * The second steps of a person. `enrolled` means an authenticator app. `passkeyOnly`: a passkey is the only proof the person
+   * has and must give; false as well when the authenticator app cannot be read.
    */
   async getMfaStatus(userId: string) {
+    const { passkeys, isRequired } = await this.readSecondStep(() => readPasskeyDuty(this.prisma, userId));
     try {
       const mfaFactors = await this.supabaseService.listMfaFactors(userId);
-      const verifiedFactors = (mfaFactors?.factors || []).filter((f: any) => f.factor_type === 'totp' && f.status === 'verified');
-      return {
-        enrolled: verifiedFactors.length > 0,
-        factorType: verifiedFactors.length > 0 ? 'totp' : undefined,
-      };
+      const enrolled = mfaFactors.factors.some((f: any) => f.factor_type === 'totp' && f.status === 'verified');
+      return { enrolled, factorType: enrolled ? 'totp' : undefined, passkeys, passkeyOnly: isRequired && !enrolled };
     } catch {
-      return { enrolled: false };
+      return { enrolled: false, passkeys, passkeyOnly: false };
     }
   }
 
   /**
-   * Create a Supabase session for MFA setup (user confirms password first)
+   * Create a Supabase session for MFA setup (user confirms password first). Where a passkey is the second step that the person must
+   * prove, the password is not enough: with it alone somebody else could add an authenticator app.
    */
-  async createMfaSetupSession(userId: string, password: string) {
+  async createMfaSetupSession(caller: ConfirmingCaller, password: string) {
+    const { userId } = caller;
+    const { isRequired } = await this.readSecondStep(() => readPasskeyDuty(this.prisma, userId));
+    if (isRequired) this.assertFreshSecondFactor(caller, 'POST /api/auth/mfa/setup-session');
     let supabaseSession: { access_token?: string; refresh_token?: string } | null | undefined;
     try {
       // Find user email
@@ -1385,7 +1419,9 @@ export class AuthenticationService {
       if (!user) throw new NotFoundException('User not found');
 
       // Any organization where the person is active can require MFA (ALY-305 AC-16, D-10)
-      if (user.tenant_users.some((membership) => membership.status === 'active' && membership.tenant?.mfa_required)) {
+      const isRequired = user.tenant_users.some((membership) => membership.status === 'active' && membership.tenant?.mfa_required);
+      // A passkey that stays is enough for it (ALY-404 D-16)
+      if (isRequired && !(await this.readSecondStep(() => hasPasskey(this.prisma, userId)))) {
         throw new BadRequestException('MFA is required by your organization and cannot be disabled');
       }
 

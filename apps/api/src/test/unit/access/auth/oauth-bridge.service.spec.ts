@@ -12,6 +12,7 @@ import { LoggerService } from '../../../../common/logging/logger.service.js';
 import type { SignupSettings } from '../../../../access/gate/gate.config.js';
 import { SocialGateService } from '../../../../access/gate/social-gate.service.js';
 import { OPEN, buildSignup, refusal } from '../gate/signup.harness.js';
+import { PasskeyTable, turnPasskeysOn } from '../../../support/passkey-table.js';
 
 jest.mock('../../../../config/environments.js', () => ({ getFrontendUrl: jest.fn().mockReturnValue('https://app.test.com/') }));
 jest.spyOn(LoggerService, 'logWarn').mockImplementation(() => {});
@@ -556,6 +557,38 @@ describe('exchange reuses the login payload, MFA branch included', () => {
     expect(out).toMatchObject({ mfaRequired: true, mfaEnrolled: true, mfaTicket: 'ticket-1' });
     expect(tickets.issue).toHaveBeenCalledWith({ userId: 'u1', purpose: 'login_mfa', session: { accessToken: 'at-u1', refreshToken: 'rt-u1' } });
     expect(out.accessToken).toBeUndefined();
+  });
+});
+
+describe('exchange of a person whose only second step is a passkey (ALY-404 AC-10, AC-11)', () => {
+  it.each([[true, 'PASSKEY_REQUIRED'], [false, undefined]])('the organization requires two steps: %s', async (mfa_required, refused) => {
+    const restore = turnPasskeysOn();
+    try {
+      const h = build();
+      h.addUser('u1');
+      const tenant = { id: 't1', name: 'T', type: 'x', status: 'active', plan: null, mfa_required };
+      h.prisma.user.findUnique.mockResolvedValue({ ...mkUser('u1'), tenant_users: [{ tenant_id: 't1', status: 'active', tenant }] } as never);
+      const passkey = new PasskeyTable();
+      passkey.add({ user_id: 'u1' });
+      const sign = jest.fn(async () => 'token');
+      const issue = jest.fn();
+      const real = Object.assign(Object.create(AuthenticationService.prototype), {
+        supabaseService: { listMfaFactors: async () => ({ factors: [] }) }, prisma: { passkey }, jwtService: { sign, signRefreshToken: sign },
+        permissionsService: { getPermissionsAsStrings: async () => [] }, mfaTickets: { issue },
+      });
+      const service = new OAuthBridgeService(h.store as never, h.supabase as never, { user: h.prisma.user } as never, real, h.social);
+      const f = await startFlow({ ...h, service } as never);
+      h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1' }, f.supabaseVerifier);
+      const code = codeOf((await service.callback(f.stateId, 'pc')) as string);
+
+      const answer = service.exchange(code, f.clientVerifier);
+      if (refused) await expect(answer).rejects.toMatchObject({ status: 401, response: { code: refused } });
+      else await expect(answer).resolves.toHaveProperty('accessToken');
+      expect(sign).toHaveBeenCalledTimes(refused ? 0 : 2);
+      expect(issue).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
   });
 });
 

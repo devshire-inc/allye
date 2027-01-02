@@ -1,5 +1,7 @@
-import { ForbiddenException, HttpStatus, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpStatus, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PUSH_SUBSCRIPTION_CLEANER, dropPushSubscriptions, type PushSubscriptionCleaner } from '../../modules/live/push/push-subscription-cleaner.port.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { mustKeepAuthenticator } from '../permissions/second-step.js';
 import { SupabaseMfaCodeRejectedError, SupabaseService } from '../supabase/supabase.service.js';
 import { bridgeError } from './auth-bridge.types.js';
 import {
@@ -48,6 +50,7 @@ export class MfaBridgeService {
   constructor(
     private readonly tickets: MfaTicketService,
     private readonly supabase: SupabaseService,
+    private readonly prisma: PrismaService,
     /** ALY-274 AC-14, D-13: best-effort deletion of the user's push subscriptions after a factor is removed. */
     @Optional() @Inject(PUSH_SUBSCRIPTION_CLEANER) private readonly pushCleaner?: PushSubscriptionCleaner,
   ) {}
@@ -81,12 +84,20 @@ export class MfaBridgeService {
     };
   }
 
-  /** Removes a factor. A verified one needs a prior successful verify on the same ticket (aal2), else MFA_TICKET_INVALID (AC-28). */
+  /**
+   * Removes a factor. A verified one needs a prior successful verify on the same ticket (aal2), else MFA_TICKET_INVALID (AC-28). On a
+   * server with passkeys the last one stays while an organization requires two steps and the person has no passkey (ALY-404 BR-07).
+   */
   async unenroll(mfaTicket: string, factorId: string) {
     const state = await this.tickets.load(mfaTicket, { purposes: FACTOR_PURPOSES });
-    const factor = (await this.listFactors(state.userId, 'list_factors')).find((f) => f.id === factorId);
+    const factors = await this.listFactors(state.userId, 'list_factors');
+    const factor = factors.find((f) => f.id === factorId);
     if (!factor) throw this.factorNotFound();
     if (factor.status === 'verified' && state.aal !== 'aal2') throw this.invalid();
+    const isLast = factor.status === 'verified' && !factors.some((f) => f.id !== factorId && f.factor_type === 'totp' && f.status === 'verified');
+    if (isLast && (await this.mustKeepAuthenticator(state.userId))) {
+      throw new BadRequestException('MFA is required by your organization and cannot be disabled');
+    }
     try {
       await this.supabase.deleteMfaFactor(state.userId, factorId);
     } catch (error) {
@@ -170,6 +181,15 @@ export class MfaBridgeService {
     }
     await this.tickets.markAal2(mfaTicket, state.userId, aal2);
     return { verified: true };
+  }
+
+  private async mustKeepAuthenticator(userId: string): Promise<boolean> {
+    try {
+      return await mustKeepAuthenticator(this.prisma, userId);
+    } catch {
+      this.logger.warn('auth_bridge_event type=store_error op=passkeys');
+      throw this.unavailable();
+    }
   }
 
   private async listFactors(userId: string, op: string): Promise<FactorRow[]> {

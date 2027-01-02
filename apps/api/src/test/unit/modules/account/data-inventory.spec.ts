@@ -236,6 +236,12 @@ model Note {
     expect(entry?.secretColumns).toEqual(["statement"]);
   });
 
+  it("ALY-404: passkeys go with the person, and the export never holds the key or the identifier (BR-14, AC-23)", () => {
+    const entry = getInventory().find((e) => e.model === "Passkey");
+    expect([entry?.table, entry?.class, entry?.scope]).toEqual(["passkeys", "delete", "user"]);
+    expect(entry?.secretColumns).toEqual(["credential_id", "public_key"]);
+  });
+
   it("keeps the registry well formed", () => {
     const inventory = getInventory();
     const models = inventory.map((e) => e.model);

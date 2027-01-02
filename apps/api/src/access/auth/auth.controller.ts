@@ -645,7 +645,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: "Get MFA status",
-    description: "Returns whether the current user has MFA enrolled",
+    description: "Returns whether the current user has an authenticator app (enrolled), how many passkeys they have, and whether a passkey is the only proof they can and must give (passkeyOnly)",
   })
   @ApiResponse({ status: 200, description: "MFA status" })
   async mfaStatus(@Request() req: any) {
@@ -663,6 +663,7 @@ export class AuthController {
   })
   @ApiResponse({ status: 200, description: "Supabase session tokens" })
   @ApiResponse({ status: 401, description: "Invalid password" })
+  @ApiResponse({ status: 403, description: "REAUTH_REQUIRED, with a password also when the person must confirm with a passkey" })
   async mfaSetupSession(
     @Body() body: { password?: string },
     @Request() req: any,
@@ -683,7 +684,7 @@ export class AuthController {
       throw new ForbiddenException({ code: "INTERACTIVE_SESSION_REQUIRED", message: "Step-up needs a signed-in web session." });
     }
     if (!takesPassword(body)) return this.authService.createConfirmedMfaSetupSession(req.user);
-    return this.authService.createMfaSetupSession(req.user.userId, body.password);
+    return this.authService.createMfaSetupSession(req.user, body.password);
   }
 
   @Delete("mfa/factor")
@@ -697,7 +698,7 @@ export class AuthController {
     description: "Disables MFA for the current user. Needs the password, or without one a second-factor code at most 5 minutes old",
   })
   @ApiResponse({ status: 200, description: "MFA disabled" })
-  @ApiResponse({ status: 400, description: "MFA required by organization" })
+  @ApiResponse({ status: 400, description: "MFA required by organization, and no passkey stays in its place" })
   @ApiResponse({ status: 403, description: "REAUTH_REQUIRED" })
   async mfaDisable(
     @Body() body: { password?: string },

@@ -1,7 +1,7 @@
 import { BRIDGE_KINDS, LINK_KINDS, LINK_TYPES, type BridgeKind } from '../../../../access/auth-bridge/auth-bridge.types.js';
 
 describe('auth-bridge kinds (ALY-243.1)', () => {
-  it('lists the 13 stored kinds', () => {
+  it('lists the 14 stored kinds', () => {
     expect([...BRIDGE_KINDS].sort()).toEqual(
       [
         'link_invite',
@@ -17,6 +17,7 @@ describe('auth-bridge kinds (ALY-243.1)', () => {
         'sign_in_code',
         'confirm_code',
         'code_limit',
+        'passkey_challenge',
       ].sort(),
     );
   });

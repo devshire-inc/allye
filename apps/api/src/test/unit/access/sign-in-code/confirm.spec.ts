@@ -3,6 +3,7 @@ jest.mock('../../../../config/environments.js', () => ({ getFrontendUrl: () => '
 import request from 'supertest';
 import { TEST_TENANT_ID } from '../../../factories.js';
 import { FakeGoTrue, captureLogs, type LogCapture } from '../auth-bridge/fake-gotrue.js';
+import { turnPasskeysOn } from '../../../support/passkey-table.js';
 import { TOTP, buildCodeFlow, codeIn, held, type CodeFlow } from './code-flow.harness.js';
 
 const ANA = { id: '11111111-1111-4111-8111-111111111111', email: 'Ana@example.test' };
@@ -176,6 +177,37 @@ describe('confirming a sensitive action (ALY-373 AC-07, AC-08, AC-17, BR-08, BR-
       enrol();
       signedIn(ANA, { authTime: now() });
       expect((await setup()).body.code).toBe('REAUTH_REQUIRED');
+    });
+  });
+
+  describe('with a passkey (ALY-404 BR-06, AC-09, AC-11)', () => {
+    let restore: () => void;
+    beforeEach(() => {
+      restore = turnPasskeysOn();
+      flow.prisma.passkey.add({ user_id: ANA.id });
+    });
+    afterEach(() => restore());
+    const setup = () => http().post('/auth/mfa/setup-session').send({});
+
+    it('an organization that requires two steps: no code is mailed or taken, and a code alone opens nothing', async () => {
+      const good = await mailed();
+      flow.users[0].alsoIn = { status: 'active', mfa_required: true };
+      for (const answer of [await ask(), await verify(good)]) {
+        expect([answer.status, answer.body.code, answer.body.message]).toEqual([409, 'SECOND_FACTOR_REQUIRED', 'Confirm with your passkey.']);
+      }
+      expect(flow.mails).toHaveLength(1);
+      expect(flow.jwt.sign).not.toHaveBeenCalled();
+
+      signedIn(ANA, { authTime: now() });
+      for (const answer of [await setup(), await endAll()]) expect([answer.status, answer.body.code]).toEqual([403, 'REAUTH_REQUIRED']);
+      signedIn(ANA, { authTime: now(), mfaVerifiedAt: new Date().toISOString() });
+      for (const answer of [await setup(), await endAll()]) expect(answer.status).toBeLessThan(300);
+    });
+
+    it('no organization requires two steps: a mailed code confirms, as without a passkey', async () => {
+      await verify(await mailed()).expect(200);
+      useNewTokens();
+      expect((await setup()).status).toBe(200);
     });
   });
 

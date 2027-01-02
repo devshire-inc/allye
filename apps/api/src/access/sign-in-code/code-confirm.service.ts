@@ -8,8 +8,8 @@ import { SignInCodeService, type CodeRequest, type MadeCode } from './sign-in-co
 const ROUTE = 'POST /api/auth/code/confirm';
 
 /**
- * Confirms a sensitive action of a signed-in person with a code mailed to their own address. Only for an account without a
- * second factor: reading a mailbox must never stand in for one, so the factors are read at both steps.
+ * Confirms a sensitive action of a signed-in person with a code mailed to their own address. Only for a person who must prove no
+ * second step: reading a mailbox must never stand in for one, so it is read at both steps.
  */
 @Injectable()
 export class CodeConfirmService {
@@ -43,8 +43,9 @@ export class CodeConfirmService {
 
   private async assertMayUseCode(caller: ConfirmingCaller, route: string): Promise<void> {
     this.authentication.assertWebSession(caller, route);
-    if (await this.authentication.hasSecondFactor(caller.userId)) {
-      throw bridgeError(HttpStatus.CONFLICT, 'SECOND_FACTOR_REQUIRED', 'Confirm with the code of your authenticator app.');
-    }
+    const proof = await this.authentication.requiredSecondStep(caller.userId);
+    if (!proof) return;
+    const message = proof === 'passkey' ? 'Confirm with your passkey.' : 'Confirm with the code of your authenticator app.';
+    throw bridgeError(HttpStatus.CONFLICT, 'SECOND_FACTOR_REQUIRED', message);
   }
 }

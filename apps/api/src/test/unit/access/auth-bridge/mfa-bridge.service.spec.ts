@@ -9,6 +9,8 @@ import { MfaBridgeController } from '../../../../access/auth-bridge/mfa-bridge.c
 import { SupabaseMfaCodeRejectedError } from '../../../../access/supabase/supabase.service';
 import { authBridgeUnavailable, type BridgeKind } from '../../../../access/auth-bridge/auth-bridge.types';
 
+import { PasskeyTable, turnPasskeysOn } from '../../../support/passkey-table';
+
 const USER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const VERIFIED = '33333333-3333-4333-8333-333333333333';
@@ -120,6 +122,9 @@ describe('MfaBridgeService (ALY-225.8)', () => {
   let service: MfaBridgeService;
   let mail: { send: jest.Mock };
   let users: jest.Mock;
+  let passkeys: PasskeyTable;
+  /** How many organizations that require two steps the person is active in. */
+  let requiring: jest.Mock;
 
   beforeEach(() => {
     store = new FakeStore();
@@ -128,7 +133,9 @@ describe('MfaBridgeService (ALY-225.8)', () => {
     const lock = new MfaLockService(store as unknown as AuthBridgeStore, { user: { findUnique: users } } as never, mail as never, { get: () => undefined } as never);
     tickets = new MfaTicketService(store as unknown as AuthBridgeStore, lock);
     sb = makeSupabase();
-    service = new MfaBridgeService(tickets, sb as any);
+    passkeys = new PasskeyTable();
+    requiring = jest.fn(async () => 0);
+    service = new MfaBridgeService(tickets, sb as any, { passkey: passkeys, tenantUser: { count: requiring } } as never);
   });
 
   const issue = (purpose: 'login_mfa' | 'setup' | 'sudo', userId = USER) => tickets.issue({ userId, purpose, session: SESSION });
@@ -267,6 +274,53 @@ describe('MfaBridgeService (ALY-225.8)', () => {
     await service.verify(t, undefined, code.code);
     await expect(service.unenroll(t, VERIFIED)).resolves.toEqual({ success: true });
     expect(sb.deleteMfaFactor).toHaveBeenCalledWith(USER, VERIFIED);
+  });
+
+  describe('the last proof in an organization that requires two steps (ALY-404 BR-07)', () => {
+    let restore: () => void;
+    beforeEach(() => {
+      restore = turnPasskeysOn();
+      requiring.mockResolvedValue(1);
+    });
+    afterEach(() => restore());
+    const proved = async () => {
+      const t = await issue('sudo');
+      await service.verify(t, undefined, code.code);
+      return t;
+    };
+
+    it('the authenticator app stays without a passkey, and can go with one', async () => {
+      await expect(service.unenroll(await proved(), VERIFIED)).rejects.toMatchObject({ status: 400, message: 'MFA is required by your organization and cannot be disabled' });
+      passkeys.add({ user_id: USER, rp_id: 'beta.example.test' });
+      await expect(service.unenroll(await proved(), VERIFIED)).rejects.toMatchObject({ status: 400 });
+      expect(sb.deleteMfaFactor).not.toHaveBeenCalled();
+      expect(requiring).toHaveBeenCalledWith({ where: { user_id: USER, status: 'active', tenant: { mfa_required: true } } });
+
+      passkeys.add({ user_id: USER });
+      await expect(service.unenroll(await proved(), VERIFIED)).resolves.toEqual({ success: true });
+    });
+
+    it('one of two authenticators, one that was never verified, and one without such an organization can go', async () => {
+      await expect(service.unenroll(await issue('setup'), PENDING)).resolves.toEqual({ success: true });
+      const t = await proved();
+      sb.listMfaFactors.mockResolvedValue({ factors: [VERIFIED, OTHER].map((id) => ({ id, factor_type: 'totp', status: 'verified' })) });
+      await expect(service.unenroll(t, VERIFIED)).resolves.toEqual({ success: true });
+      requiring.mockResolvedValue(0);
+      sb.listMfaFactors.mockResolvedValue({ factors: [{ id: VERIFIED, factor_type: 'totp', status: 'verified' }] });
+      await expect(service.unenroll(t, VERIFIED)).resolves.toEqual({ success: true });
+    });
+
+    it('a database that is down is a 503, and nothing is removed', async () => {
+      passkeys.isDown = true;
+      await expect(service.unenroll(await proved(), VERIFIED)).rejects.toMatchObject({ status: 503 });
+      expect(sb.deleteMfaFactor).not.toHaveBeenCalled();
+    });
+
+    it('without the passkey setting all goes as before, and nothing more is read (NFR-02)', async () => {
+      restore();
+      await expect(service.unenroll(await proved(), VERIFIED)).resolves.toEqual({ success: true });
+      expect([requiring.mock.calls.length, passkeys.reads]).toEqual([0, 0]);
+    });
   });
 
   it('unenroll of an unverified factor works without verify and unknown factors are 404', async () => {

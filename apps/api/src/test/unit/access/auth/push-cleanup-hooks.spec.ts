@@ -173,7 +173,7 @@ describe('MfaBridgeService.unenroll (D-13)', () => {
   function build(cleaner: ReturnType<typeof cleanerMock>, deleteMfaFactor: jest.Mock = jest.fn(async () => undefined)) {
     const tickets = { load: jest.fn(async () => ({ userId: USER, aal: 'aal2' })) };
     const supabase = { listMfaFactors: jest.fn(async () => ({ factors: [{ id: 'f1', status: 'verified' }] })), deleteMfaFactor };
-    return { service: new MfaBridgeService(tickets as never, supabase as never, cleaner as never), supabase };
+    return { service: new MfaBridgeService(tickets as never, supabase as never, {} as never, cleaner as never), supabase };
   }
   it('deletes the ticket user\'s subscriptions after the factor is deleted', async () => {
     const c = cleanerMock();

@@ -136,7 +136,7 @@ describe('MFA ticket flows', () => {
     wireSessionRoutes(gotrue, { enrolled: true });
     const h = buildSessionHarness(gotrue, { ownMail: true, legacy: false });
     const login = (await h.authentication.login({ email: 'login-user@example.test', password: CANARY.password })) as { mfaTicket: string };
-    const setup = (await h.authentication.createMfaSetupSession(USER_ID, CANARY.password)) as { mfaTicket: string };
+    const setup = (await h.authentication.createMfaSetupSession({ userId: USER_ID } as never, CANARY.password)) as { mfaTicket: string };
     gotrue.on('POST', '/factors', { status: 200, body: { id: 'factor-2', type: 'totp', totp: { qr_code: '<svg/>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP' } } });
     gotrue.on('GET', '/admin/users/*', (req) =>
       req.path.endsWith('/factors')

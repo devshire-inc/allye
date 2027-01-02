@@ -11,6 +11,7 @@ import { JwtService } from '../../../access/jwt/jwt.service.js';
 import { PAT_SCOPES } from '../../../access/pat/pat-scopes.js';
 import { PatService } from '../../../access/pat/pat.service.js';
 import { AuthGuard } from '../../../access/permissions/guards/auth.guard.js';
+import { mustKeepAuthenticator } from '../../../access/permissions/second-step.js';
 import { clearAllUserContext } from '../../../common/cache/user-context.cache.js';
 import { createValidationPipe } from '../../../common/http/api-error.js';
 import { LoggerService } from '../../../common/logging/logger.service.js';
@@ -18,6 +19,7 @@ import { PlanLimitsService } from '../../../common/plan-limits/plan-limits.servi
 import { PrismaService } from '../../../database/prisma.service.js';
 import { EventsController } from '../../../modules/events/events.controller.js';
 import { UsersRepository } from '../../../modules/users/infrastructure/users.repository.js';
+import { turnPasskeysOn } from '../../support/passkey-table.js';
 import { cleanupHookSeeds, createHookSeedTracker, describeDb, seedUserTenantMembership } from './hook-credentials-db.harness.js';
 
 /**
@@ -285,6 +287,76 @@ describeDb('a web session stays in its own organization (ALY-331)', () => {
     expect(claims((await switchTo(third, proven.access, proven.refresh)).accessToken)).toMatchObject({ tenantId: third });
     factors = () => [];
     expect(claims((await switchTo(third, ofA.access, ofA.refresh)).accessToken)).toMatchObject({ tenantId: third });
+  });
+
+  describe('with a passkey and no authenticator app, while B requires two-step (ALY-404)', () => {
+    let restore: () => void;
+    const addPasskey = (rp_id = 'app.example.test') =>
+      prisma.passkey.create({
+        data: { user_id: person, rp_id, credential_id: randomUUID(), public_key: Buffer.from('k'), counter: 0n, transports: [], device_type: 'multiDevice', backed_up: true, name: 'Phone' },
+      });
+    const signIn = async () => auth.buildLoginResult(await auth.getUserWithTenant(person), null);
+    beforeEach(async () => {
+      restore = turnPasskeysOn();
+      await prisma.tenant.update({ where: { id: b }, data: { mfa_required: true } });
+    });
+    afterEach(() => restore());
+
+    it('AC-04: a proven session works in B, after a renewal and after a switch, while the provider is down', async () => {
+      await addPasskey();
+      factors = () => {
+        throw new Error('provider down');
+      };
+      const proof = new Date(Date.now() - 3 * 86_400_000).toISOString();
+      const ofB = await session(b, now() - 3 * 86_400, proof);
+      await expect(call(ofB.access)).resolves.toMatchObject({ tenantId: b });
+      const renewed = await refresh(ofB.refresh);
+      expect(claims(renewed.accessToken)).toMatchObject({ tenantId: b, mfaVerifiedAt: proof });
+      await expect(call(renewed.accessToken)).resolves.toMatchObject({ tenantId: b });
+      const ofA = await session(a, undefined, proof);
+      await expect(call((await switchTo(b, ofA.access, ofA.refresh)).accessToken)).resolves.toMatchObject({ tenantId: b });
+    });
+
+    it('a session without the proof is refused everywhere, never sent to a set-up', async () => {
+      await addPasskey();
+      const [ofA, ofB] = [await session(a), await session(b)];
+      const proofMissing = { status: 401, response: { code: 'MFA_VERIFICATION_REQUIRED' } };
+      await expect(call(ofB.access)).rejects.toMatchObject(proofMissing);
+      await expect(refresh(ofA.refresh)).rejects.toMatchObject(proofMissing);
+      await expect(switchTo(b, ofA.access, ofA.refresh)).rejects.toMatchObject({ status: 403, response: { code: 'SUDO_REQUIRED' } });
+    });
+
+    it('AC-10, AC-11: a sign-in into A asks for the passkey because of B, until B no longer requires it', async () => {
+      await addPasskey();
+      await expect(signIn()).rejects.toMatchObject({ status: 401, response: { code: 'PASSKEY_REQUIRED' } });
+      await expect(auth.getMfaStatus(person)).resolves.toMatchObject({ enrolled: false, passkeys: 1, passkeyOnly: true });
+      await prisma.tenant.update({ where: { id: b }, data: { mfa_required: false } });
+      await expect(signIn()).resolves.toMatchObject({ user: { tenantId: a } });
+      await expect(auth.getMfaStatus(person)).resolves.toMatchObject({ enrolled: false, passkeys: 1, passkeyOnly: false });
+    });
+
+    it('BR-15, AC-17: a passkey of another host, or a server without the setting, changes nothing', async () => {
+      await addPasskey('beta.example.test');
+      const proven = await session(b, undefined, new Date().toISOString());
+      const setUp = { status: 401, response: { code: 'MFA_ENROLLMENT_REQUIRED' } };
+      await expect(call(proven.access)).rejects.toMatchObject(setUp);
+      await expect(signIn()).resolves.toMatchObject({ user: { tenantId: a } });
+      await expect(auth.getMfaStatus(person)).resolves.toMatchObject({ passkeys: 0, passkeyOnly: false });
+
+      await addPasskey();
+      restore();
+      await expect(call(proven.access)).rejects.toMatchObject(setUp);
+      await expect(signIn()).resolves.toMatchObject({ user: { tenantId: a } });
+    });
+
+    it('BR-07: whether the authenticator app is the last proof is read from the organizations the person is active in', async () => {
+      await expect(mustKeepAuthenticator(prisma, person)).resolves.toBe(true);
+      await prisma.tenantUser.updateMany({ where: { tenant_id: b }, data: { status: 'suspended' } });
+      await expect(mustKeepAuthenticator(prisma, person)).resolves.toBe(false);
+      await prisma.tenantUser.updateMany({ where: { tenant_id: b }, data: { status: 'active' } });
+      await addPasskey();
+      await expect(mustKeepAuthenticator(prisma, person)).resolves.toBe(false);
+    });
   });
 
   it('AC-13: without a valid refresh token of the same person and the same sign-in the switch answers 401 and issues nothing', async () => {

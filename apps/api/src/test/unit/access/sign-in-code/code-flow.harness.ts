@@ -143,6 +143,8 @@ export interface LocalUser {
   pendingSignup?: boolean;
   mfaRequired?: boolean;
   noOrganization?: boolean;
+  /** A second organization of the person, newer than the one of the sign-in. */
+  alsoIn?: { status: string; mfa_required: boolean };
   sessions_valid_from?: Date | null;
 }
 
@@ -162,12 +164,16 @@ export async function buildCodeFlow(gotrue: FakeGoTrue, options: { legacy?: bool
     const row = createMockUserWithTenant({ id: user.id, email: user.email, name: 'Ana', status: user.status, sessions_valid_from: user.sessions_valid_from ?? null });
     if (user.noOrganization) row.tenant_users = [];
     for (const membership of row.tenant_users) membership.tenant.mfa_required = user.mfaRequired ?? false;
+    if (user.alsoIn) row.tenant_users.push({ ...row.tenant_users[0], id: 'other-membership', tenant_id: 'other-organization', tenant: { ...row.tenant_users[0].tenant, id: 'other-organization', ...user.alsoIn } });
     return row;
   };
   const byWhere = (where: Where) => users.find((u) => (where.id === undefined || u.id === where.id) && (where.email === undefined || matches(u, { email: where.email })) && (typeof where.status !== 'string' || u.status === where.status) && (!where.tenant_users || u.pendingSignup));
   Object.assign(h.prisma.user, {
     findFirst: jest.fn(async ({ where }: { where: Where }) => full(byWhere(where))),
-    findUnique: jest.fn(async ({ where }: { where: Where }) => full(byWhere(where))),
+    findUnique: jest.fn(async ({ where, select }: { where: Where; select?: object }) => {
+      const row = full(byWhere(where));
+      return row && { ...row, ...h.prisma.passkey.countOf(row.id, select) };
+    }),
     findMany: jest.fn(async ({ where, take }: { where: { email: { equals: string } }; take: number }) => users.filter((u) => u.status !== 'deleted' && u.email.toLowerCase() === where.email.equals.replace(/\\(.)/g, '$1').toLowerCase()).slice(0, take)),
     updateMany: jest.fn(async ({ where, data }: { where: Where; data: Partial<LocalUser> }) => {
       const user = byWhere(where);

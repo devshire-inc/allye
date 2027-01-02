@@ -18,6 +18,7 @@ import { MfaLockService } from '../../../../access/auth-bridge/mfa-lock.service.
 import { MfaBridgeService } from '../../../../access/auth-bridge/mfa-bridge.service.js';
 import { OAuthBridgeService } from '../../../../access/auth/oauth-bridge/oauth-bridge.service.js';
 import { createMockUserWithTenant } from '../../../factories.js';
+import { PasskeyTable } from '../../../support/passkey-table.js';
 
 /**
  * Test support for the ALY-225.10 contract specs (no production code, no real network):
@@ -471,7 +472,7 @@ export interface SessionHarness {
   tickets: MfaTicketService;
   oauth: OAuthBridgeService;
   store: MemoryBridgeStore;
-  prisma: { user: { findUnique: jest.Mock; findFirst: jest.Mock; update: jest.Mock } };
+  prisma: { user: { findUnique: jest.Mock; findFirst: jest.Mock; update: jest.Mock }; passkey: PasskeyTable };
 }
 
 /** Routes a login/MFA/OAuth flow needs; `enrolled` makes the user's TOTP factor verified. */
@@ -516,6 +517,7 @@ export function buildSessionHarness(gotrue: FakeGoTrue, flags: { ownMail: boolea
       findFirst: jest.fn().mockResolvedValue(createMockUserWithTenant({ id: USER_ID, email: 'user@example.test' })),
       update: jest.fn().mockResolvedValue({}),
     },
+    passkey: new PasskeyTable(),
   };
   const tickets = new MfaTicketService(store as never, new MfaLockService(store as never, prisma as never, new MailService(config), config));
   const jwt = { sign: jest.fn().mockResolvedValue('api-access-token'), signRefreshToken: jest.fn().mockResolvedValue('api-refresh-token') };
@@ -536,7 +538,7 @@ export function buildSessionHarness(gotrue: FakeGoTrue, flags: { ownMail: boolea
     deriveName: jest.fn(() => 'user'),
     resolveUnknown: jest.fn(async () => ({ outcome: 'terms_required' })),
   };
-  const mfaBridge = new MfaBridgeService(tickets, supabase);
+  const mfaBridge = new MfaBridgeService(tickets, supabase, prisma as never);
   const oauth = new OAuthBridgeService(store as never, supabase, prisma as never, authentication, socialGateStub as never);
   return { supabase, authentication, mfaBridge, tickets, oauth, store, prisma };
 }

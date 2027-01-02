@@ -373,7 +373,7 @@ describe('AC-26 / BR-10: password-verifying routes allow 5 requests per minute p
     );
 
     expect(res.status).toBe(200);
-    expect(authService.createMfaSetupSession).toHaveBeenCalledWith(userId, 'x');
+    expect(authService.createMfaSetupSession).toHaveBeenCalledWith(expect.objectContaining({ userId, principal: 'jwt' }), 'x');
   });
 });
 
