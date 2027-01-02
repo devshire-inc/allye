@@ -3,6 +3,7 @@ import { AllyeApi } from '../../src/api/client.ts';
 import type { RequestContext } from '../../src/server.ts';
 import { productivity } from '../../src/tools/productivity.ts';
 import { FakeApi } from '../support/fake-api.ts';
+import { explained, readOnlyReply } from '../support/read-only.ts';
 
 const TODO = 'cccccccc-0000-4000-8000-000000000001';
 const caller = { kind: 'token', token: 'invented-token' } as const;
@@ -60,4 +61,10 @@ it('keeps the created todo when the next checklist item cannot be added', async 
   expect(text).toContain('Error: The Allye API is unavailable.');
   expect(text).toContain(`todo created: ${TODO}; do not recreate it`);
   expect(api.calls).toHaveLength(2);
+});
+
+it('explains a read-only organization for a write of a todo', async () => {
+  api.use(() => readOnlyReply());
+
+  expect(await run({ action: 'todo_create', title: 't', content: 'c' })).toEqual(explained());
 });

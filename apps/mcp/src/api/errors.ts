@@ -64,3 +64,24 @@ export function explainPlanLimit(apiMessage: string | undefined): string {
     'reached. Existing items can still be read and updated.'
   );
 }
+
+export const READ_ONLY_CODE = 'ORGANIZATION_READ_ONLY';
+
+export const isReadOnly = (error: unknown): error is AllyeApiError & { code: typeof READ_ONLY_CODE } =>
+  error instanceof AllyeApiError && error.code === READ_ONLY_CODE;
+
+/** https, or http to this machine. */
+function isShownAddress(address: unknown): boolean {
+  if (typeof address !== 'string' || !URL.canParse(address)) return false;
+  const { protocol, hostname } = new URL(address);
+  return protocol === 'https:' || (protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(hostname));
+}
+
+/**
+ * The one explanation of a read-only organization, for every tool. The sentence of the API gives the address, so it
+ * is shown only when that address may be.
+ */
+export function explainReadOnly({ apiMessage, details }: AllyeApiError): string {
+  const sentence = (isShownAddress(details.fixUrl) && apiMessage?.trim()) || 'This organization is read-only. Nothing was saved.';
+  return `Error (${READ_ONLY_CODE}): ${sentence}\nDo not retry: tell the person. Reading, searching and exporting still work.`;
+}

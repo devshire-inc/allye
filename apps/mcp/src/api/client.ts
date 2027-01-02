@@ -1,6 +1,6 @@
 import { getLogger } from '../logging.ts';
 import { classifyFetchError, newRequestId, record503, wasNotSent, type Cause } from '../observability.ts';
-import { AllyeApiError, McpHttpError, PLAN_LIMIT_CODE } from './errors.ts';
+import { AllyeApiError, McpHttpError, PLAN_LIMIT_CODE, READ_ONLY_CODE } from './errors.ts';
 import { send, type ApiAnswer, type Caller, type Connection } from './http.ts';
 
 const logger = getLogger('allye_mcp.api_client');
@@ -161,6 +161,7 @@ const EXPLAINED_403 = new Set<unknown>([
   'KB_FORBIDDEN',
   'HOOK_PAIRING_MCP_ONLY',
   PLAN_LIMIT_CODE,
+  READ_ONLY_CODE,
 ]);
 
 export type Json = Readonly<Record<string, unknown>>;

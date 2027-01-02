@@ -4,6 +4,8 @@ import { AllyeApi } from '../../src/api/client.ts';
 import { McpHttpError } from '../../src/api/errors.ts';
 import type { RequestContext, Tool } from '../../src/server.ts';
 import { action, advertisedAs, defineActionTool, defineTool, field, optional } from '../../src/tools/action-tool.ts';
+import { AllyeApiError } from '../../src/api/errors.ts';
+import { explained, FIX_URL, SENTENCE, withoutAddress } from '../support/read-only.ts';
 
 const caller = { kind: 'token', token: undefined } as const;
 const context: RequestContext = {
@@ -147,5 +149,47 @@ describe('a tool with one list of fields', () => {
 
   it('lists the actions for a wrong one', async () => {
     await expect(run(withFields('refuse'), { action: 'three' })).rejects.toThrow(/Invalid arguments for flat: .*one.*two/);
+  });
+});
+
+describe('the explanation of a read-only organization', () => {
+  const refused = (apiMessage: string | undefined, fixUrl: unknown, reason = 'cancelled') => {
+    const write = defineTool({
+      name: 'write',
+      description: 'Writes.',
+      unknownFields: 'ignore',
+      fields: {},
+      run: async () => {
+        throw new AllyeApiError('canary', 403, { code: 'ORGANIZATION_READ_ONLY', apiMessage, details: { reason, fixUrl } });
+      },
+      explain: () => ({ text: 'canary of the tool' }),
+    });
+    return run(write, {});
+  };
+
+  it.each([
+    FIX_URL,
+    'http://localhost:3000/hq/settings/plan',
+    'http://127.0.0.1/hq/settings/plan',
+    'http://[::1]:3000/hq/settings/plan',
+  ])('keeps the sentence of the API with %s, before the explanation of the tool', async (fixUrl) => {
+    expect(await refused(` ${SENTENCE} `, fixUrl)).toEqual(explained());
+  });
+
+  it('does not mind an unknown reason', async () => {
+    expect(await refused(SENTENCE, FIX_URL, 'something_new')).toEqual(explained());
+  });
+
+  it.each<[string, string | undefined, unknown]>([
+    ['no sentence', undefined, FIX_URL],
+    ['an empty sentence', '  ', FIX_URL],
+    ['no address', SENTENCE, undefined],
+    ['http to another machine', SENTENCE, 'http://app.allye.app/plan'],
+    ['http to a name like localhost', SENTENCE, 'http://localhost.evil.test/plan'],
+    ['another scheme', SENTENCE, 'javascript:alert(1)'],
+    ['a text that is no address', SENTENCE, '/hq/settings/plan'],
+    ['an address that is no text', SENTENCE, [FIX_URL]],
+  ])('has the fixed sentence and no address with %s', async (_name, apiMessage, fixUrl) => {
+    expect(await refused(apiMessage, fixUrl)).toEqual(withoutAddress);
   });
 });
