@@ -68,7 +68,7 @@ export type EmbeddingErrorReason =
   | "missing_api_key"
   | "queue_full"
   | "tenant_quota"
-  // Per-tenant daily embeddings cap (ALY-223.5): background callers defer and retry next run.
+  // No AI budget left today, or it cannot be read (ALY-377): background callers defer and retry next run.
   | "tenant_daily_cap"
   // ALY-37.9 (OpenRouter path): guard violations and fail-closed state.
   | "invalid_config"

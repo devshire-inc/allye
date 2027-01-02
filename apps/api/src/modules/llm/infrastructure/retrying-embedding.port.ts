@@ -2,7 +2,7 @@
  * Embedding decorators (ALY-37 AC-10, AC-15):
  *
  *  - LimitedEmbeddingPort: per-tenant fair quota -> neutral limiter (waits
- *    within the deadline) -> inner port. One slot per call (embedDocuments is
+ *    within the deadline) -> daily AI budget (ALY-377) -> inner port. One slot per call (embedDocuments is
  *    one call). Process-local budget.
  *  - RetryingEmbeddingPort: AT MOST TWO retries (three attempts) with full
  *    jitter, all inside ONE bound (opts.timeoutMs, else `boundMs`, 8 s by
@@ -20,16 +20,18 @@
  * applies (boundMs for single texts, batchBoundMs, default 120 s, for
  * embedDocuments batches).
  */
-import { HttpException, HttpStatus, Logger } from "@nestjs/common";
 import {
   EmbeddingError,
   type EmbeddingOptions,
   type EmbeddingPort,
   type EmbeddingResult,
 } from "../ports/embedding.port.js";
+import { AiBudgetReachedError, AiBudgetUnavailableError, TenantEmbeddingCapHttpException, estimateTokens, type AiBudgetPort } from "./ai-budget.js";
 import { abortableSleep } from "./limited-llm.port.js";
 import { LimiterError, type RateLimiter } from "./rate-limiter.js";
-import type { DailySpendCap, TenantQuota } from "./tenant-quota.js";
+import type { TenantQuota } from "./tenant-quota.js";
+
+export { TenantEmbeddingCapHttpException } from "./ai-budget.js";
 
 export const EMBEDDING_LIMITER_KEY = "embedding";
 export const EMBEDDING_MAX_RETRIES = 2;
@@ -49,41 +51,6 @@ function toEmbeddingError(e: LimiterError): EmbeddingError {
 const isBound = (n: unknown): n is number =>
   typeof n === "number" && Number.isFinite(n) && n > 0;
 
-export type EmbeddingTenantCapMode = "log" | "enforce";
-
-/**
- * Per-tenant daily embeddings cap (ALY-223.5, BR-03, D-03). The DailySpendCap
- * is used in estimated TOKENS (the port reports no usage, so characters / 4).
- * `log` processes everything and only logs would-be rejections; `enforce`
- * rejects interactive callers with 429 and defers background ones.
- */
-export interface EmbeddingTenantCapDeps {
-  cap: DailySpendCap;
-  capTokens: number;
-  mode: EmbeddingTenantCapMode;
-  logger?: { warn(message: string): void };
-}
-
-/**
- * 429 of the enforced per-tenant daily cap (AC-05). A distinct class so the
- * service layer and the save helpers pass exactly this one through unmapped.
- */
-export class TenantEmbeddingCapHttpException extends HttpException {
-  constructor(message: string) {
-    super(message, HttpStatus.TOO_MANY_REQUESTS);
-  }
-}
-
-const DEFAULT_CAP_LOGGER = new Logger("EmbeddingTenantCap");
-
-const estimateTokens = (texts: string[]): number =>
-  Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 4);
-
-const nextUtcMidnight = (nowMs: number): number => {
-  const d = new Date(nowMs);
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
-};
-
 export interface LimitedEmbeddingDeps {
   limiter: RateLimiter;
   quota: TenantQuota;
@@ -94,8 +61,8 @@ export interface LimitedEmbeddingDeps {
    */
   key?: string;
   now?: () => number;
-  /** Absent = no per-tenant daily cap (unchanged behaviour). */
-  tenantCap?: EmbeddingTenantCapDeps;
+  /** Absent = no budget (a self-hosted server, the backfill script). */
+  budget?: AiBudgetPort;
 }
 
 export class LimitedEmbeddingPort implements EmbeddingPort {
@@ -120,62 +87,24 @@ export class LimitedEmbeddingPort implements EmbeddingPort {
     return this.run(o, texts, (opts) => this.inner.embedDocuments(texts, opts));
   }
 
-  /**
-   * Cap check before the call. Returns the tenant to charge after a success,
-   * or undefined when this call is not metered (cap off, or no tenant in a
-   * mode that tolerates it). Throws only in `enforce`.
-   */
-  private checkTenantCap(o: EmbeddingOptions | undefined): string | undefined {
-    const tc = this.deps.tenantCap;
-    if (!tc || !(tc.capTokens > 0)) return undefined;
-    const log = tc.logger ?? DEFAULT_CAP_LOGGER;
-    const ctx = o?.context;
-    const tenantId = ctx?.tenantId;
-    const caller = ctx?.caller ?? `intent=${o?.intent ?? "none"}`;
-    if (!tenantId) {
-      log.warn(`embeddings tenant cap: missing tenantId, call not metered (caller=${caller})`);
-      if (tc.mode === "enforce" && ctx?.background !== true) {
-        // Programming error: never fall back to a shared bucket.
-        throw new Error(`embeddings tenant cap: context.tenantId is required (caller=${caller})`);
-      }
-      return undefined;
+  /** Before each attempt. A request a person waits for gets the 429; background work is deferred to the next day. */
+  private async reserve(o: EmbeddingOptions | undefined, texts: string[]): Promise<void> {
+    const { budget } = this.deps;
+    if (!budget) return;
+    try {
+      // The port reports no usage, so the estimate stays.
+      await budget.reserve(o?.context?.tenantId, estimateTokens(texts));
+    } catch (e) {
+      if (e instanceof AiBudgetUnavailableError) throw new EmbeddingError("Unavailable", { reason: "tenant_daily_cap" });
+      if (!(e instanceof AiBudgetReachedError)) throw e;
+      if (o?.context?.background !== true) throw new TenantEmbeddingCapHttpException(e.resetsAt);
+      throw new EmbeddingError("RateLimited", { retryAfterMs: Math.max(1, e.resetsAt.getTime() - Date.now()), reason: "tenant_daily_cap" });
     }
-    if (!tc.cap.isExceeded(tenantId)) return tenantId;
-    const usage = tc.cap.usage(tenantId);
-    if (tc.mode === "log") {
-      log.warn(
-        `embeddings tenant cap would reject: tenant=${tenantId} usage=${usage} cap=${tc.capTokens} caller=${caller}`,
-      );
-      return tenantId;
-    }
-    const resetAt = nextUtcMidnight(this.now());
-    if (ctx?.background === true) {
-      throw new EmbeddingError("RateLimited", {
-        retryAfterMs: resetAt - this.now(),
-        reason: "tenant_daily_cap",
-      });
-    }
-    const when = new Date(resetAt).toISOString().slice(0, 16).replace("T", " ");
-    throw new TenantEmbeddingCapHttpException(
-      `Your organization reached its daily embeddings limit (${tc.capTokens} tokens). It resets at ${when} UTC. Contact your admin to raise it.`,
-    );
   }
 
   private async run<T>(
     o: EmbeddingOptions | undefined,
     texts: string[],
-    call: (opts: EmbeddingOptions | undefined) => Promise<T>,
-  ): Promise<T> {
-    const meteredTenant = this.checkTenantCap(o);
-    const result = await this.runLimited(o, call);
-    if (meteredTenant !== undefined) {
-      this.deps.tenantCap?.cap.record(meteredTenant, estimateTokens(texts));
-    }
-    return result;
-  }
-
-  private async runLimited<T>(
-    o: EmbeddingOptions | undefined,
     call: (opts: EmbeddingOptions | undefined) => Promise<T>,
   ): Promise<T> {
     const { limiter, quota, retryAfterMs } = this.deps;
@@ -201,11 +130,12 @@ export class LimitedEmbeddingPort implements EmbeddingPort {
       throw e instanceof LimiterError ? toEmbeddingError(e) : e;
     }
     try {
+      if (o?.signal?.aborted) throw new EmbeddingError("Aborted");
+      await this.reserve(o, texts);
       const opts =
         deadlineAt !== undefined
           ? { ...o, timeoutMs: Math.max(1, deadlineAt - this.now()) }
           : o;
-      if (o?.signal?.aborted) throw new EmbeddingError("Aborted");
       return await call(opts);
     } finally {
       slot.release();
@@ -284,7 +214,7 @@ export class RetryingEmbeddingPort implements EmbeddingPort {
           // triple the arrival rate into a saturated gateway.
           e.opts.reason === "queue_full" ||
           e.opts.reason === "tenant_quota" ||
-          // Daily tenant cap (enforce): retrying inside the call cannot succeed.
+          // No AI budget: retrying inside the call cannot succeed.
           e.opts.reason === "tenant_daily_cap" ||
           // Fail-closed canary state (ALY-37.9): retrying cannot succeed.
           e.opts.reason === "canary_failed" ||

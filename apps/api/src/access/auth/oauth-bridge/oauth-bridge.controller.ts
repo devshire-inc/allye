@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req, R
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { OAuthExchangeDto, OAuthStartWithLinkDto } from './oauth-bridge.dto.js';
+import { OAuthExchangeDto } from './oauth-bridge.dto.js';
 import { OB_STATE_COOKIE, obStateClearOptions, obStateCookieOptions, readCookie } from './cookie.util.js';
 import { OAuthBridgeService, webOrigin } from './oauth-bridge.service.js';
 
@@ -56,32 +56,6 @@ export class OAuthBridgeController {
     });
     res.cookie(OB_STATE_COOKIE, stateId, obStateCookieOptions());
     res.redirect(HttpStatus.FOUND, providerUrl);
-  }
-
-  @Post(':provider/start-with-link')
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Start a social sign-in from an access link: the link goes in the body, only its hash is stored' })
-  @ApiResponse({ status: 200, description: '{ authorizationUrl }; sets the __Host-ob_state cookie' })
-  @ApiResponse({ status: 400, description: 'OAUTH_REDIRECT_NOT_ALLOWED, an invalid code_challenge or LINK_INVALID_TYPE' })
-  @ApiResponse({ status: 410, description: 'LINK_EXPIRED' })
-  async startWithLink(
-    @Param('provider') provider: string,
-    @Query("code_challenge") codeChallenge: string | undefined,
-    @Query("target") target: string | undefined,
-    @Query("redirect") redirect: string | undefined,
-    @Body() body: OAuthStartWithLinkDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const { providerUrl, stateId } = await this.oauth.start({
-      provider,
-      codeChallenge,
-      target,
-      redirect,
-      linkToken: body.linkToken,
-    });
-    res.cookie(OB_STATE_COOKIE, stateId, obStateCookieOptions());
-    return { authorizationUrl: providerUrl };
   }
 
   @Post('exchange')

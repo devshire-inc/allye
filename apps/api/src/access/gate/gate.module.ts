@@ -17,20 +17,19 @@ import { OrphanGotrueCleanup } from './orphan-gotrue.cleanup.js';
 import { SocialGateService } from './social-gate.service.js';
 import { SocialCompleteService } from './social-complete.service.js';
 import { WaveCapacityService } from './wave-capacity.service.js';
-import { InviteCodesController } from './invite-codes.controller.js';
 import { InviteCodesRepository } from './invite-codes.repository.js';
 import { InviteCodesService } from './invite-codes.service.js';
 
 /**
  * Gated alpha access (ALY-243). PrismaService (DatabaseModule) is global. WaitlistModule imports this module (the
  * post-response processor calls WaitlistGateService); this module must not import WaitlistModule.
- * ACCESS_MAIL_PORT is bound to AccessMailDispatcher (ALY-243.3), which also runs the minute poller (@Cron) and
- * exposes sendWelcome for the redeem flow. SocialCompleteService gets AuthenticationService from AuthModule, which is global
+ * ACCESS_MAIL_PORT is bound to AccessMailDispatcher (ALY-243.3). The waitlist, access links and invite codes are switched off
+ * (ALY-377 BR-08): no route and no timer reaches their services, which stay until the cleanup. SocialCompleteService gets AuthenticationService from AuthModule, which is global
  * and imports this module.
  */
 @Module({
   imports: [AuthBridgeModule, TermsModule, MailModule],
-  controllers: [AccessController, InviteCodesController],
+  controllers: [AccessController],
   providers: [
     WaitlistRepository,
     UsersRepository,

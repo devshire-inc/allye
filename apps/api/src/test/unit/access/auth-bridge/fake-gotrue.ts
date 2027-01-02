@@ -537,6 +537,6 @@ export function buildSessionHarness(gotrue: FakeGoTrue, flags: { ownMail: boolea
     resolveUnknown: jest.fn(async () => ({ outcome: 'terms_required' })),
   };
   const mfaBridge = new MfaBridgeService(tickets, supabase);
-  const oauth = new OAuthBridgeService(store as never, supabase, prisma as never, authentication, socialGateStub as never, { peekEntryId: jest.fn() } as never);
+  const oauth = new OAuthBridgeService(store as never, supabase, prisma as never, authentication, socialGateStub as never);
   return { supabase, authentication, mfaBridge, tickets, oauth, store, prisma };
 }

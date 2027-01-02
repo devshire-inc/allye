@@ -25,7 +25,7 @@ export class KbEmbeddingBridgeAdapter extends KbEmbedder {
   }
 
   embedDocument(text: string, o: KbEmbedOptions): Promise<KbEmbedding> {
-    return this.call(() => this.port.embedDocument(text, toPortOptions(o)));
+    return this.call(() => this.port.embedDocument(text, toPortOptions(o, true)));
   }
 
   embedQuery(text: string, o: KbEmbedOptions): Promise<KbEmbedding> {
@@ -43,8 +43,9 @@ export class KbEmbeddingBridgeAdapter extends KbEmbedder {
   }
 }
 
-function toPortOptions(o: KbEmbedOptions): EmbeddingOptions {
-  return { version: o.version, signal: o.signal, context: { tenantId: o.tenantId } };
+/** Indexing a saved page can wait for the AI budget of the next day; a search cannot and goes on with text search. */
+function toPortOptions(o: KbEmbedOptions, background = false): EmbeddingOptions {
+  return { version: o.version, signal: o.signal, context: { tenantId: o.tenantId, ...(background && { background }) } };
 }
 
 function toKbEmbedError(err: unknown): KbEmbedError {

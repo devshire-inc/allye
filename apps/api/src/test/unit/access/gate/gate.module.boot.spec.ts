@@ -25,6 +25,7 @@ import { SocialGateService } from '../../../../access/gate/social-gate.service.j
 import { AuthBridgeModule } from '../../../../access/auth-bridge/auth-bridge.module.js';
 import { AuthenticationService } from '../../../../access/auth/authentication.service.js';
 import { OAuthBridgeService } from '../../../../access/auth/oauth-bridge/oauth-bridge.service.js';
+import { WaitlistController } from '../../../../access/waitlist/waitlist.controller.js';
 import { WaitlistModule } from '../../../../access/waitlist/waitlist.module.js';
 import { WaitlistPostResponseProcessor } from '../../../../access/waitlist/waitlist-post-response.processor.js';
 
@@ -59,7 +60,7 @@ describe('GateModule boot (DI graph)', () => {
     expect(moduleRef.get(AccessController)).toBeInstanceOf(AccessController);
     expect(moduleRef.get(RedeemService)).toBeInstanceOf(RedeemService);
     expect(moduleRef.get(InviteCodesService)).toBeInstanceOf(InviteCodesService);
-    expect(moduleRef.get(InviteCodesController)).toBeInstanceOf(InviteCodesController);
+    expect(() => moduleRef.get(InviteCodesController, { strict: false })).toThrow(); // switched off (ALY-377 AC-09)
     expect(moduleRef.get(AlphaSettingsSeeder)).toBeInstanceOf(AlphaSettingsSeeder);
     expect(prisma.$executeRaw).toHaveBeenCalled();
     await moduleRef.close();
@@ -83,6 +84,7 @@ describe('GateModule boot (DI graph)', () => {
     expect(port).toBe(moduleRef.get(AccessMailDispatcher, { strict: false }));
     expect(await port.sendAccessMail('e1')).toBeUndefined(); // entry not claimable with the stubbed database: no-op
     expect(moduleRef.get(WaitlistPostResponseProcessor, { strict: false })).toBeInstanceOf(WaitlistPostResponseProcessor);
+    expect(() => moduleRef.get(WaitlistController, { strict: false })).toThrow(); // switched off (ALY-377 AC-09)
     await moduleRef.close();
   });
 
@@ -137,7 +139,7 @@ describe('GateModule boot (DI graph)', () => {
     }
   });
 
-  it('lets the OAuth bridge (AuthModule side) inject the social gate and the access link without a DI cycle (ALY-247.3)', async () => {
+  it('lets the OAuth bridge (AuthModule side) inject the social gate without a DI cycle (ALY-247.3)', async () => {
     @Module({
       imports: [AuthBridgeModule, GateModule],
       providers: [OAuthBridgeService, { provide: AuthenticationService, useValue: {} }],

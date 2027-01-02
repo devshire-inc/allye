@@ -13,8 +13,10 @@ const ARGV = ['--mailbox', 'operator@example.test'];
 const reply = (status, body) => new Response(JSON.stringify(body), { status });
 const error = (status, code) => reply(status, { code: status, error_code: code, msg: 'operator@example.test' });
 
+const HOOK_REFUSAL = { code: 403, msg: 'New accounts are made by the server only.' };
+
 /** A provider that behaves like the real one: the human check comes before everything else and is not asked of the secret key. */
-async function run({ env = ENV, argv = ARGV, captcha = true, settings = {}, external = {}, autoChange = false, before = () => null } = {}) {
+async function run({ env = ENV, argv = ARGV, captcha = true, hook = true, settings = {}, external = {}, autoChange = false, before = () => null } = {}) {
   const users = new Map([['old', { id: 'old', email: 'somebody@example.test' }]]);
   const calls = [];
   const lines = [];
@@ -46,6 +48,7 @@ async function run({ env = ENV, argv = ARGV, captcha = true, settings = {}, exte
       return reply(200, user);
     }
     if (captcha && key !== SECRET) return error(400, 'captcha_failed');
+    if (path === '/signup' && hook && !body.phone && !body.data) return reply(403, HOOK_REFUSAL);
     if (path === '/signup') return reply(200, { user: add({ email: body.email }) });
     if (path === '/token') {
       const user = [...users.values()].find(u => u.email === body.email && u.password === body.password);
@@ -79,7 +82,7 @@ test('every public door is tried with the public key and without a human check',
 });
 
 test('a provider without the human check fails every public door, and the users it made are deleted', async () => {
-  const r = await run({ captcha: false });
+  const r = await run({ captcha: false, hook: false });
   assert.equal(r.code, 1);
   assert.equal(r.failed.filter(name => name.startsWith('public ')).length, 12);
   assert.ok(r.failed.includes('no user was made'));
@@ -118,6 +121,37 @@ test('fails when a signed-in person changes the address without a confirmation',
   assert.deepEqual([...r.users.keys()], ['old']);
 });
 
+test('the address change needs a clear answer: taken but not done, or refused (S-13)', async () => {
+  const name = 'a signed-in person cannot change the address alone';
+  const change = answer => run({ before: c => (c.method === 'PUT' ? answer() : null) });
+  assert.match((await run()).out, new RegExp(`^ok ${name} \\(status 200\\)$`, 'm'));
+  const refused = await change(() => error(422, 'email_exists'));
+  assert.equal(refused.code, 0);
+  assert.match(refused.out, new RegExp(`^ok ${name} \\(status 422 email_exists\\)$`, 'm'));
+  for (const [answer, status] of [[() => Promise.reject(new Error('down')), 0], [() => error(429, 'over_request_rate_limit'), 429], [() => error(500, 'unexpected_failure'), 500]]) {
+    const r = await change(answer);
+    assert.deepEqual([r.code, r.failed], [1, [name]]);
+    assert.match(r.out, new RegExp(`^FAILED ${name}: no clear answer, status ${status}`, 'm'));
+  }
+});
+
+test('the hook is asked once, with the secret key, and only its own refusal counts (S-14)', async () => {
+  const name = 'the before-user-created hook refuses an e-mail sign-up';
+  const hooked = c => c.path === '/signup' && c.key === SECRET;
+  const good = await run();
+  assert.equal(good.calls.filter(hooked).length, 1);
+  assert.match(good.out, new RegExp(`^ok ${name}$`, 'm'));
+  const open = await run({ hook: false });
+  assert.deepEqual([open.code, open.failed, [...open.users.keys()]], [1, [name, 'no user was made'], ['old']]);
+  for (const answer of [
+    () => error(400, 'captcha_failed'), () => error(422, 'signup_disabled'), () => error(403, 'x'), () => error(429, 'over_request_rate_limit'), () => error(500, 'unexpected_failure'),
+    () => reply(500, HOOK_REFUSAL), () => Promise.reject(new Error('down')),
+  ]) {
+    const r = await run({ before: c => (hooked(c) ? answer() : null) });
+    assert.deepEqual([r.code, r.failed], [1, [name]]);
+  }
+});
+
 test('fails when our server cannot sign in with a password', async () => {
   const r = await run({ before: c => (c.path === '/token' && c.key === SECRET ? error(400, 'captcha_failed') : null) });
   assert.equal(r.code, 1);
@@ -149,7 +183,7 @@ test('stops before any test when settings or users cannot be read or made', asyn
 });
 
 test('prints no key, password, token or address', async () => {
-  for (const options of [{}, { captcha: false }, { before: c => (c.path === '/recover' ? error(400, 'operator@example.test') : null) }]) {
+  for (const options of [{}, { captcha: false, hook: false }, { before: c => (c.path === '/recover' ? error(400, 'operator@example.test') : null) }]) {
     const r = await run(options);
     for (const secret of [SECRET, PUBLIC, 'operator', 'token-of-', ...r.calls.map(c => c.body.password).filter(Boolean)]) assert.equal(r.out.includes(secret), false, secret);
   }

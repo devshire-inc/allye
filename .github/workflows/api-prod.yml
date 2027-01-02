@@ -233,10 +233,12 @@ jobs:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           # Opens sign-up for everybody; true or false. To close it again, store false, not unset.
           SIGNUP_OPEN: ${{ vars.SIGNUP_OPEN }}
+          # Daily AI budget: count or enforce.
+          AI_BUDGET_MODE: ${{ vars.AI_BUDGET_MODE }}
           # Edge proxy shared secret (ALY-200 D-03); optional, one or two comma-separated values.
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET_PROD }}
           # The limits against abuse (ALPHA_WAVE_CAP, LLM_LIMITER_*, LLM_TENANT_*, OPENROUTER_MAX_PRICE_*,
-          # RATE_LIMIT_MAX, SIGNUP_DAILY_MAX_*) are set on the Railway service only (ALY-368 BR-09): no value of them passes through this public repository.
+          # RATE_LIMIT_MAX, SIGNUP_DAILY_MAX_*, AI_BUDGET_DAILY_*) are set on the Railway service only (ALY-368 BR-09): no value of them passes through this public repository.
           DISCORD_INVITE_URL: ${{ vars.DISCORD_INVITE_URL }}
         run: |
           set -euo pipefail
@@ -289,7 +291,7 @@ jobs:
             PAT_SCOPE_MODE PAT_REQUIRE_SCOPES TEAM_HEADER_SCOPE AUTH_PASSWORDS_ENDED MAIL_FROM \
             MAIL_REPLY_TO DISCORD_INVITE_URL ENCRYPTION_KEY_PREVIOUS LIVE_REQUEST_NONCE_KEY VAPID_PUBLIC_KEY \
             VAPID_PRIVATE_KEY VAPID_SUBJECT OPENROUTER_API_KEY OPENROUTER_USER_HASH_SALT RESEND_API_KEY \
-            EDGE_PROXY_SECRET CHALLENGE_PAGE_URL TURNSTILE_SECRET_KEY SIGNUP_OPEN; do
+            EDGE_PROXY_SECRET CHALLENGE_PAGE_URL TURNSTILE_SECRET_KEY SIGNUP_OPEN AI_BUDGET_MODE; do
             if [ -z "$(trim_value "${!setting:-}")" ]; then
               echo "::error::$setting is not in the GitHub environment; store its value there, or the word unset"
               exit 1
@@ -428,6 +430,11 @@ jobs:
             ""|true|false) ;;
             *) echo "::error::SIGNUP_OPEN must be true or false"; exit 1 ;;
           esac
+          ai_budget_mode="$(trim_value "$AI_BUDGET_MODE")"
+          case "$ai_budget_mode" in
+            ""|count|enforce) ;;
+            *) echo "::error::AI_BUDGET_MODE must be count or enforce"; exit 1 ;;
+          esac
 
           # Non-secret values are collected and sent in one call near the end of this step: one call per
           # variable took one to two and a half minutes per deploy, and GitHub bills every minute.
@@ -556,6 +563,7 @@ jobs:
           set_optional_variable DISCORD_INVITE_URL "$DISCORD_INVITE_URL"
           set_optional_variable CHALLENGE_PAGE_URL "$CHALLENGE_PAGE_URL"
           set_optional_variable SIGNUP_OPEN "$signup_open"
+          set_optional_variable AI_BUDGET_MODE "$ai_budget_mode"
           set_optional_variable EMBEDDING_CANARY_INTERVAL_MS "$EMBEDDING_CANARY_INTERVAL_MS"
           set_optional_variable EMBEDDING_V2_PROVIDER "$EMBEDDING_V2_PROVIDER"
           # Always written (never "optional"): an unset/empty GitHub variable means v1,

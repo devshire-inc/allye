@@ -24,12 +24,8 @@ describe('the state cookie of the social sign-in', () => {
   const back = (cookie: string) => request(app.getHttpServer()).get('/auth/oauth/callback?code=pc').set('Cookie', cookie);
 
   it('is a __Host- cookie as browsers demand it: Secure, Path=/ and no Domain', async () => {
-    for (const started of [
-      await request(app.getHttpServer()).get('/auth/oauth/google/start'),
-      await request(app.getHttpServer()).post('/auth/oauth/google/start-with-link').send({ linkToken: 'l' }),
-    ]) {
-      expect(cookies(started)).toEqual([expect.stringMatching(new RegExp(`^__Host-ob_state=${STATE}; Max-Age=600; Path=/; Expires=[^;]+; HttpOnly; Secure; SameSite=Lax$`))]);
-    }
+    const started = await request(app.getHttpServer()).get('/auth/oauth/google/start');
+    expect(cookies(started)).toEqual([expect.stringMatching(new RegExp(`^__Host-ob_state=${STATE}; Max-Age=600; Path=/; Expires=[^;]+; HttpOnly; Secure; SameSite=Lax$`))]);
   });
 
   it('comes back once: the sign-in goes on, and the cookie is removed with the same attributes', async () => {

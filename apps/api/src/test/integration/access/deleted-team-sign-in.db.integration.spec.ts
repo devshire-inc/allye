@@ -60,7 +60,7 @@ describeDb('a deleted team is not listed and cannot be selected (ALY-361 AC-02)'
     const refreshToken = await jwt.signRefreshToken({ userId: seed.owner, tenantId: seed.tenantId, authTime: now() - 100 });
     const refreshed: any = await authentication().refreshToken({ refreshToken } as never);
     const social: any = await authentication().socialLogin({ supabaseAccessToken: 'token' } as never);
-    const bridge = new OAuthBridgeService(codes as never, provider as never, prisma, authentication(), {} as never, {} as never);
+    const bridge = new OAuthBridgeService(codes as never, provider as never, prisma, authentication(), {} as never);
     const exchanged: any = await bridge.exchange('c'.repeat(43), verifier);
     const profile: any = await new ProfileService({} as never, provider as never, prisma, permissions as never, terms as never)
       .getProfile(seed.owner, { tenantId: seed.tenantId });

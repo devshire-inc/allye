@@ -83,6 +83,8 @@ const NON_SECRET_PASSTHROUGH = [
   'CHALLENGE_PAGE_URL',
   // ALY-377: opens sign-up, read by gate.config.
   'SIGNUP_OPEN',
+  // ALY-377: counts or enforces the daily AI budget, read by llm.config.
+  'AI_BUDGET_MODE',
 ];
 
 /**
@@ -96,12 +98,15 @@ const LIMITS = [
   'LLM_LIMITER_MAX_QUEUE',
   'LLM_LIMITER_RETRY_AFTER_MS',
   'LLM_TENANT_MAX_SHARE',
-  'LLM_TENANT_DAILY_SPEND_CAP_USD',
   'ALPHA_WAVE_CAP',
   'SIGNUP_DAILY_MAX_PER_ADDRESS',
   'SIGNUP_DAILY_MAX_PER_NETWORK',
   'SIGNUP_DAILY_MAX_PER_DOMAIN',
   'SIGNUP_DAILY_MAX_TOTAL',
+  'AI_BUDGET_DAILY_FREE',
+  'AI_BUDGET_DAILY_FREE_NEW',
+  'AI_BUDGET_DAILY_FREE_TOTAL',
+  'AI_BUDGET_DAILY_PER_PERSON',
 ];
 
 /**
@@ -188,10 +193,6 @@ const EXCLUDED_FROM_PASSTHROUGH: Record<string, string> = {
   HYBRID_SEARCH_WEIGHTS: 'pre-existing search setting, out of ALY-37.10 scope',
   RERANK_ENABLED: 'pre-existing rerank setting, out of ALY-37.10 scope',
   RERANK_CANDIDATE_POOL_SIZE: 'pre-existing rerank setting, out of ALY-37.10 scope',
-  EMBEDDINGS_TENANT_DAILY_TOKEN_CAP:
-    'ALY-223.5: ships in log mode with a default; not forwarded until someone decides to tune or enforce it',
-  EMBEDDINGS_TENANT_CAP_MODE:
-    'ALY-223.5: defaults to log; forwarding it by the deploy workflows comes with the enforce decision',
   SAVE_SKIPPED_RELATIONS: 'log/reason literal, not an environment variable',
   SAVE_SKIPPED_RESOLVER: 'log/reason literal, not an environment variable',
   SAVE_SKIPPED_SECTOR: 'log/reason literal, not an environment variable',

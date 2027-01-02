@@ -1010,7 +1010,7 @@
   },
   "src/test/unit/access/auth/oauth-bridge.service.spec.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 56
+      "count": 50
     },
     "@typescript-eslint/no-require-imports": {
       "count": 1

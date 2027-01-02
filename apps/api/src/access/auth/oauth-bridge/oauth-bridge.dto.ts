@@ -21,12 +21,3 @@ export class OAuthExchangeDto {
   @MaxLength(512)
   inviteLinkToken?: string;
 }
-
-/** The access link goes in the body, never in a URL (ALY-247 D-21). */
-export class OAuthStartWithLinkDto {
-  @ApiProperty({ description: 'The access link token from the create-account URL fragment' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(512)
-  linkToken!: string;
-}

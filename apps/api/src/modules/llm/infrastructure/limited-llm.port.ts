@@ -1,8 +1,8 @@
 /**
  * LimitedLlmPort (ALY-37 AC-10, AC-21, BR-06): decorator over any LlmPort that
  * owns, in ONE place, everything a caller must not re-implement:
- *   per-tenant daily spend cap -> per-tenant fair quota -> neutral limiter
- *   (waits within the deadline) -> inner adapter, with ONE retry.
+ *   per-tenant fair quota -> neutral limiter (waits within the deadline) ->
+ *   daily AI budget -> inner adapter, with ONE retry.
  *
  * Retry (D-38): a single extra attempt for UpstreamError with a 5xx status (or
  * a transport failure with no status/reason) and for Timeout, only while
@@ -16,8 +16,8 @@
  * contract) derive no deadline and are forwarded UNCHANGED; they can still be
  * retried once.
  *
- * Spend: costUsd of successful calls is charged to the tenant; null (direct
- * Gemini) counts nothing. Everything is process-local (per instance).
+ * Budget (ALY-377): each attempt reserves its estimate first and is corrected
+ * with the tokens the provider reports. Everything else is process-local.
  */
 import {
   LlmError,
@@ -26,10 +26,11 @@ import {
   type LlmPort,
   type LlmPrompt,
   type LlmTask,
+  type LlmUsage,
 } from "../ports/llm.port.js";
-import type { LlmGatewayAlerts } from "./openrouter-llm.adapter.js";
+import { AiBudgetReachedError, AiBudgetUnavailableError, estimateTokens, type AiBudgetPort, type AiReservation } from "./ai-budget.js";
 import { LimiterError, type RateLimiter } from "./rate-limiter.js";
-import { UNTENANTED, type DailySpendCap, type TenantQuota } from "./tenant-quota.js";
+import type { TenantQuota } from "./tenant-quota.js";
 
 export const LLM_LIMITER_KEY = "llm";
 /** Below this much remaining deadline a retry is not attempted. */
@@ -39,8 +40,8 @@ const RETRY_BACKOFF_MAX_MS = 200;
 export interface LimitedLlmDeps {
   limiter: RateLimiter;
   quota: TenantQuota;
-  cap: DailySpendCap;
-  alerts: LlmGatewayAlerts;
+  /** Absent = no budget (a self-hosted server). */
+  budget?: AiBudgetPort;
   retryAfterMs: number;
   /** Max time an UNBOUNDED call may hold a slot / wait for one. */
   holdBoundMs?: number;
@@ -128,13 +129,13 @@ function startHold(signal: AbortSignal | undefined, holdBoundMs: number) {
   };
 }
 
-/** Cap alerts are rate-limited to one per tenant bucket per window. */
-export const CAP_ALERT_WINDOW_MS = 60_000;
+/** What the provider counted, or null when it did not say. */
+function reportedTokens(usage: LlmUsage): number | null {
+  if (typeof usage.totalTokens === "number") return usage.totalTokens;
+  return typeof usage.inputTokens === "number" && typeof usage.outputTokens === "number" ? usage.inputTokens + usage.outputTokens : null;
+}
 
 export class LimitedLlmPort implements LlmPort {
-  /** Cap alerts swallowed by the rate limit (counter, in-process). */
-  suppressedCapAlerts = 0;
-  private readonly lastCapAlert = new Map<string, number>();
   private readonly now: () => number;
   private readonly random: () => number;
   private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -148,17 +149,14 @@ export class LimitedLlmPort implements LlmPort {
     this.sleep = deps.sleep ?? abortableSleep;
   }
 
-  private alertCapExceeded(tenantId: string | undefined): void {
-    const key = tenantId || UNTENANTED;
-    const now = this.now();
-    const last = this.lastCapAlert.get(key);
-    if (last !== undefined && now - last < CAP_ALERT_WINDOW_MS) {
-      this.suppressedCapAlerts++;
-      return;
+  private async reserve(budget: AiBudgetPort, tenantId: string | undefined, tokens: number): Promise<AiReservation> {
+    try {
+      return await budget.reserve(tenantId, tokens);
+    } catch (e) {
+      // Callers go on without AI
+      if (e instanceof AiBudgetReachedError || e instanceof AiBudgetUnavailableError) throw new LlmError("QuotaExceeded", { reason: "daily_cap" });
+      throw e;
     }
-    this.lastCapAlert.set(key, now);
-    // No status: distinguishes it from the provider 402 alert.
-    this.deps.alerts.record("quota_exceeded");
   }
 
   async generateJson(
@@ -167,13 +165,9 @@ export class LimitedLlmPort implements LlmPort {
     opts: LlmGenerateOptions,
   ): Promise<LlmJsonResult> {
     const tenantId = opts.context?.tenantId;
-    const { cap, quota, limiter, retryAfterMs } = this.deps;
+    const { budget, quota, limiter, retryAfterMs } = this.deps;
 
-    if (cap.isExceeded(tenantId)) {
-      this.alertCapExceeded(tenantId);
-      throw new LlmError("QuotaExceeded", { reason: "daily_cap" });
-    }
-
+    const estimate = budget ? estimateTokens([prompt.system ?? "", prompt.user, JSON.stringify(opts.schema.jsonSchema)]) : 0;
     // timeoutMs 0 (or NaN/negative/Infinity) is the "no timeout" contract: no
     // deadline is derived, the options are forwarded as given, and the wait is
     // bounded only by the queue bound and the caller's signal.
@@ -204,6 +198,7 @@ export class LimitedLlmPort implements LlmPort {
         let hold: ReturnType<typeof startHold> | undefined;
         try {
           if (opts.signal?.aborted) throw new LlmError("Aborted");
+          const reservation = budget && (await this.reserve(budget, tenantId, estimate));
           let callOpts: LlmGenerateOptions;
           if (deadlineAt === undefined) {
             hold = startHold(opts.signal, holdBoundMs);
@@ -213,7 +208,8 @@ export class LimitedLlmPort implements LlmPort {
           }
           const call = this.inner.generateJson(task, prompt, callOpts);
           const result = hold ? await Promise.race([call, hold.expired]) : await call;
-          cap.record(tenantId, result.costUsd);
+          const tokens = reportedTokens(result.usage);
+          if (tokens !== null) void reservation?.settle(tokens);
           return result;
         } catch (e) {
           if (attempt >= 1 || !isRetryable(e) || opts.signal?.aborted) throw e;

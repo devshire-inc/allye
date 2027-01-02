@@ -18,9 +18,9 @@ import { OpenRouterQwenEmbeddingAdapter } from "./openrouter-qwen-embedding.adap
 import {
   LimitedEmbeddingPort,
   RetryingEmbeddingPort,
-  type EmbeddingTenantCapDeps,
   type RetryingEmbeddingConfig,
 } from "./retrying-embedding.port.js";
+import type { AiBudgetPort } from "./ai-budget.js";
 import { RateLimiter } from "./rate-limiter.js";
 import { TenantQuota } from "./tenant-quota.js";
 
@@ -55,8 +55,8 @@ export interface EmbeddingV2Deps {
   limiter?: RateLimiter;
   quota?: TenantQuota;
   fetch?: typeof fetch;
-  /** Per-tenant daily cap shared with v1 (ALY-223.5); absent = not metered (e.g. the backfill CLI). */
-  tenantCap?: EmbeddingTenantCapDeps;
+  /** The daily AI budget; absent = not counted (e.g. the backfill CLI). */
+  budget?: AiBudgetPort;
   /** Clock, jitter and sleep of the retry decorator (tests). */
   retry?: Pick<RetryingEmbeddingConfig, "now" | "random" | "sleep">;
 }
@@ -111,7 +111,7 @@ export function buildEmbeddingV2Port(
       quota,
       retryAfterMs: limits.retryAfterMs,
       key: EMBEDDING_V2_LIMITER_KEY,
-      tenantCap: deps.tenantCap,
+      budget: deps.budget,
     }),
     {
       boundMs: limits.embeddingBoundMs,

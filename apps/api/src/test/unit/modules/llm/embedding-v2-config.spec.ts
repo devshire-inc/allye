@@ -4,6 +4,8 @@
  */
 import { ConfigModule } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
+import { Global, Module } from "@nestjs/common";
+import { PrismaService } from "../../../../database/prisma.service";
 import { LlmModule } from "../../../../modules/llm/llm.module";
 import { LLM_CONFIG, loadLlmConfig } from "../../../../modules/llm/llm.config";
 import { EMBEDDING_PORT } from "../../../../modules/llm/ports/embedding.port";
@@ -352,6 +354,10 @@ describe("v2 retry policy and single bound (medic)", () => {
   });
 });
 
+@Global()
+@Module({ providers: [{ provide: PrismaService, useValue: {} }], exports: [PrismaService] })
+class FakeDatabaseModule {}
+
 describe("LlmModule v2 wiring", () => {
   const KEYS = [
     "EMBEDDING_PROVIDER",
@@ -375,7 +381,7 @@ describe("LlmModule v2 wiring", () => {
   });
   const boot = () =>
     Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true }), LlmModule],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, isGlobal: true }), FakeDatabaseModule, LlmModule],
     }).compile();
 
   it("boots with v2 and no attestation: EMBEDDING_PORT is versioned, v1 stays Gemini", async () => {

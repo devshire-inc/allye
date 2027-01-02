@@ -1,7 +1,8 @@
 /** ALY-37.5 — LimitedLlmPort (AC-10, AC-21, D-38 single retry). */
 import { LimitedLlmPort, abortableSleep } from "../../../../modules/llm/infrastructure/limited-llm.port";
 import { RateLimiter } from "../../../../modules/llm/infrastructure/rate-limiter";
-import { DailySpendCap, TenantQuota } from "../../../../modules/llm/infrastructure/tenant-quota";
+import { AiBudgetReachedError, AiBudgetUnavailableError, type AiBudgetPort } from "../../../../modules/llm/infrastructure/ai-budget";
+import { TenantQuota } from "../../../../modules/llm/infrastructure/tenant-quota";
 import { LlmError, type LlmJsonResult } from "../../../../modules/llm/ports/llm.port";
 
 const result = (costUsd: number | null = null): LlmJsonResult => ({
@@ -26,7 +27,7 @@ function build(
     maxConcurrent?: number;
     maxQueue?: number;
     maxPerTenant?: number;
-    cap?: number;
+    budget?: AiBudgetPort;
     now?: () => number;
     random?: () => number;
     holdBoundMs?: number;
@@ -46,20 +47,18 @@ function build(
     );
   const quota = new TenantQuota({ maxPerTenant: over.maxPerTenant ?? 10 });
   const inner = { generateJson: jest.fn() };
-  const alerts = { record: jest.fn() };
   const sleep = jest.fn().mockResolvedValue(undefined);
   const port = new LimitedLlmPort(inner, {
     limiter,
     quota,
-    cap: new DailySpendCap(over.cap ?? 0, over.now),
-    alerts,
+    budget: over.budget,
     retryAfterMs: 1000,
     holdBoundMs: over.holdBoundMs,
     now: over.now,
     random: over.random ?? (() => 0.5),
     ...(over.realSleep ? {} : { sleep }),
   });
-  return { port, inner, limiter, quota, alerts, sleep };
+  return { port, inner, limiter, quota, sleep };
 }
 // Dangling-call hygiene: every deliberately pending adapter call is settled and
 // every un-awaited call is drained after each test (no open handles).
@@ -159,31 +158,52 @@ describe("LimitedLlmPort", () => {
     await expect(port.generateJson("conflict_resolution", prompt, o)).resolves.toBeDefined();
   });
 
-  describe("daily spend cap (AC-21)", () => {
-    it("fails fast with QuotaExceeded daily_cap and alerts once exceeded, then resets at UTC midnight", async () => {
-      let t = Date.parse("2026-03-01T12:00:00Z");
-      const { port, inner, alerts } = build({ cap: 1, now: () => t });
-      inner.generateJson.mockResolvedValue(result(1.2));
-      const o = { ...base, context: { tenantId: "A" } };
+  describe("daily AI budget (ALY-377)", () => {
+    const o = { ...base, schema: { jsonSchema: { a: 1 }, name: "s" }, context: { tenantId: "A" } };
+    const make = () => {
+      const settle = jest.fn(async () => undefined);
+      const reserve = jest.fn(async (_tenant: string | undefined, _tokens: number) => ({ settle }));
+      return { settle, reserve, ...build({ budget: { reserve } }) };
+    };
+
+    it("reserves UTF-8 bytes / 3 of what is sent, then corrects it with the reported tokens", async () => {
+      const { port, inner, reserve, settle } = make();
+      inner.generateJson.mockResolvedValueOnce({ ...result(), usage: { inputTokens: 5, outputTokens: 7 } });
+      await port.generateJson("conflict_resolution", { system: "éé", user: "abcd" }, o); // 4 + 4 + 7 bytes
+      expect(reserve.mock.calls).toEqual([["A", 5]]);
+      expect(settle.mock.calls).toEqual([[12]]);
+      inner.generateJson.mockResolvedValueOnce({ ...result(), usage: { inputTokens: 5, outputTokens: 7, totalTokens: 30 } });
       await port.generateJson("conflict_resolution", prompt, o);
-      const err = await port.generateJson("conflict_resolution", prompt, o).catch((e) => e);
-      expect(err).toBeInstanceOf(LlmError);
-      expect(err).toMatchObject({ kind: "QuotaExceeded" });
-      expect(err.opts.reason).toBe("daily_cap");
-      expect(inner.generateJson).toHaveBeenCalledTimes(1);
-      expect(alerts.record).toHaveBeenCalledWith("quota_exceeded");
-      // another tenant is unaffected
-      await port.generateJson("conflict_resolution", prompt, { ...base, context: { tenantId: "B" } });
-      t = Date.parse("2026-03-02T00:00:01Z");
-      await expect(port.generateJson("conflict_resolution", prompt, o)).resolves.toBeDefined();
+      expect(settle).toHaveBeenLastCalledWith(30);
     });
 
-    it("counts nothing when costUsd is null (direct Gemini)", async () => {
-      const { port, inner } = build({ cap: 0.0001 });
-      inner.generateJson.mockResolvedValue(result(null));
-      const o = { ...base, context: { tenantId: "A" } };
-      for (let i = 0; i < 3; i++) await port.generateJson("conflict_resolution", prompt, o);
-      expect(inner.generateJson).toHaveBeenCalledTimes(3);
+    it("keeps the estimate when the provider reports nothing", async () => {
+      const { port, inner, settle } = make();
+      inner.generateJson.mockResolvedValue({ ...result(), usage: { inputTokens: null, outputTokens: 7 } });
+      await port.generateJson("conflict_resolution", prompt, o);
+      expect(settle).not.toHaveBeenCalled();
+    });
+
+    it("reserves before each attempt; the failed one stays counted", async () => {
+      const { port, inner, reserve, settle } = make();
+      inner.generateJson.mockRejectedValueOnce(new LlmError("UpstreamError", { httpStatus: 503 })).mockResolvedValueOnce(result());
+      await port.generateJson("conflict_resolution", prompt, o);
+      expect([reserve.mock.calls.length, settle.mock.calls.length]).toEqual([2, 1]);
+      expect(reserve.mock.invocationCallOrder[0]).toBeLessThan(inner.generateJson.mock.invocationCallOrder[0]);
+    });
+
+    it.each([["used up", new AiBudgetReachedError(new Date())], ["not readable", new AiBudgetUnavailableError()]])("%s: QuotaExceeded, no call, no retry, nothing held", async (_name, error) => {
+      const { port, inner, reserve, limiter, quota } = make();
+      reserve.mockRejectedValue(error);
+      await expect(port.generateJson("conflict_resolution", prompt, o)).rejects.toMatchObject({ kind: "QuotaExceeded", opts: { reason: "daily_cap" } });
+      expect([reserve.mock.calls.length, inner.generateJson.mock.calls.length, limiter.inFlight("llm"), quota.holding("llm", "A")]).toEqual([1, 0, 0, 0]);
+    });
+
+    it("a call without an organization reserves too", async () => {
+      const { port, inner, reserve } = make();
+      inner.generateJson.mockResolvedValue(result());
+      await port.generateJson("conflict_resolution", prompt, base);
+      expect(reserve.mock.calls[0][0]).toBeUndefined();
     });
   });
 
@@ -309,14 +329,6 @@ describe("LimitedLlmPort", () => {
       expect(err.opts.reason).toBe("tenant_quota");
     });
 
-    it("the daily cap applies to context-less calls", async () => {
-      const { port, inner } = build({ cap: 1 });
-      inner.generateJson.mockResolvedValue(result(1.5));
-      await port.generateJson("conflict_resolution", prompt, base);
-      await expect(
-        port.generateJson("conflict_resolution", prompt, base),
-      ).rejects.toMatchObject({ kind: "QuotaExceeded" });
-    });
   });
 
   describe("guard proofs", () => {
@@ -476,27 +488,6 @@ describe("LimitedLlmPort", () => {
       expect(inner.generateJson).toHaveBeenCalledTimes(1);
       expect(quota.holding("llm", "T")).toBe(0);
       expect(limiter.inFlight("llm")).toBe(0);
-    });
-  });
-
-  describe("daily cap alert is rate-limited (A5)", () => {
-    it("alerts at most once per tenant per 60 s and counts the suppressed ones", async () => {
-      let t = Date.parse("2026-03-01T12:00:00Z");
-      const { port, inner, alerts } = build({ cap: 1, now: () => t });
-      inner.generateJson.mockResolvedValue(result(2));
-      const a = { ...base, context: { tenantId: "A" } };
-      const b = { ...base, context: { tenantId: "B" } };
-      await port.generateJson("conflict_resolution", prompt, a);
-      await port.generateJson("conflict_resolution", prompt, b);
-      for (let i = 0; i < 5; i++) {
-        await port.generateJson("conflict_resolution", prompt, a).catch(() => undefined);
-      }
-      await port.generateJson("conflict_resolution", prompt, b).catch(() => undefined);
-      expect(alerts.record).toHaveBeenCalledTimes(2); // once for A, once for B
-      expect(port.suppressedCapAlerts).toBe(4);
-      t += 61_000;
-      await port.generateJson("conflict_resolution", prompt, a).catch(() => undefined);
-      expect(alerts.record).toHaveBeenCalledTimes(3);
     });
   });
 

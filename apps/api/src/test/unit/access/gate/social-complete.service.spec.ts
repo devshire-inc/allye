@@ -43,7 +43,6 @@ function build(options: { settings?: SignupSettings; people?: Person[] } = {}) {
     { user: { findUnique: async ({ where }: { where: { email: string } }) => h.people.find((p) => p.email === where.email) ?? null, findMany: async () => [] } } as never,
     authentication as never,
     {} as never,
-    {} as never,
   );
   return { ...h, supabase, authentication, finish, coded, social, oauth };
 }

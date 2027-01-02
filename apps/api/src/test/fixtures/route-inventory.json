@@ -536,20 +536,6 @@
     "coverageId": null
   },
   {
-    "key": "GET /api/access/invite-codes",
-    "controller": "InviteCodesController",
-    "handler": "list",
-    "guards": [
-      "AuthGuard"
-    ],
-    "permissions": [],
-    "sudo": false,
-    "skillDistributionToken": false,
-    "disposition": "owner-scoped",
-    "reason": "owner-scoped-no-fixture: InviteCodesService.list reads and lazily creates the codes of req.user.userId only (3 slots, active users only), no id parameter",
-    "coverageId": null
-  },
-  {
     "key": "GET /api/activity-events",
     "controller": "ActivityEventsController",
     "handler": "getActivity",
@@ -3403,42 +3389,6 @@
     "coverageId": null
   },
   {
-    "key": "POST /api/access/invite-code/redeem",
-    "controller": "InviteCodesController",
-    "handler": "redeem",
-    "guards": [],
-    "permissions": [],
-    "sudo": false,
-    "skillDistributionToken": false,
-    "disposition": "public",
-    "reason": "public: invite code is the proof (60-bit single-use code, atomic UPDATE ... WHERE used_at IS NULL under the wave advisory lock); route throttle 10/min plus 10 attempts/hour per IP (HMAC key in AuthBridgeStore.hit); one 422 for every invalid cause; neutral 202 otherwise",
-    "coverageId": null
-  },
-  {
-    "key": "POST /api/access/link/inspect",
-    "controller": "AccessController",
-    "handler": "inspect",
-    "guards": [],
-    "permissions": [],
-    "sudo": false,
-    "skillDistributionToken": false,
-    "disposition": "public",
-    "reason": "public: access link holder proof (256-bit single-use token in the body, entry re-checked approved and unexpired on every call); route throttle 10/min plus a per-link inspect attempt cap; inspect never consumes the link",
-    "coverageId": null
-  },
-  {
-    "key": "POST /api/access/redeem",
-    "controller": "AccessController",
-    "handler": "redeem",
-    "guards": [],
-    "permissions": [],
-    "sudo": false,
-    "skillDistributionToken": false,
-    "disposition": "public",
-    "reason": "public: access link holder proof (256-bit single-use token in the body; entry re-checked and atomically claimed before any side effect); route throttle 10/min plus a per-link attempt cap; terms and password validated before the claim; the email comes from the entry, never from the body",
-    "coverageId": null
-  },
-  {
     "key": "POST /api/access/social/complete",
     "controller": "AccessController",
     "handler": "completeSocial",
@@ -3818,18 +3768,6 @@
     "skillDistributionToken": false,
     "disposition": "public",
     "reason": "public: verifies the first TOTP code; authorized only by the opaque mfaTicket bound to purpose and user in MfaTicketService, attempts capped, MFA_LOCKED per user, throttled 5 per minute",
-    "coverageId": null
-  },
-  {
-    "key": "POST /api/auth/oauth/:provider/start-with-link",
-    "controller": "OAuthBridgeController",
-    "handler": "startWithLink",
-    "guards": [],
-    "permissions": [],
-    "sudo": false,
-    "skillDistributionToken": false,
-    "disposition": "public",
-    "reason": "public: starts a social sign-in from an access link; the link token is validated (peek, not consumed) and only its sha256 is kept in the short-lived state record, redirect and target allow-listed, code_challenge format checked, throttled 20 per minute",
     "coverageId": null
   },
   {
@@ -5916,18 +5854,6 @@
     "skillDistributionToken": false,
     "disposition": null,
     "reason": null,
-    "coverageId": null
-  },
-  {
-    "key": "POST /api/waitlist",
-    "controller": "WaitlistController",
-    "handler": "join",
-    "guards": [],
-    "permissions": [],
-    "sudo": false,
-    "skillDistributionToken": false,
-    "disposition": "public",
-    "reason": "public: pre-account email capture; uniform neutral answers for every outcome, route throttle 5/min plus durable per-IP and per-email limits",
     "coverageId": null
   },
   {

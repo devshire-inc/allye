@@ -9,6 +9,8 @@
 // It makes one test user with the secret key, asks the provider as a public caller would, and deletes what it made. The test
 // addresses are <name>+check-...@<domain> of your mailbox. The provider does not tell whether it sent a mail: look into the
 // mailbox afterwards, no message may have arrived.
+// The before-user-created hook of the provider must refuse every way in except Google and GitHub with exactly this answer, by which
+// this script recognizes it: { "error": { "http_code": 403, "message": "New accounts are made by the server only." } }
 // Exit code 0 only when every check passed. Output: the host and the checks; never a key, a password, a token or an address.
 
 const { randomBytes } = require('node:crypto');
@@ -18,6 +20,9 @@ const PAGE_SIZE = 1000;
 const MAX_PAGES = 100;
 /** A number for tests only, which nobody owns. */
 const TEST_PHONE = '15005550006';
+/** What the before-user-created hook answers, see above. */
+const HOOK_STATUS = 403;
+const HOOK_MESSAGE = 'New accounts are made by the server only.';
 const USAGE = 'usage: check-sign-in-provider --mailbox <address you can read>';
 
 class Refusal extends Error {}
@@ -52,10 +57,15 @@ async function main({ argv = process.argv.slice(2), env = process.env, deps = {}
   const log = deps.log || (line => process.stdout.write(`${line}\n`));
   const fail = deps.fail || (line => process.stderr.write(`${line}\n`));
   let failed = 0;
-  const result = (name, problem) => {
+  const result = (name, problem, detail) => {
     if (problem) failed += 1;
-    (problem ? fail : log)(problem ? `FAILED ${name}: ${problem}` : `ok ${name}`);
+    (problem ? fail : log)(problem ? `FAILED ${name}: ${problem}` : `ok ${name}${detail ? ` (${detail})` : ''}`);
   };
+
+  /** The status and, when it is a plain word, the code of an answer; never its text, which may hold an address. */
+  const described = ({ status, body }) => `status ${status}${/^[a-z_]{1,60}$/.test(body.error_code ?? '') ? ` ${body.error_code}` : ''}`;
+  /** A refusal of this very request, not a limit, a failure or no answer. */
+  const isRefusal = status => status >= 400 && status < 500 && status !== 429;
 
   try {
     const mailbox = mailboxOf(argv);
@@ -109,6 +119,9 @@ async function main({ argv = process.argv.slice(2), env = process.env, deps = {}
     const known = address();
     const password = randomPassword();
     const extraIds = [];
+    const keepMade = (path, { body }) => {
+      if (body.user?.id || (path === '/signup' && body.id)) extraIds.push(body.user?.id ?? body.id);
+    };
     try {
       const made = await asServer('POST', '/admin/users', { email: known, password, email_confirm: true });
       if (made.status !== 200 || !made.body.id) throw new Refusal('the test user could not be made');
@@ -117,10 +130,10 @@ async function main({ argv = process.argv.slice(2), env = process.env, deps = {}
       // Only the refusal of the human check counts: another one, such as "wrong password", shows that the door is open.
       const refused = async (name, path, body, alsoFine = []) => {
         const answer = await asPublic('POST', path, body);
-        if (answer.body.user?.id || (path === '/signup' && answer.body.id)) extraIds.push(answer.body.user?.id ?? answer.body.id);
+        keepMade(path, answer);
         const code = String(answer.body.error_code ?? '');
-        const closed = answer.status >= 400 && answer.status < 500 && answer.status !== 429 && ['captcha_failed', ...alsoFine].includes(code);
-        result(`public ${name} is refused`, closed ? null : `status ${answer.status}${/^[a-z_]{1,60}$/.test(code) ? ` ${code}` : ''}`);
+        const closed = isRefusal(answer.status) && ['captcha_failed', ...alsoFine].includes(code);
+        result(`public ${name} is refused`, closed ? null : described(answer));
       };
       await refused('sign-up', '/signup', { email: address(), password: randomPassword() });
       await refused('sign-up with a made-up human check', '/signup', { email: address(), password: randomPassword(), gotrue_meta_security: { captcha_token: 'XXXX.DUMMY.TOKEN.XXXX' } });
@@ -135,15 +148,25 @@ async function main({ argv = process.argv.slice(2), env = process.env, deps = {}
       await refused('phone sign-up', '/signup', { phone: `+${TEST_PHONE}`, password: randomPassword() }, ['phone_provider_disabled']);
       await refused('phone code', '/otp', { phone: `+${TEST_PHONE}`, create_user: true }, ['phone_provider_disabled']);
 
+      // The human check hides the hook from public callers, so it is asked with the secret key, which needs no human check
+      const hooked = await asServer('POST', '/signup', { email: address(), password: randomPassword() });
+      keepMade('/signup', hooked);
+      result('the before-user-created hook refuses an e-mail sign-up', hooked.status === HOOK_STATUS && hooked.body.msg === HOOK_MESSAGE ? null : `${described(hooked)}, not the answer of the hook`);
+
       // ---- what our server must still do ----
       const session = await asServer('POST', '/token?grant_type=password', { email: known, password });
       const token = session.body.access_token;
       result('our server signs in with a password', session.status === 200 && token ? null : `status ${session.status}`);
 
       // The provider may take the request, but without a mail nobody can confirm it
-      if (token) await asPublic('PUT', '/user', { email: address() }, token);
+      const change = token ? await asPublic('PUT', '/user', { email: address() }, token) : null;
       const after = token ? await asServer('GET', `/admin/users/${encodeURIComponent(made.body.id)}`) : null;
-      result('a signed-in person cannot change the address alone', after?.status === 200 && after.body.email === known ? null : 'the address changed or could not be read');
+      const addressProblem = () => {
+        if (!change) return 'not tried, because the sign-in failed';
+        if (change.status !== 200 && !isRefusal(change.status)) return `no clear answer, ${described(change)}`;
+        return after.status === 200 && after.body.email === known ? null : `the address changed or could not be read, ${described(change)}`;
+      };
+      result('a signed-in person cannot change the address alone', addressProblem(), change && described(change));
 
       const strangers = (await madeUsers()).filter(user => user.id !== made.body.id);
       result('no user was made', strangers.length === 0 && extraIds.length === 0 ? null : `${new Set([...strangers.map(user => user.id), ...extraIds]).size} users`);

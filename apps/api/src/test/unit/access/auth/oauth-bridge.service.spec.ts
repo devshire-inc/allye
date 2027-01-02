@@ -136,7 +136,6 @@ const mkUser = (id: string, status = 'active') => ({
 
 interface BuildOpts {
   settings?: SignupSettings;
-  linkEntry?: { id: string } | null;
 }
 
 function build(o: BuildOpts = {}) {
@@ -147,15 +146,9 @@ function build(o: BuildOpts = {}) {
   const authentication = { buildLoginResult: jest.fn(async (user: any, session: any) => ({ loggedIn: user.id, session })) };
   const signup = buildSignup({ settings: o.settings ?? OPEN });
   const social = new SocialGateService(signup.gate, signup.cleanup);
-  const accessLinks = {
-    peekEntryId: jest.fn(async (token: string) => {
-      if (token !== 'LINK') throw new HttpException({ statusCode: 410, code: 'LINK_EXPIRED', message: 'x' }, 410);
-      return o.linkEntry?.id ?? 'e1';
-    }),
-  };
-  const service = new OAuthBridgeService(store as any, supabase as any, prisma as any, authentication as unknown as AuthenticationService, social, accessLinks as any);
+  const service = new OAuthBridgeService(store as any, supabase as any, prisma as any, authentication as unknown as AuthenticationService, social);
   const addUser = (id: string, status = 'active') => users.set(`${id}@x.test`, mkUser(id, status));
-  return { store, supabase, prisma, authentication, service, social, addUser, accessLinks, signup };
+  return { store, supabase, prisma, authentication, service, social, addUser, signup };
 }
 
 /** Runs start and returns the state id (the cookie value) and the verifier Supabase stored for it. */
@@ -555,7 +548,7 @@ describe('exchange reuses the login payload, MFA branch included', () => {
     real.supabaseService = { listMfaFactors: async () => ({ factors: [{ factor_type: 'totp', status: 'verified' }] }) };
     real.mfaTickets = tickets;
     real.config = { get: () => 'false' };
-    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social, h.accessLinks as any);
+    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social);
     const f = await startFlow({ ...h, service } as any);
     h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1' }, f.supabaseVerifier);
     const code = codeOf((await service.callback(f.stateId, 'pc')) as string);
@@ -586,7 +579,7 @@ describe('exchange of a person deactivated in one organization (ALY-305 AC-14)',
     real.jwtService = { sign: async () => 'access', signRefreshToken: async () => 'refresh' };
     real.prisma = { user: { update: async () => ({}) } };
     real.permissionsService = { getPermissionsAsStrings: async () => [] };
-    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social, h.accessLinks as any);
+    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social);
     const f = await startFlow({ ...h, service } as any);
     h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1' }, f.supabaseVerifier);
     const code = codeOf((await service.callback(f.stateId, 'pc')) as string);
@@ -763,38 +756,5 @@ describe('somebody without an account (ALY-377)', () => {
     expect(Object.keys(code).sort()).toEqual(['authenticatedAt', 'challenge', 'email', 'flags', 'name', 'session']);
     expect(code.flags).toEqual({ emailVerified: true, provider: 'github', createdHere: true });
     expect(code.session).toEqual({ access_token: 'at-gt-new', refresh_token: 'rt-gt-new' });
-  });
-});
-
-describe('start-with-link (AC-08, BR-06)', () => {
-  const link = { id: 'e1' };
-
-  it('checks the link and keeps nothing of it', async () => {
-    const h = build({ linkEntry: link });
-    const f = await startFlow(h, { linkToken: 'LINK' });
-    expect(JSON.stringify(h.store.puts)).not.toContain('"LINK"');
-    expect(JSON.stringify(h.store.puts)).not.toContain(sha('LINK'));
-    expect(f.providerUrl).not.toContain('LINK');
-  });
-
-  it('an invalid link token fails with the link error and stores nothing', async () => {
-    const h = build({ linkEntry: link });
-    expect(await errCode(startFlow(h, { linkToken: 'BAD' }))).toMatchObject({ code: 'LINK_EXPIRED' });
-    expect(h.store.puts).toHaveLength(0);
-    await expect(startFlow(h, { linkToken: 42 })).rejects.toMatchObject({ status: 400 });
-  });
-
-  it('the controller route POST :provider/start-with-link sets the ob_state cookie and answers {authorizationUrl}', async () => {
-    const h = build({ linkEntry: link });
-    const controller = new OAuthBridgeController(h.service);
-    const r: any = { cookie: jest.fn(), redirect: jest.fn() };
-    const out = await (controller as any).startWithLink('google', challengeOf(newVerifier()), 'web', undefined, { linkToken: 'LINK' }, r);
-    expect(out.authorizationUrl).toContain('https://sb.test/authorize');
-    expect(r.cookie.mock.calls[0][0]).toBe('__Host-ob_state');
-    expect(r.redirect).not.toHaveBeenCalled();
-    const proto = OAuthBridgeController.prototype as any;
-    expect(Reflect.getMetadata('path', proto.startWithLink)).toBe(':provider/start-with-link');
-    expect(Reflect.getMetadata('method', proto.startWithLink)).toBe(1); // RequestMethod.POST
-    expect(Reflect.getMetadata(THROTTLER_LIMIT + 'default', proto.startWithLink)).toBe(20);
   });
 });

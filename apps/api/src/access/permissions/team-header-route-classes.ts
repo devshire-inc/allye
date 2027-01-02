@@ -21,10 +21,6 @@ const HEADER: TeamHeaderClass = "header";
 const IGNORES: TeamHeaderClass = "ignores-header";
 
 export const TEAM_HEADER_ROUTE_CLASSES: Readonly<Record<string, TeamHeaderClass>> = Object.freeze({
-
-  // access (1, ignores-header): user-owned invite codes, no team input (ALY-247.6)
-  "GET /api/access/invite-codes": IGNORES,
-
   // access-groups (12, ignores-header)
   "DELETE /api/access-groups/:id": IGNORES,
   "GET /api/access-groups": IGNORES,

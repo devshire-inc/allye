@@ -9,7 +9,6 @@ import { AuthBridgeStore } from '../../auth-bridge/auth-bridge.store.js';
 import { bridgeError } from '../../auth-bridge/auth-bridge.types.js';
 import { getOAuthIssuerOrigin } from '../../../modules/oauth/oauth.config.js';
 import { SupabaseService } from '../../supabase/supabase.service.js';
-import { AccessLinkService } from '../../gate/access-link.service.js';
 import { SocialGateService, type ProviderSessionUser, type SocialFlags } from '../../gate/social-gate.service.js';
 import { AuthenticationService } from '../authentication.service.js';
 import { signInMembership } from '../../identity/identity-context.js';
@@ -77,8 +76,6 @@ export interface OAuthStartInput {
   codeChallenge: unknown;
   target: unknown;
   redirect?: unknown;
-  /** Access link of a start-with-link request (POST body); validated here and not kept. */
-  linkToken?: unknown;
 }
 
 export function invalidCode(): HttpException {
@@ -196,7 +193,6 @@ export class OAuthBridgeService {
     private readonly prisma: PrismaService,
     private readonly authentication: AuthenticationService,
     private readonly social: SocialGateService,
-    private readonly accessLinks: AccessLinkService,
   ) {}
 
   /** Creates the state record and returns the provider URL plus the state id for the `__Host-ob_state` cookie. */
@@ -210,12 +206,6 @@ export class OAuthBridgeService {
     const target: OAuthTarget = input.target;
     const redirect = validateRedirect(input.redirect);
     const redirectTo = callbackUrl();
-    if (input.linkToken !== undefined) {
-      if (typeof input.linkToken !== 'string' || input.linkToken.length === 0 || input.linkToken.length > 512) {
-        throw new BadRequestException('linkToken must be a non-empty string.');
-      }
-      await this.accessLinks.peekEntryId(input.linkToken); // throws the LINK_* errors of the access link
-    }
 
     const storage = memoryStorage();
     const client = this.supabase.createPkceClient(storage);

@@ -1,5 +1,5 @@
-/** ALY-37.5 — per-tenant quota and daily spend cap (AC-10, AC-21). */
-import { DailySpendCap, TenantQuota } from "../../../../modules/llm/infrastructure/tenant-quota";
+/** ALY-37.5 — per-tenant quota (AC-10). */
+import { TenantQuota } from "../../../../modules/llm/infrastructure/tenant-quota";
 import { LimiterError } from "../../../../modules/llm/infrastructure/rate-limiter";
 
 describe("TenantQuota", () => {
@@ -68,41 +68,5 @@ describe("TenantQuota", () => {
     expect(TenantQuota.maxPerTenant(1, 0.1)).toBe(1);
     expect(TenantQuota.maxPerTenant(5, 0.5)).toBe(3); // ceil, not floor
     expect(TenantQuota.maxPerTenant(3, 0.5)).toBe(2);
-  });
-});
-
-describe("DailySpendCap", () => {
-  it("blocks once the cap is reached and resets at the UTC day change", () => {
-    let t = Date.parse("2026-03-01T23:59:00Z");
-    const cap = new DailySpendCap(1, () => t);
-    cap.record("A", 0.6);
-    expect(cap.isExceeded("A")).toBe(false);
-    cap.record("A", 0.4);
-    expect(cap.isExceeded("A")).toBe(true);
-    expect(cap.isExceeded("B")).toBe(false);
-    t = Date.parse("2026-03-02T00:00:00Z");
-    expect(cap.isExceeded("A")).toBe(false);
-    cap.record("A", 0.99);
-    expect(cap.isExceeded("A")).toBe(false);
-  });
-
-  it("applies to calls without a tenant id through one shared bucket", () => {
-    const cap = new DailySpendCap(1);
-    cap.record(undefined, 0.6);
-    cap.record("", 0.5);
-    expect(cap.isExceeded(undefined)).toBe(true);
-    expect(cap.isExceeded("A")).toBe(false);
-  });
-
-  it("counts nothing for null/invalid cost and is off when the cap is 0", () => {
-    const cap = new DailySpendCap(1);
-    cap.record("A", null);
-    cap.record("A", NaN);
-    cap.record("A", -3);
-    cap.record("A", Infinity);
-    expect(cap.isExceeded("A")).toBe(false);
-    const off = new DailySpendCap(0);
-    off.record("A", 100);
-    expect(off.isExceeded("A")).toBe(false);
   });
 });
