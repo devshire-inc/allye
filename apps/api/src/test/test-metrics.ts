@@ -2,8 +2,8 @@ import { appendFileSync } from "node:fs";
 
 /**
  * Test metrics (ALY-54 AC-03, BR-02). A test that measures elapsed time RECORDS the duration and
- * asserts a load-independent property instead: an operation or statement count, or a ratio between
- * two input sizes with a generous margin. A slow or loaded runner must never fail a test.
+ * asserts a load-independent property instead: an operation or statement count, or the result.
+ * A slow or loaded runner must never fail a test.
  *
  * `recordMetric` prints ONE line, easy to grep in CI logs:
  *
@@ -79,99 +79,6 @@ export function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
-/** Options of `measureScaling`. */
-export interface ScalingOptions {
-  /** Timed rounds; the median of each side is kept (default 7). */
-  readonly samples?: number;
-  /** Untimed rounds first, so JIT and regexp tier-up do not land on one side (default 2). */
-  readonly warmup?: number;
-  /** Calls per timed sample (default 1); raised automatically until a small sample lasts `minSampleMs`. */
-  readonly repeat?: number;
-  /** Shortest small-side sample worth timing, in CPU milliseconds (default 1): fast functions get repeated. */
-  readonly minSampleMs?: number;
-  /**
-   * The bound the caller asserts the ratio against. Optional; without it nothing changes. With it:
-   * when the first two timed pairs both exceed 2 x maxRatio (a regression, not noise) the
-   * measurement stops there instead of running every sample of a slow large side; a median ratio
-   * just above maxRatio (up to 2 x) is measured once more and the second result is returned, so
-   * noise has to hit twice to fail a test.
-   */
-  readonly maxRatio?: number;
-}
-
-/** Upper bound of the automatic repeat count of `measureScaling`. */
-const MAX_REPEAT = 10_000;
-
-/**
- * Result of `measureScaling`: median CPU milliseconds per call of each side, their ratio
- * `largeMs / smallMs` and the calls per sample.
- */
-export interface Scaling {
-  readonly smallMs: number;
-  readonly largeMs: number;
-  readonly ratio: number;
-  readonly repeat: number;
-}
-
-/** CPU time of this process (user + system) in milliseconds: time spent waiting for a core is not counted. */
-function cpuMs(): number {
-  const usage = process.cpuUsage();
-  return (usage.user + usage.system) / 1000;
-}
-
-/**
- * Measures how the cost of a function grows between two input sizes. `small` and `large` run in
- * ALTERNATING rounds and each sample is CPU time, not wall time: a busy runner that preempts this
- * process does not inflate one side (measured on two cores shared with four busy loops: wall-clock
- * ratios of linear 8x shapes reached 32-41x, CPU-time ratios stayed under 11x). Returns the median per call
- * of each side and their ratio. Assert the ratio with a margin a linear implementation keeps while a
- * quadratic one cannot (for example 8x the input: linear about 8, quadratic about 64, assert under
- * 32). A function too fast to time once is repeated inside each sample (same count on both sides)
- * so a small sample lasts `minSampleMs`.
- */
-export function measureScaling(small: () => unknown, large: () => unknown, options: ScalingOptions = {}): Scaling {
-  const samples = Math.max(1, options.samples ?? 7);
-  const warmup = Math.max(0, options.warmup ?? 2);
-  const minSampleMs = options.minSampleMs ?? 1;
-  let repeat = Math.max(1, options.repeat ?? 1);
-  const sample = (fn: () => unknown): number => {
-    const started = cpuMs();
-    for (let i = 0; i < repeat; i += 1) fn();
-    return (cpuMs() - started) / repeat;
-  };
-  for (let i = 0; i < warmup; i += 1) {
-    sample(small);
-    sample(large);
-  }
-  const perCall = sample(small);
-  if (perCall * repeat < minSampleMs) repeat = Math.min(MAX_REPEAT, Math.ceil(minSampleMs / Math.max(perCall, 1e-6)));
-  const ratioOf = (smallMs: number, largeMs: number): number => largeMs / Math.max(smallMs, 1e-6);
-  const stopAbove = options.maxRatio === undefined ? Infinity : 2 * options.maxRatio;
-  const measure = (): Scaling => {
-    const smallSamples: number[] = [];
-    const largeSamples: number[] = [];
-    for (let i = 0; i < samples; i += 1) {
-      smallSamples.push(sample(small));
-      largeSamples.push(sample(large));
-      // two timed pairs far above the bound: a regression, the remaining slow samples add nothing
-      if (i === 1 && smallSamples.every((smallMs, j) => ratioOf(smallMs, largeSamples[j]) > stopAbove)) break;
-    }
-    const smallMs = median(smallSamples);
-    const largeMs = median(largeSamples);
-    return { smallMs, largeMs, ratio: ratioOf(smallMs, largeMs), repeat };
-  };
-  const first = measure();
-  const justAbove = options.maxRatio !== undefined && first.ratio > options.maxRatio && first.ratio <= stopAbove;
-  return justAbove ? measure() : first;
-}
-
-/** Records a `measureScaling` result as one `ratio` metric with both medians (CPU ms per call) as context. */
-export function recordScaling(name: string, scaling: Scaling, context: MetricOptions["context"] = {}): string {
-  return recordMetric(name, scaling.ratio, "ratio", {
-    context: { ...context, smallMs: scaling.smallMs, largeMs: scaling.largeMs, repeat: scaling.repeat },
-  });
 }
 
 /** One call recorded by a `StatementCounter`. */

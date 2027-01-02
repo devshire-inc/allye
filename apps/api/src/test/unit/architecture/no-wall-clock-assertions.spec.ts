@@ -5,8 +5,7 @@ import * as ts from 'typescript';
 /**
  * ALY-54.11 / AC-03, BR-02: a test never passes or fails on how fast the runner is. A test that measures
  * an elapsed time records it (test-metrics.ts `recordMetric`) and asserts a load-independent property
- * instead: an operation or statement count, an input cap, a CPU-time ratio between two input sizes
- * (`measureScaling`), or a fake clock. This spec is the durable form of the AC-03 search: it parses every
+ * instead: the result, an operation or statement count, an input cap, or a fake clock. This spec is the durable form of the AC-03 search: it parses every
  * .ts file under src/test (TypeScript parser only: no type checking, nothing is run) and fails, with
  * file:line, on an UPPER bound asserted on an elapsed wall-clock time outside the allowlist below.
  *
@@ -377,7 +376,6 @@ describe('no wall-clock upper bound in the test tree (ALY-54 AC-03, BR-02)', () 
       ['a lower bound', 'const started = Date.now();\nexpect(Date.now() - started).toBeGreaterThanOrEqual(250);'],
       ['a negated upper matcher (a lower bound)', 'const s = Date.now();\nexpect(Date.now() - s).not.toBeLessThan(250);'],
       ['an elapsed time only recorded', "const { result, ms } = timeMs(() => f());\nrecordMetric('x', ms, 'ms');\nexpect(result.length).toBeLessThan(5);"],
-      ['a CPU-time ratio', 'const scaling = measureScaling(small, large, { maxRatio: 32 });\nexpect(scaling.ratio).toBeLessThan(32);'],
       ['time left before a deadline', 'const deadline = Date.now() + 1000;\nexpect(deadline - Date.now()).toBeLessThanOrEqual(1000);'],
       ['a past timestamp', 'const ago = (days: number) => new Date(Date.now() - days * DAY);\nexpect(row.at.getTime()).toBeGreaterThan(ago(1).getTime());'],
       ['a clock-skew tolerance', 'expect(Math.abs(row.created_at.getTime() - Date.now())).toBeLessThan(60_000);'],

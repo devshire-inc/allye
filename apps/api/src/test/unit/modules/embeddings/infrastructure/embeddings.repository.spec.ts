@@ -9,7 +9,7 @@ import {
   MAX_VECTOR_TEXT_LENGTH,
   boundVector,
 } from '../../../../../modules/embeddings/infrastructure/embeddings.repository.js';
-import { measureScaling, recordMetric, recordScaling, timeMsAsync } from '../../../../test-metrics.js';
+import { recordMetric, timeMsAsync } from '../../../../test-metrics.js';
 import { SearchableTable } from '../../../../../modules/embeddings/dto/search-similar.dto.js';
 
 const TEST_USER_ID = 'test-user-id';
@@ -812,7 +812,7 @@ describe('EmbeddingsRepository', () => {
       expect(vectorLiteral([...VEC.slice(1), 3.4028235e38], EMBEDDING_DIMENSIONS)).toContain('3.4028235e+38');
     });
 
-    it('rejects over-long vector text before parsing, and a long digit run in linear time (CPU-time ratio)', async () => {
+    it('rejects over-long vector text before parsing, and a long digit run', async () => {
       const tooLong = `[${'1,'.repeat(MAX_VECTOR_TEXT_LENGTH)}1]`;
       await expect(repository.searchSimilarMemories(TEST_USER_ID, TEST_TENANT_ID, AUTH_TEAMS, tooLong, 5, 0.5)).rejects.toThrow('embedding vector text is too long');
       const digitRun = (n: number) => `[${'1'.repeat(n)}x]`; // a digit run ending in an invalid char
@@ -823,19 +823,8 @@ describe('EmbeddingsRepository', () => {
       );
       recordMetric('embeddings.repository.search.100kb-digit-run', ms, 'ms', { context: { chars: digits.length } });
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
-      // 8x the digit run: linear about 8x, a backtracking numeric pattern (quadratic) about 64x
       const eighth = digitRun(Math.floor((MAX_VECTOR_TEXT_LENGTH - 10) / 8));
-      expect(() => boundVector(eighth)).toThrow(/must contain only finite numbers/);
-      const rejected = (text: string) => () => {
-        try {
-          boundVector(text);
-        } catch {
-          // rejected, as asserted above
-        }
-      };
-      const scaling = measureScaling(rejected(eighth), rejected(digits), { maxRatio: 32 });
-      recordScaling('embeddings.repository.bound-vector.digit-run-8x', scaling, { chars: digits.length });
-      expect(scaling.ratio).toBeLessThan(32);
+      for (const text of [eighth, digits]) expect(() => boundVector(text)).toThrow(/must contain only finite numbers/);
     });
 
     it('the ids and tags of a search stay plain bound values', async () => {

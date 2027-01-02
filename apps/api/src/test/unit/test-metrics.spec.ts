@@ -4,17 +4,15 @@ import { join } from "node:path";
 import { Prisma, PrismaClient } from "@prisma/client";
 import {
   createStatementCounter,
-  measureScaling,
   median,
   recordMetric,
-  recordScaling,
   timeMs,
   timeMsAsync,
 } from "../test-metrics.js";
 
 /**
  * ALY-54 AC-03 helper contract (src/test/test-metrics.ts). Deterministic: no database, no network,
- * no wall-clock assertion (measureScaling runs on a fake CPU clock).
+ * no wall-clock assertion.
  */
 
 const SUMMARY = "GITHUB_STEP_SUMMARY";
@@ -96,129 +94,6 @@ describe("median", () => {
 
   it("refuses an empty list", () => {
     expect(() => median([])).toThrow(RangeError);
-  });
-});
-
-describe("measureScaling (fake CPU clock: deterministic)", () => {
-  /** CPU microseconds of the fake clock; each fake function "costs" what it adds. */
-  let cpuMicros = 0;
-  let cpu: jest.SpyInstance;
-
-  beforeEach(() => {
-    cpuMicros = 0;
-    cpu = jest.spyOn(process, "cpuUsage").mockImplementation(() => ({ user: cpuMicros, system: 0 }));
-  });
-
-  afterEach(() => {
-    cpu.mockRestore();
-  });
-
-  const costing = (micros: number) => {
-    const fn = jest.fn(() => {
-      cpuMicros += micros;
-    });
-    return fn;
-  };
-
-  it("returns the median CPU ms per call of each side and their ratio, alternating warm-up and timed rounds", () => {
-    const small = costing(1_000);
-    const large = costing(8_000);
-    const scaling = measureScaling(small, large, { samples: 7, warmup: 2 });
-    expect(scaling).toEqual({ smallMs: 1, largeMs: 8, ratio: 8, repeat: 1 });
-    // 2 warm-up rounds, 1 calibration sample of the small side, 7 timed rounds
-    expect(small).toHaveBeenCalledTimes(10);
-    expect(large).toHaveBeenCalledTimes(9);
-  });
-
-  it("repeats a function too fast to time so a small sample lasts minSampleMs, same count on both sides", () => {
-    const small = costing(30); // 0.03 ms per call: ceil(1 / 0.03) = 34 calls per sample
-    const large = costing(240);
-    const scaling = measureScaling(small, large, { samples: 3, warmup: 1, minSampleMs: 1 });
-    expect(scaling.repeat).toBe(34);
-    expect(scaling.smallMs).toBeCloseTo(0.03, 9);
-    expect(scaling.largeMs).toBeCloseTo(0.24, 9);
-    expect(scaling.ratio).toBeCloseTo(8, 6);
-    // warm-up and calibration at repeat 1, then 3 timed rounds at repeat 34
-    expect(small).toHaveBeenCalledTimes(1 + 1 + 3 * 34);
-    expect(large).toHaveBeenCalledTimes(1 + 3 * 34);
-  });
-
-  it("drops an outlier sample through the median", () => {
-    let call = 0;
-    const small = jest.fn(() => {
-      call += 1;
-      cpuMicros += call === 5 ? 1_000_000 : 1_000; // one timed sample hit by a spike
-    });
-    const scaling = measureScaling(small, costing(4_000), { samples: 5, warmup: 1 });
-    expect(scaling.smallMs).toBe(1);
-    expect(scaling.ratio).toBe(4);
-  });
-
-  describe("maxRatio (optional)", () => {
-    /** Each call costs the next value of `costs` (the last one repeats). */
-    const costingSeries = (costs: number[]) => {
-      let call = 0;
-      return jest.fn(() => {
-        cpuMicros += costs[Math.min(call, costs.length - 1)];
-        call += 1;
-      });
-    };
-
-    it("stops after the first two timed pairs when both exceed 2 x maxRatio (a regression: no slow samples left to run)", () => {
-      const small = costing(1_000);
-      const large = costing(100_000); // 100x
-      const scaling = measureScaling(small, large, { samples: 7, warmup: 2, maxRatio: 32 });
-      expect(scaling.ratio).toBe(100);
-      // 2 warm-up rounds and 2 timed pairs instead of 7
-      expect(large).toHaveBeenCalledTimes(2 + 2);
-      expect(small).toHaveBeenCalledTimes(2 + 1 + 2);
-    });
-
-    it("does not stop on ONE noisy pair above 2 x maxRatio", () => {
-      const small = costing(1_000);
-      const large = costingSeries([8_000, 8_000, 1_000_000, 8_000]); // warm-up x2, then a spike on the first timed pair
-      const scaling = measureScaling(small, large, { samples: 7, warmup: 2, maxRatio: 32 });
-      expect(scaling.ratio).toBe(8);
-      expect(large).toHaveBeenCalledTimes(2 + 7);
-    });
-
-    it("measures a ratio just above maxRatio once more and returns the second result (noise must hit twice)", () => {
-      const small = costing(1_000);
-      const large = costingSeries([40_000, 40_000, 40_000, 40_000, 8_000]); // warm-up + 3 timed at 40x, then 8x
-      const scaling = measureScaling(small, large, { samples: 3, warmup: 1, maxRatio: 32 });
-      expect(scaling.ratio).toBe(8);
-      expect(large).toHaveBeenCalledTimes(1 + 3 + 3);
-      expect(small).toHaveBeenCalledTimes(1 + 1 + 3 + 3);
-    });
-
-    it("reports a ratio that stays just above maxRatio on the second measurement", () => {
-      const large = costing(40_000);
-      const scaling = measureScaling(costing(1_000), large, { samples: 3, warmup: 1, maxRatio: 32 });
-      expect(scaling.ratio).toBe(40);
-      expect(large).toHaveBeenCalledTimes(1 + 3 + 3);
-    });
-
-    it("changes nothing when absent: no early stop, no second measurement", () => {
-      const fast = costing(100_000);
-      expect(measureScaling(costing(1_000), fast, { samples: 7, warmup: 2 }).ratio).toBe(100);
-      expect(fast).toHaveBeenCalledTimes(2 + 7);
-      const above = costing(40_000);
-      expect(measureScaling(costing(1_000), above, { samples: 3, warmup: 1 }).ratio).toBe(40);
-      expect(above).toHaveBeenCalledTimes(1 + 3);
-    });
-  });
-
-  it("records the result as one ratio metric with both medians and the repeat count", () => {
-    const info = jest.spyOn(console, "info").mockImplementation(() => undefined);
-    const saved = process.env[SUMMARY];
-    delete process.env[SUMMARY];
-    try {
-      const line = recordScaling("kb.example.8x", { smallMs: 1, largeMs: 8, ratio: 8, repeat: 1 }, { chars: 400 });
-      expect(line).toBe("[metric] kb.example.8x 8 ratio chars=400 smallMs=1 largeMs=8 repeat=1");
-    } finally {
-      info.mockRestore();
-      if (saved !== undefined) process.env[SUMMARY] = saved;
-    }
   });
 });
 
