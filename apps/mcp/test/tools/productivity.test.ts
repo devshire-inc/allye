@@ -68,3 +68,13 @@ it('explains a read-only organization for a write of a todo', async () => {
 
   expect(await run({ action: 'todo_create', title: 't', content: 'c' })).toEqual(explained());
 });
+
+it('keeps the created todo, without retry advice, when the organization turns read-only at a checklist item', async () => {
+  api.use(({ path }) => (path.endsWith('/checklist') ? readOnlyReply() : { body: { data: { id: TODO } } }));
+  const { text, isError } = await run({ action: 'todo_create', title: 't', content: 'c', checklist: ['one', 'two'] });
+  expect(isError).toBe(true);
+  expect(text).toContain(`\n${explained().text}\n`);
+  expect(text).toContain(`todo created: ${TODO}; do not recreate it`);
+  expect(text).not.toMatch(/retry only|HTTP 403/);
+  expect(api.calls).toHaveLength(2);
+});
