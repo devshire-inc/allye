@@ -30,7 +30,7 @@ export const INGEST_BODY_LIMIT_BYTES = 16 * 1024;
  * every other target to the legacy `url.parse`; the WHATWG `URL` disagrees on shapes such as `http:///api/...`
  * (empty authority), so the same legacy parser is used here to keep "routed by Express" and "limited" identical.
  */
-function routingPathname(url: string): string | null {
+export function routingPathname(url: string): string | null {
   if (url.startsWith("/")) return url.split(/[?#]/, 1)[0];
   try {
     return parseLegacyUrl(url).pathname ?? null;
@@ -50,10 +50,20 @@ export function isIngestRequest(req: Pick<Request, "method" | "url">): boolean {
   return path !== null && /^\/api\/agent-runs\/events\/?$/i.test(path);
 }
 
+/** ALY-380: the limit of a signed statement in bytes (16,384). */
+export const STATEMENT_BODY_LIMIT_BYTES = 16 * 1024;
+
+/** True for POST on the statement route in every spelling Express would still route to it, as `isIngestRequest`. */
+export function isStatementRequest(req: Pick<Request, "method" | "url">): boolean {
+  if (req.method !== "POST") return false;
+  const path = routingPathname(req.url ?? "");
+  return path !== null && /^\/api\/entitlements\/?$/i.test(path);
+}
+
 type IdCarrier = Request & { requestId?: string; correlationId?: string };
 
 /** Middleware errors bypass Nest's filters: write the GlobalExceptionsFilter envelope here, body never echoed. */
-function respondWith(req: Request, res: Response, status: number, message: unknown): void {
+export function respondWith(req: Request, res: Response, status: number, message: unknown): void {
   if (res.headersSent) return;
   const carrier = req as IdCarrier;
   res.status(status).json({
@@ -92,9 +102,10 @@ function respondParserError(req: Request, res: Response, err: unknown): void {
 export function createIngestBodyLimitMiddleware(
   limitBytes: number = INGEST_BODY_LIMIT_BYTES,
   parser: RequestHandler = express.json({ limit: limitBytes }),
+  matches: (req: Request) => boolean = isIngestRequest,
 ): RequestHandler {
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!isIngestRequest(req)) return next();
+    if (!matches(req)) return next();
     const declared = Number(req.headers["content-length"]);
     if (Number.isFinite(declared) && declared > limitBytes) {
       (req as Request & { _body?: boolean })._body = true;
@@ -117,4 +128,9 @@ export function createIngestBodyLimitMiddleware(
 /** Mounts the ingest limit; call before applyJsonBodyLimit (express.json skips a body already parsed). */
 export function applyIngestBodyLimit(app: Pick<NestExpressApplication, "use">): void {
   app.use(createIngestBodyLimitMiddleware());
+}
+
+/** ALY-380: the same rules for the statement of the billing service; call before applyJsonBodyLimit. */
+export function applyStatementBodyLimit(app: Pick<NestExpressApplication, "use">): void {
+  app.use(createIngestBodyLimitMiddleware(STATEMENT_BODY_LIMIT_BYTES, undefined, isStatementRequest));
 }

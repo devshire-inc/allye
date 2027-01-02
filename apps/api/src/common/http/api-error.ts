@@ -20,6 +20,8 @@ export const COMMON_ERROR_STATUS = {
   COMMENT_NOT_AUTHOR: HttpStatus.FORBIDDEN,
   /** Plan rule: the tenant's plan does not allow creating more of a feature. details.feature, details.limit, details.current. */
   PLAN_LIMIT_REACHED: HttpStatus.FORBIDDEN,
+  /** A write to an organization whose grace after a payment problem is over (ALY-380 D-40). details.reason, details.since, details.fixUrl. */
+  ORGANIZATION_READ_ONLY: HttpStatus.FORBIDDEN,
 } as const;
 
 export type CommonErrorCode = keyof typeof COMMON_ERROR_STATUS;

@@ -1,12 +1,17 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { UsersRepository } from "../users/infrastructure/users.repository.js";
+import { EntitlementService } from "../billing/entitlement.service.js";
 import { AccountRepository, type PersonalDeletionCounts } from "./account.repository.js";
 import { TenantPurgeService } from "./tenant-purge.service.js";
 
 export const ACCOUNT_DELETE_SHARED_TENANT = "ACCOUNT_DELETE_SHARED_TENANT";
 export const ACCOUNT_DELETE_SHARED_TENANT_MESSAGE =
   "Your workspace still has other members or pending invitations. Remove them before deleting your account.";
+
+export const ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION = "ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION";
+export const ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION_MESSAGE =
+  "Your organization has a subscription that will renew. Cancel it in Settings, Plan and usage, before deleting your account.";
 
 export interface PersonalDeletionInput {
   userId: string;
@@ -32,12 +37,14 @@ export class AccountDeletionService {
   constructor(
     private readonly repository: AccountRepository,
     private readonly tenantPurge: TenantPurgeService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   /**
    * 1. lock the user row, then the tenant rows (id order) FOR UPDATE; 2. refuse (409 ACCOUNT_DELETE_SHARED_TENANT,
    * nothing written) unless the caller owns every tenant they belong to and nobody else is active, invited or
-   * suspended in them (a pending invite of the caller elsewhere is no membership and closes, ALY-332 AC-20); 3. delete the personal rows and anonymize the identity in place.
+   * suspended in them (a pending invite of the caller elsewhere is no membership and closes, ALY-332 AC-20), or when one of them has a
+   * subscription that will renew (409 ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION, ALY-380 BR-08); 3. delete the personal rows and anonymize the identity in place.
    */
   async deleteInTransaction(tx: Prisma.TransactionClient, input: PersonalDeletionInput): Promise<PersonalDeletionResult> {
     const { userId } = input;
@@ -50,6 +57,9 @@ export class AccountDeletionService {
     if (locked.some((tenant) => tenant.ownerId !== userId)) throw sharedTenantConflict();
     const tenantIds = locked.map((tenant) => tenant.id);
     if ((await this.repository.countOtherLiveMembers(tx, tenantIds, userId)) > 0) throw sharedTenantConflict();
+    if (await this.entitlements.hasRenewing(tx, tenantIds)) {
+      throw new ConflictException({ code: ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION, message: ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION_MESSAGE });
+    }
 
     const counts = await this.repository.deletePersonalData(tx, userId, identity.email);
     Object.assign(counts, await this.repository.anonymizeIdentity(tx, userId, tenantIds));

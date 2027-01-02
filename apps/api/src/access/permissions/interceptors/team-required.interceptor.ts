@@ -27,6 +27,8 @@ const EXEMPT_SEGMENT_PREFIXES: readonly (readonly string[])[] = [
   ['user-settings'],
   // Account deletion and export act on the verified user only and ignore X-Team-Id (ALY-245; team-header class IGNORES).
   ['account'],
+  // Billing is of the organization of the session and ignores X-Team-Id (ALY-380; team-header class IGNORES).
+  ['billing'],
   // Kept exempt explicitly: it was exempt only by an accidental `/memories` substring match (ALY-222 D-04).
   ['embeddings', 'index', 'memories'],
 ];

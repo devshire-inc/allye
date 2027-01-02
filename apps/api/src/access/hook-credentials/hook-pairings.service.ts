@@ -195,6 +195,9 @@ export class HookPairingsService {
         const refusal = identityRefusal(identity);
         if (refusal) throw new ExchangeRefused("identity_inactive", pairing.id, refusal);
 
+        // ALY-380 D-54: a refusal gives the code back, like every other one here
+        await tx.assertWritable(pairing.tenantId);
+
         const active = await tx.listActiveCredentials(pairing.userId, pairing.tenantId, now);
         const surplus = active.length - (HOOK_CREDENTIALS_PER_TENANT - 1);
         for (const credential of [...active].sort(byLeastRecentlyUsed).slice(0, Math.max(0, surplus))) {

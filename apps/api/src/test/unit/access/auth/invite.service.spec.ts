@@ -15,6 +15,7 @@ import { JoinPassService } from '../../../../access/auth-bridge/join-pass.servic
 import { bridgeError } from '../../../../access/auth-bridge/auth-bridge.types.js';
 import { TermsService } from '../../../../modules/terms/terms.service.js';
 import { TermsRepository } from '../../../../modules/terms/infrastructure/terms.repository.js';
+import { ReadOnlyCheck } from '../../../../access/permissions/read-only-check.js';
 import { LoggerService } from '../../../../common/logging/logger.service.js';
 import { PRIVACY_VERSION, TERMS_VERSION } from '../../../../config/terms-versions.js';
 
@@ -170,6 +171,44 @@ describe('InviteService', () => {
   });
 
   // ── acceptInvite — terms acceptance (ALY-241 AC-10, AC-11, D-82) ───
+  describe('ALY-380 AC-10: an invitation to a read-only organization', () => {
+    const findUnique = jest.fn();
+    const readOnlyService = () => {
+      Object.assign(mockPrisma, { organizationEntitlement: { findUnique } });
+      const check = new ReadOnlyCheck(mockPrisma as unknown as PrismaService, { enforceReadOnly: true });
+      return new InviteService(mockI18n as never, mockSupabaseService as never, mockPrisma as never, links as never, terms, passes as never, check);
+    };
+    const nothingUsed = () => {
+      for (const write of [mockPrisma.user.update, mockPrisma.tenantUser.updateMany, links.consume, links.revokeOthers, mockSupabaseService.updateUserPassword]) expect(write).not.toHaveBeenCalled();
+    };
+    const day = 24 * 3_600_000;
+    beforeEach(() => {
+      jest.spyOn(LoggerService, 'logInfo').mockImplementation(() => undefined);
+      findUnique.mockReset().mockResolvedValue({ plan: 'team', read_only_at: new Date(Date.now() - day), checked_at: new Date(Date.now() - day), reason: 'cancelled' });
+    });
+
+    it('is refused for a new account and is not used up', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(createMockUser());
+      await expect(readOnlyService().acceptInvite({ linkToken: 'LT', password: 'Password123!', ...ACCEPT })).rejects.toMatchObject({ status: 403, response: { code: 'ORGANIZATION_READ_ONLY' } });
+      expect(findUnique.mock.calls).toEqual([[expect.objectContaining({ where: { tenant_id: 'tenant-uuid-1' } })]]);
+      nothingUsed();
+    });
+
+    it('is refused for somebody who is signed in to another organization', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(createMockUser({ status: 'active' }));
+      await expect(readOnlyService().joinInvite({ principal: 'jwt', userId: 'user-uuid-1' }, 'LT')).rejects.toMatchObject({ response: { code: 'ORGANIZATION_READ_ONLY' } });
+      nothingUsed();
+    });
+
+    it('answers 503 and claims nothing when the state cannot be read', async () => {
+      jest.spyOn(LoggerService, 'logError').mockImplementation(() => undefined);
+      findUnique.mockRejectedValue(new Error('down'));
+      mockPrisma.user.findUnique.mockResolvedValue(createMockUser({ status: 'active' }));
+      await expect(readOnlyService().joinInvite({ principal: 'jwt', userId: 'user-uuid-1' }, 'LT')).rejects.toMatchObject({ status: 503 });
+      nothingUsed();
+    });
+  });
+
   describe('acceptInvite() — terms acceptance', () => {
     const bodyOf = (e: any) => e.getResponse() as Record<string, unknown>;
     const payloads: Array<[string, (extra: Record<string, unknown>) => any]> = [

@@ -22,6 +22,8 @@ const FIXED_HOST_ALLOWLIST: Record<string, string> = {
     "global.fetch of the Supabase clients (ALY-226): supabase-js supplies the configured project URL; the wrapper only adds the sb-forwarded-for header",
   "common/mail/mail.service.ts":
     "api.resend.com (fixed constant RESEND_EMAILS_URL, ALY-225); the body is a rendered template, never a user-supplied URL",
+  "modules/billing/billing-client.ts":
+    "the https origin of the operator setting BILLING_URL (ALY-380 D-143), redirect: error, 10 s timeout, at most 64 KB read; the path is fixed but for the organization id",
   "modules/live/push/push.service.ts":
     "push service endpoints (ALY-268 AC-22): allow-listed hosts only, DNS public-address check at subscribe and at send, connection pinned to the validated address, no redirects, 5 s timeout; web-push library transport",
   "modules/llm/infrastructure/openrouter-llm.adapter.ts":

@@ -2,6 +2,10 @@ import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseModule } from '../../../../database/database.module.js';
+import type { MailService } from '../../../../common/mail/mail.service.js';
+import { PlanUsageRepository } from '../../../../common/plan-limits/plan-usage.repository.js';
+import { EntitlementRepository } from '../../../../modules/billing/entitlement.repository.js';
+import { EntitlementService } from '../../../../modules/billing/entitlement.service.js';
 import { PrismaService } from '../../../../database/prisma.service.js';
 import { AccountDeletionService } from '../../../../modules/account/account-deletion.service.js';
 import { AccountRepository } from '../../../../modules/account/account.repository.js';
@@ -40,7 +44,7 @@ describeDb('account deletion: personal data in one transaction (ALY-245.3)', () 
     expect(await applyAgentRuns()).toMatchObject({ present: true });
     moduleRef = await Test.createTestingModule({ imports: [DatabaseModule] }).compile();
     prisma = moduleRef.get(PrismaService);
-    service = new AccountDeletionService(new AccountRepository(), new TenantPurgeService());
+    service = new AccountDeletionService(new AccountRepository(), new TenantPurgeService(), new EntitlementService(new EntitlementRepository(prisma), new PlanUsageRepository(), null, {} as MailService));
   }, 120_000);
 
   beforeEach(() => {

@@ -183,6 +183,72 @@ Change the number on the Railway service, which starts the API again. Use of the
 | `"ai_budget.free_pool"` | The common budget of the free organizations is used up to `percent` |
 | `"ai_budget.unavailable"` | The budget could not be read: free organizations get no AI, paying ones go on |
 
+## Team billing
+
+The API takes no payment. A separate billing service does, and tells the API with signed statements what an organization paid for
+([why](../adr/signed-entitlements-and-read-only.md)). Without the settings below there is no billing: its routes answer 404, no
+organization is read-only, and no request goes out. A server with `ALLYE_DEPLOYMENT=self_hosted` never reads them.
+
+### The settings of billing
+
+Each GitHub environment, staging and production, has its own values and its own keys. Never store them for the whole repository.
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `BILLING_URL` | Variable | The https address of the billing service, without a path |
+| `BILLING_ENTITLEMENT_PUBLIC_KEYS` | Variable | A JSON list of `{ kid, generation, x }`: the public keys of its statements |
+| `BILLING_READ_ONLY_ENFORCED` | Variable | `true` or `false` |
+| `BILLING_REQUEST_SIGNING_KEY` | Secret | The private key, as a JWK with a `kid`, that signs the requests of this API |
+
+Set all four or none. A name without a value yet holds the word `unset`; for these four a missing name counts as `unset` and only gives
+a warning. An incomplete set or a wrong value stops the deploy before the migrations, and the start of the API. The message names
+the setting, never its value.
+
+### Turn billing on
+
+1. Deploy the API without the settings. Nothing changes.
+2. Store the four in GitHub, with `BILLING_READ_ONLY_ENFORCED=false`, and deploy.
+3. `GET /api/billing` answers a signed-in person. Buy a plan as a test: the log shows `"entitlement.applied"`, and the organization
+   has the plan and its seats.
+4. Set `BILLING_READ_ONLY_ENFORCED=true` and deploy.
+
+Production comes only after staging passed these steps.
+
+### Change a key
+
+- **The key of the statements:** add the new public key to the list with the next `generation`, next to the old one, and deploy. Then
+  the billing service signs with the new one. Remove the old key from the list a day later and deploy again. After a theft, leave
+  the old key out from the start. A statement of a higher generation always wins, so what a thief sent before does not stay.
+- **The key of the requests:** the billing service must know the new public key before the API signs with it. Then change the secret
+  in GitHub and deploy.
+
+### Stop refusing writes
+
+Set `BILLING_READ_ONLY_ENFORCED` to `false` in GitHub, not to `unset`, and start the workflow of the API by hand. When it must be at
+once, set it on the Railway service as well; without the change in GitHub, the next deploy would refuse again. Plans, seats and dates
+stay as they are.
+
+### Turn billing off
+
+1. End the running subscriptions in the billing service first. Without billing the API cannot ask about them any more, and does not
+   stop a person who deletes an account while a subscription goes on.
+2. Store `unset` for all four in GitHub and delete all four on the Railway service in one change. `unset` alone does not remove a value
+   that is already there.
+
+After that the billing routes answer 404 and nobody is refused a write. Stored plans and seats stay.
+
+### What to search for in the logs of billing
+
+| Search | What it means |
+| --- | --- |
+| `"entitlement.applied"` | A statement changed or confirmed an organization, with `revision`, `generation` and `plan` |
+| `"entitlement.rejected"` | A statement was refused, with `reason`. Look at the keys and addresses on both sides. With `unknown_organization`, the billing service does not know an organization that pays: nothing was changed |
+| `"entitlement.stale"` | The grace of an organization is over, but its state is too old to make it read-only. The billing service must send a new statement |
+| `"billing.unavailable"` | A request got no valid answer, with `reason`; as an error, for 10 minutes or more. Plans and seats stay |
+| `"billing.job_failed"` | A job of billing did not finish, with `job` and `code` |
+| `"billing.grace_notice_failed"`, `"mail_failed"` | The owner did not get the mail about the grace |
+| `"organization.read_only_started"` | The first refused write of a read-only organization, in each process |
+
 ## Search the logs of the MCP server
 
 These are the lines of `apps/mcp`, typed into the log search of Railway. A request line has the `route` (such as `/mcp`, or

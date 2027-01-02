@@ -15,6 +15,8 @@ import {
   DEFAULT_JSON_BODY_LIMIT,
   INGEST_BODY_LIMIT_BYTES,
   isIngestRequest,
+  isStatementRequest,
+  applyStatementBodyLimit,
   resolveJsonBodyLimit,
 } from '../../../config/body-parser.js';
 import { env } from '../../../config/environments.js';
@@ -348,5 +350,27 @@ describe('ingest body limit (ALY-201 BR-15, D-14, AC-18)', () => {
     expect(isIngestRequest({ method: 'POST', url: '/api/agent-runs/events2' })).toBe(false);
     expect(isIngestRequest({ method: 'POST', url: '/api/x/api/agent-runs/events' })).toBe(false);
     expect(isIngestRequest({ method: 'POST', url: '//api/agent-runs/events' })).toBe(false);
+  });
+});
+
+/** ALY-380 D-142: the same parser for the statement route. */
+describe('statement body limit', () => {
+  const app = express();
+  applyStatementBodyLimit(app as never);
+  app.use(express.json({ limit: '2mb' }));
+  app.all('/{*path}', (_req, res) => void res.status(202).json({}));
+  const post = (path: string, bytes: number) => request(app).post(path).set('Content-Type', 'application/json').send(`{"pad":"${'x'.repeat(bytes - 10)}"}`);
+
+  it.each(['/api/entitlements', '/API/Entitlements/', '/api/entitlements?x=1'])('takes 16,384 bytes at %s and refuses one more', async (path) => {
+    expect((await post(path, 16384)).status).toBe(202);
+    const over = await post(path, 16385);
+    expect([over.status, over.body.error.message.code]).toEqual([413, 'PAYLOAD_TOO_LARGE']);
+  });
+
+  it('is only for that route', async () => {
+    for (const path of ['/api/entitlements/extra', '/api/specs']) expect((await post(path, 50 * 1024)).status).toBe(202);
+    expect(isStatementRequest({ method: 'POST', url: 'http:///api/entitlements' })).toBe(true);
+    expect(isStatementRequest({ method: 'PUT', url: '/api/entitlements' })).toBe(false);
+    expect(isIngestRequest({ method: 'POST', url: '/api/entitlements' })).toBe(false);
   });
 });
