@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Json } from '../api/client.ts';
-import { AllyeApiError, explainPlanLimit, McpHttpError, PLAN_LIMIT_CODE } from '../api/errors.ts';
+import { AllyeApiError, explainPlanLimit, isReadOnly, McpHttpError, PLAN_LIMIT_CODE } from '../api/errors.ts';
 import {
   formatCandidates,
   formatGraph,
@@ -171,7 +171,7 @@ type Args = z.output<z.ZodObject<typeof fields>>;
 
 /** An answer for a call that failed. A failure of the sign-in or the availability goes on unchanged. */
 function failed(error: unknown, action: string): string {
-  if (error instanceof McpHttpError) throw error;
+  if (error instanceof McpHttpError || isReadOnly(error)) throw error;
   const known = error instanceof AllyeApiError;
   logger.warning('A memory call failed', { action, status: known ? error.status : undefined });
   return known ? `❌ Memory operation failed: ${error.message}` : '❌ Unexpected error during memory operation.';

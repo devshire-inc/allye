@@ -5,6 +5,7 @@ import { configureLogging } from '../../src/logging.ts';
 import type { RequestContext } from '../../src/server.ts';
 import { hooks } from '../../src/tools/hooks.ts';
 import { FakeApi } from '../support/fake-api.ts';
+import { explained, readOnlyReply } from '../support/read-only.ts';
 
 const CHALLENGE = 'ab'.repeat(32);
 const PAIR = { action: 'hooks_pair_start', challenge: CHALLENGE, device_name: 'laptop' };
@@ -62,4 +63,10 @@ describe('the hooks tool', () => {
 
     await expect(pair()).rejects.toThrow('Could not start the pairing: Too many devices.');
   });
+});
+
+it('explains a read-only organization for a pairing', async () => {
+  api.use(() => readOnlyReply());
+
+  expect(await pair()).toEqual(explained());
 });
