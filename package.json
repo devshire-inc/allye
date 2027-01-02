@@ -55,12 +55,8 @@
   },
   "trustedDependencies": [
     "@prisma/engines",
-    "@railway/cli",
-    "electron"
+    "@railway/cli"
   ],
-  "patchedDependencies": {
-    "fd-slicer@1.1.0": "scripts/patches/fd-slicer@1.1.0.patch"
-  },
   "overrides": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

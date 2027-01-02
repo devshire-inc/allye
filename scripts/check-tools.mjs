@@ -33,9 +33,6 @@ function installed() {
   if (has('@prisma/client') && has('prisma') && !has('.prisma/client/schema.prisma')) {
     problems.push('The Prisma client is not generated: the install script of @prisma/engines did not run (trustedDependencies of package.json). Then run: bun run --cwd apps/api db:generate');
   }
-  if (has('electron') && !process.env.ELECTRON_SKIP_BINARY_DOWNLOAD && !(has('electron/path.txt') && has(`electron/dist/${read('node_modules/electron/path.txt').trim()}`))) {
-    problems.push('The Electron program is missing: the install script of electron did not run (trustedDependencies of package.json)');
-  }
   return problems;
 }
 

@@ -11,7 +11,6 @@
 /scripts/*
 !/scripts/check-image.mjs
 !/scripts/check-tools.mjs
-!/scripts/patches/
 !/apps/
 /apps/*
 !/apps/api/
