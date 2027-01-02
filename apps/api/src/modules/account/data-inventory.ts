@@ -199,6 +199,7 @@ const INVENTORY: readonly InventoryEntry[] = [
   tenant("delete", "Source", "sources", [], PURGE),
   tenant("delete", "UsageLog", "usage_logs", ["user_id"], PURGE),
   tenant("delete", "UsageMeter", "usage_meters", [], PURGE),
+  tenant("delete", "AiUsageDaily", "ai_usage_daily", [], "AI tokens a day, numbers only. The rows whose scope is the tenant are purged with it; the shared rows (free, free_new) belong to no tenant and stay unchanged."),
   tenant("retain-with-basis", "Subscription", "bko_subscriptions", [], "Billing record kept for accounting and legal obligations; holds no personal data."),
   tenant("retain-with-basis", "Invoice", "bko_invoices", [], "Invoices kept for tax and legal obligations; holds no personal data."),
 

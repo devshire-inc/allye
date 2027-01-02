@@ -640,10 +640,10 @@ describe('exchange of a person deactivated in one organization (ALY-305 AC-14)',
 
 describe('cookie helpers and controller', () => {
   it('readCookie returns a single value and treats absent or duplicate as missing', () => {
-    expect(readCookie('a=1; ob_state=xyz; b=2', OB_STATE_COOKIE)).toBe('xyz');
+    expect(readCookie('a=1; __Host-ob_state=xyz; b=2', OB_STATE_COOKIE)).toBe('xyz');
     expect(readCookie(undefined, OB_STATE_COOKIE)).toBeUndefined();
-    expect(readCookie('ob_state=a; ob_state=b', OB_STATE_COOKIE)).toBeUndefined();
-    expect(readCookie('xob_state=a', OB_STATE_COOKIE)).toBeUndefined();
+    expect(readCookie('__Host-ob_state=a; __Host-ob_state=b', OB_STATE_COOKIE)).toBeUndefined();
+    expect(readCookie('x__Host-ob_state=a', OB_STATE_COOKIE)).toBeUndefined();
   });
 
   const res = () => {
@@ -657,7 +657,7 @@ describe('cookie helpers and controller', () => {
     const r = res();
     await controller.start('google', challengeOf(newVerifier()), target, undefined, r);
     const [name, value, options] = r.cookie.mock.calls[0];
-    expect(name).toBe('ob_state');
+    expect(name).toBe('__Host-ob_state');
     expect(value).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(options).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: OB_STATE_COOKIE_PATH });
     expect(r.redirect).toHaveBeenCalledWith(302, expect.stringContaining('https://sb.test/authorize'));
@@ -670,10 +670,10 @@ describe('cookie helpers and controller', () => {
     h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1' }, f.supabaseVerifier);
     const bad = res();
     await controller.callback('pc', { headers: {}, query: { state: f.stateId } } as any, bad);
-    expect(bad.clearCookie).toHaveBeenCalledWith('ob_state', expect.objectContaining({ path: OB_STATE_COOKIE_PATH }));
+    expect(bad.clearCookie).toHaveBeenCalledWith('__Host-ob_state', expect.objectContaining({ path: OB_STATE_COOKIE_PATH }));
     expect(bad.redirect).toHaveBeenCalledWith(303, `${webOrigin()}/hq/login?reason=sign_in_failed`);
     const ok = res();
-    await controller.callback('pc', { headers: { cookie: `ob_state=${f.stateId}` } } as any, ok);
+    await controller.callback('pc', { headers: { cookie: `__Host-ob_state=${f.stateId}` } } as any, ok);
     expect(ok.redirect).toHaveBeenCalledWith(302, expect.stringMatching(/^allye:\/\/auth\/callback\?code=/));
     expect(ok.clearCookie).toHaveBeenCalled();
   });
@@ -683,7 +683,7 @@ describe('cookie helpers and controller', () => {
     const controller = new OAuthBridgeController(h.service);
     const f = await startFlow(h, { target: 'web' });
     const r = res();
-    await controller.callback(undefined, { headers: { cookie: `ob_state=${f.stateId}` }, query: { error: 'access_denied', error_description: 'Secret provider text' } } as any, r);
+    await controller.callback(undefined, { headers: { cookie: `__Host-ob_state=${f.stateId}` }, query: { error: 'access_denied', error_description: 'Secret provider text' } } as any, r);
     const [status, location] = r.redirect.mock.calls[0];
     expect(status).toBe(303);
     expect(location).toBe(`${webOrigin()}/hq/login?reason=sign_in_failed`);
@@ -696,7 +696,7 @@ describe('cookie helpers and controller', () => {
     const controller = new OAuthBridgeController(h.service);
     const f = await startFlow(h, { target: 'web' });
     const r = res();
-    await controller.callback(undefined, { headers: { cookie: `ob_state=${f.stateId}` } } as any, r, 'signup_disabled');
+    await controller.callback(undefined, { headers: { cookie: `__Host-ob_state=${f.stateId}` } } as any, r, 'signup_disabled');
     expect(r.redirect).toHaveBeenCalledWith(303, `${webOrigin()}/hq/login?reason=signup_closed`);
     expect(r.clearCookie).toHaveBeenCalled();
   });
@@ -947,7 +947,7 @@ describe('start-with-link (AC-08, BR-06)', () => {
     const r: any = { cookie: jest.fn(), redirect: jest.fn() };
     const out = await (controller as any).startWithLink('google', challengeOf(newVerifier()), 'web', undefined, { linkToken: 'LINK' }, r);
     expect(out.authorizationUrl).toContain('https://sb.test/authorize');
-    expect(r.cookie.mock.calls[0][0]).toBe('ob_state');
+    expect(r.cookie.mock.calls[0][0]).toBe('__Host-ob_state');
     expect(r.redirect).not.toHaveBeenCalled();
     const proto = OAuthBridgeController.prototype as any;
     expect(Reflect.getMetadata('path', proto.startWithLink)).toBe(':provider/start-with-link');

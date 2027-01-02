@@ -202,7 +202,7 @@ export class OAuthBridgeService {
     private readonly accessLinks: AccessLinkService,
   ) {}
 
-  /** Creates the state record and returns the provider URL plus the state id for the `ob_state` cookie. */
+  /** Creates the state record and returns the provider URL plus the state id for the `__Host-ob_state` cookie. */
   async start(input: OAuthStartInput): Promise<{ providerUrl: string; stateId: string }> {
     const provider = (OAUTH_PROVIDERS as readonly string[]).includes(input.provider) ? (input.provider as OAuthProvider) : undefined;
     if (!provider) throw new BadRequestException('Unsupported provider.');

@@ -241,6 +241,9 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           MAIL_REPLY_TO: ${{ vars.MAIL_REPLY_TO }}
+          # Human check before a sign-in code is mailed; off while both hold unset, and the API needs both or none.
+          CHALLENGE_PAGE_URL: ${{ vars.CHALLENGE_PAGE_URL }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           # Edge proxy shared secret (ALY-200 D-03); optional, one or two comma-separated values.
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET_HML }}
           # The limits against abuse (ALPHA_WAVE_CAP, LLM_LIMITER_*, LLM_TENANT_*, OPENROUTER_MAX_PRICE_*,
@@ -300,7 +303,7 @@ jobs:
             PAT_SCOPE_MODE PAT_REQUIRE_SCOPES TEAM_HEADER_SCOPE AUTH_PASSWORDS_ENDED MAIL_FROM \
             MAIL_REPLY_TO DISCORD_INVITE_URL ENCRYPTION_KEY_PREVIOUS LIVE_REQUEST_NONCE_KEY VAPID_PUBLIC_KEY \
             VAPID_PRIVATE_KEY VAPID_SUBJECT OPENROUTER_API_KEY OPENROUTER_USER_HASH_SALT RESEND_API_KEY \
-            EDGE_PROXY_SECRET; do
+            EDGE_PROXY_SECRET CHALLENGE_PAGE_URL TURNSTILE_SECRET_KEY; do
             if [ -z "$(trim_value "${!setting:-}")" ]; then
               echo "::error::$setting is not in the GitHub environment; store its value there, or the word unset"
               exit 1
@@ -475,6 +478,10 @@ jobs:
           if [ -n "$RESEND_API_KEY" ]; then
             set_secret RESEND_API_KEY
           fi
+          TURNSTILE_SECRET_KEY="$(trim_value "${TURNSTILE_SECRET_KEY:-}")"
+          if [ -n "$TURNSTILE_SECRET_KEY" ]; then
+            set_secret TURNSTILE_SECRET_KEY
+          fi
           # EDGE_PROXY_SECRET (ALY-200 D-03, AC-05): one value, or two separated by a comma during a
           # rotation. Trimmed; when non-empty every comma-separated value is masked, then the whole
           # string is sent with set_secret (stdin only). When empty nothing is sent and the deploy goes on.
@@ -555,6 +562,7 @@ jobs:
           set_optional_variable MAIL_FROM "$MAIL_FROM"
           set_optional_variable MAIL_REPLY_TO "$MAIL_REPLY_TO"
           set_optional_variable DISCORD_INVITE_URL "$DISCORD_INVITE_URL"
+          set_optional_variable CHALLENGE_PAGE_URL "$CHALLENGE_PAGE_URL"
           set_optional_variable EMBEDDING_CANARY_INTERVAL_MS "$EMBEDDING_CANARY_INTERVAL_MS"
           set_optional_variable EMBEDDING_V2_PROVIDER "$EMBEDDING_V2_PROVIDER"
           # Always written (never "optional"): an unset/empty GitHub variable means v1,

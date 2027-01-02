@@ -38,7 +38,7 @@ export class OAuthBridgeController {
 
   @Get(':provider/start')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
-  @ApiOperation({ summary: 'Start a social sign-in: sets the ob_state cookie and redirects to the provider' })
+  @ApiOperation({ summary: 'Start a social sign-in: sets the __Host-ob_state cookie and redirects to the provider' })
   @ApiResponse({ status: 302, description: 'Redirect to the provider' })
   @ApiResponse({ status: 400, description: 'OAUTH_REDIRECT_NOT_ALLOWED or an invalid code_challenge' })
   async start(
@@ -62,7 +62,7 @@ export class OAuthBridgeController {
   @Throttle({ default: { limit: 20, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Start a social sign-in from an access link: the link goes in the body, only its hash is stored' })
-  @ApiResponse({ status: 200, description: '{ authorizationUrl }; sets the ob_state cookie' })
+  @ApiResponse({ status: 200, description: '{ authorizationUrl }; sets the __Host-ob_state cookie' })
   @ApiResponse({ status: 400, description: 'OAUTH_REDIRECT_NOT_ALLOWED, an invalid code_challenge or LINK_INVALID_TYPE' })
   @ApiResponse({ status: 410, description: 'LINK_EXPIRED' })
   async startWithLink(

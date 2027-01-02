@@ -46,7 +46,7 @@ export class CodeSignInService {
   ) {}
 
   /** `deliver` looks up the account and mails the code; call it only after `answer` has left. It never throws. */
-  async ask(input: { email: string; ip: string | undefined; deviceMark?: string; userAgent?: string }): Promise<{ answer: CodeRequest; deliver: () => Promise<void> }> {
+  async ask(input: { email: string; challengeToken?: unknown; ip: string | undefined; deviceMark?: string; userAgent?: string }): Promise<{ answer: CodeRequest; deliver: () => Promise<void> }> {
     const { answer, knownUserId } = await this.codes.open(input);
     const askedAt = new Date();
     const make = () => this.codes.makeSignInCode({ requestId: answer.requestId, email: input.email, knownUserId });

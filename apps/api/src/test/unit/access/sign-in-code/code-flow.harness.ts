@@ -8,6 +8,7 @@ import { JoinPassService } from '../../../../access/auth-bridge/join-pass.servic
 import { LinkService } from '../../../../access/auth-bridge/link.service.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { PermissionsGuard } from '../../../../access/permissions/guards/permissions.guard.js';
+import { ChallengeService, type ChallengeSettings } from '../../../../access/challenge/challenge.service.js';
 import { CodeConfirmService } from '../../../../access/sign-in-code/code-confirm.service.js';
 import { CodeMailService } from '../../../../access/sign-in-code/code-mail.service.js';
 import { CodeSignInService } from '../../../../access/sign-in-code/code-sign-in.service.js';
@@ -139,7 +140,7 @@ interface Where {
   tenant_users?: object;
 }
 
-export async function buildCodeFlow(gotrue: FakeGoTrue, options: { legacy?: boolean } = {}) {
+export async function buildCodeFlow(gotrue: FakeGoTrue, options: { legacy?: boolean; challenge?: ChallengeSettings } = {}) {
   const provider = new StatefulProvider(gotrue);
   const h = buildSessionHarness(gotrue, { ownMail: true, legacy: options.legacy ?? false });
   const users: LocalUser[] = [];
@@ -166,7 +167,7 @@ export async function buildCodeFlow(gotrue: FakeGoTrue, options: { legacy?: bool
   const prisma = h.prisma as never;
   const devices = new KnownDeviceService(h.store as never, prisma);
   const config = { get: () => undefined } as never;
-  const codes = new SignInCodeService(h.store as never, prisma, config, devices);
+  const codes = new SignInCodeService(h.store as never, prisma, config, devices, new ChallengeService(options.challenge ?? null));
   const codeMail = new CodeMailService(codes, mail as never);
   const links = new LinkService(h.store as never);
   Object.assign(h.authentication, { joinPasses: new JoinPassService(h.store as never, links) });

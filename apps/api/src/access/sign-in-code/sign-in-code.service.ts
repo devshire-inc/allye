@@ -6,6 +6,7 @@ import { PrismaService } from '../../database/prisma.service.js';
 import { unknownAddressCodeLimit } from '../auth-bridge/auth-bridge.config.js';
 import { AuthBridgeStore } from '../auth-bridge/auth-bridge.store.js';
 import { bridgeError, type StoredEntry } from '../auth-bridge/auth-bridge.types.js';
+import { ChallengeService } from '../challenge/challenge.service.js';
 import { findCodeAccount, mailboxKey, networkKeys, typedAddress } from './code-address.js';
 import { KnownDeviceService } from './known-device.service.js';
 
@@ -26,8 +27,20 @@ const NETWORK_LIMITS = {
   ask: { windowMs: HOUR_MS, limit: 30 },
   check: { windowMs: MINUTE_MS, limit: 10 },
 } as const;
+/** Where the human check stands in front: it already keeps robots out, and many people may share one address. */
+const ASK_LIMIT_WITH_CHECK = 100;
+const DEFAULT_UNKNOWN_WITH_CHECK = 2000;
 /** An IPv6 /48 may hold many customers, or one who owns all of it. */
 const SITE_FACTOR = 10;
+
+/**
+ * AUTH_CODE_UNKNOWN_CHECKED_PER_HOUR takes the place of AUTH_CODE_UNKNOWN_PER_HOUR where the human check is on. An integer >= 0
+ * (0 sends none); anything else is the default, 2000.
+ */
+function checkedUnknownLimit(config: Pick<ConfigService, 'get'>): number {
+  const text = String(config.get<unknown>('AUTH_CODE_UNKNOWN_CHECKED_PER_HOUR') ?? '').trim();
+  return /^\d{1,9}$/.test(text) ? Number(text) : DEFAULT_UNKNOWN_WITH_CHECK;
+}
 
 export type CodePurpose = 'sign_in' | 'confirm';
 type CodeKind = 'sign_in_code' | 'confirm_code';
@@ -71,15 +84,23 @@ export class SignInCodeService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly devices: KnownDeviceService,
+    private readonly challenge: ChallengeService,
   ) {}
 
   /**
-   * First half of a request, before the answer: limits of the network address (429), then `answer` for the client.
+   * First half of a request, before the answer: limits of the network address (429), the human check (422, 503), then
+   * `answer` for the client.
    * `knownUserId` is never part of the answer; it goes to makeSignInCode, which runs after the answer.
    */
-  async open(input: { email: string; ip: string | undefined; deviceMark?: unknown }): Promise<{ answer: CodeRequest; knownUserId: string | null }> {
+  async open(input: {
+    email: string;
+    challengeToken?: unknown;
+    ip: string | undefined;
+    deviceMark?: unknown;
+  }): Promise<{ answer: CodeRequest; knownUserId: string | null }> {
     const knownUserId = await this.devices.accountOf(input.deviceMark, input.email);
     if (!knownUserId) await this.countNetwork('ask', input.ip);
+    await this.challenge.verify(input.challengeToken, input.ip);
     return { answer: this.newRequest(), knownUserId };
   }
 
@@ -173,17 +194,20 @@ export class SignInCodeService {
     return true;
   }
 
-  /** Mails to strangers, as long as no human check stands in front of the route. */
+  /** Mails to strangers. */
   private async withinUnknownTotal(address: string): Promise<boolean> {
-    const limit = unknownAddressCodeLimit(this.config);
+    const checked = this.challenge.enabled;
+    const limit = checked ? checkedUnknownLimit(this.config) : unknownAddressCodeLimit(this.config);
     const { count, allowed } = await this.store.hit('code_limit', 'hour:unknown-addresses', HOUR_MS, limit);
     // The first one over the limit is the alert; the rest of the hour are warnings
     if (!allowed) this.log('limited', 'sign_in', address, 'unknown_addresses', count === limit + 1 ? 'error' : 'warn');
+    else if (checked && count === Math.ceil(limit / 2)) this.log('near_limit', 'sign_in', address, 'unknown_addresses', 'error');
     return allowed;
   }
 
   private async countNetwork(what: keyof typeof NETWORK_LIMITS, ip: string | undefined): Promise<void> {
-    const { windowMs, limit } = NETWORK_LIMITS[what];
+    const { windowMs } = NETWORK_LIMITS[what];
+    const limit = what === 'ask' && this.challenge.enabled ? ASK_LIMIT_WITH_CHECK : NETWORK_LIMITS[what].limit;
     const { address, site } = networkKeys(ip);
     const hit = (key: string, max: number) => this.store.hit('code_limit', `${what}:${this.store.hmac('code-network', key)}`, windowMs, max);
     // The /48 counts only what its /64 let through, so one of them cannot use up the limit of its neighbours
@@ -201,7 +225,7 @@ export class SignInCodeService {
   }
 
   /** Never the code, the address or the request id. */
-  log(result: 'sent' | 'mail_failed' | 'limited' | 'used' | 'refused', purpose: CodePurpose, address?: string, reason?: string, level?: 'warn' | 'error'): void {
+  log(result: 'sent' | 'mail_failed' | 'near_limit' | 'limited' | 'used' | 'refused', purpose: CodePurpose, address?: string, reason?: string, level?: 'warn' | 'error'): void {
     const event = `sign_in_code.${result}`;
     const addressHash = address === undefined ? undefined : this.store.hmac('sign-in-code-log', mailboxKey(address));
     const context = { data: { event, purpose, ...(reason ? { reason } : {}), ...(addressHash ? { addressHash } : {}) } };
