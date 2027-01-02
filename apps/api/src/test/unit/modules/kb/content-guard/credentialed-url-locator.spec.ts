@@ -13,10 +13,10 @@
  *
  * ALY-54.13 (AC-12, D-05 as amended): any RFC 3986 scheme opens the rule (while a password is pending,
  * only a letter, + or . before :// restarts it), and after a colon that is not a port the password may
- * hold `?` and `#` (the window): a password starting with a digit or `/` reads as a port and never does,
+ * hold `?`, `#`, quotes, a backtick and `<` (the window): a password starting with a digit or `/` reads as a port and never does,
  * a later `/` (a path) closes the window, at most 256 characters, ending at `@` and a letter or digit of
- * any script, `[` or `%`. A raw whitespace or quote is not valid in a URL (RFC 3986 percent-encodes
- * it) and ends it; `%20` and `%22` are ordinary password characters. The known limits are pinned below
+ * any script, `[` or `%`. A quote that closes the text around the URL ends it, and so does raw
+ * whitespace (RFC 3986 percent-encodes it); `%20` and `%22` are ordinary password characters. The known limits are pinned below
  * ("known D-05 limits"). The rendered passes of `scanSecrets` (Markdown escapes, character references;
  * the ALY-54.6 hand-off) are located by `locateCredentialedUrlsAsRendered`, mapped back to exact raw
  * spans; escaped forms are tested here inline, never in the shared table (P and the raw locator never
@@ -124,6 +124,11 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
       "fragment-starts-password",
       "idn-host-after-query-password",
       "percent-host-after-fragment-password",
+      "double-quote-in-password",
+      "single-quote-in-password",
+      "backtick-in-password",
+      "less-than-in-password",
+      "quote-starts-password",
     ]) {
       expect([id, verdict.get(id)]).toEqual([id, true]);
     }
@@ -134,10 +139,7 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
       "empty-port-then-path-query-email",
       "fragment-terminator-before-userinfo",
       "space-starts-password",
-      "quote-starts-password",
       "space-in-password",
-      "double-quote-in-password",
-      "single-quote-in-password",
       "passphrase-in-password",
       "placeholder-port-then-npm-scope",
       "template-host-port-then-email",
@@ -202,15 +204,21 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
   it("sqlMisses cases (AC-12): the TS guard rejects them and the locator finds them, while P does not match", () => {
     const misses = CASES.filter((c) => c.sqlMisses === true);
     expect(misses.map((c) => c.id).sort()).toEqual([
+      "backtick-in-password",
       "digit-before-separator",
+      "double-quote-in-password",
       "fragment-starts-password",
       "fragment-terminator-in-password",
       "hyphen-scheme",
       "idn-host-after-query-password",
+      "less-than-in-password",
       "percent-host-after-fragment-password",
       "query-and-fragment-in-password",
       "query-starts-password",
       "query-terminator-in-password",
+      "quote-starts-password",
+      "quoted-url-with-quote-in-password",
+      "single-quote-in-password",
     ]);
     for (const c of misses) {
       expect(c.credentialed).toBe(true);
@@ -234,12 +242,12 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
     expect(mismatches).toEqual([]);
   });
 
-  describe("a password holding ? or # (AC-12, D-05 bounds, as amended)", () => {
+  describe("a password holding ?, # or a delimiter (AC-12, D-05 bounds, as amended)", () => {
     const url = (password: string) => `https://user:${password}@db.example`;
     /** A password of `length` characters whose second character is `char`. */
     const holding = (char: string, length: number) => `p${char}${"x".repeat(length - 2)}`;
 
-    it.each(["?", "#"])("%j: detected up to a 256-character password, not beyond (the fixed window)", (char) => {
+    it.each(["?", "#", '"', "'", "`", "<"])("%j: detected up to a 256-character password, not beyond (the fixed window)", (char) => {
       expect(holding(char, 256)).toHaveLength(256);
       expect(hasCredentialedUrl(url(holding(char, 256)))).toBe(true);
       expect(hasCredentialedUrl(url(holding(char, 257)))).toBe(false);
@@ -248,12 +256,38 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
       expect(locateCredentialedUrls(url(holding(char, 257)))).toEqual([]);
     });
 
-    it.each([" ", "\t", "\n", '"', "'"])("a raw %j is not valid in a URL (RFC 3986 percent-encodes it): it ends the URL, window or not", (char) => {
+    it.each([" ", "\t", "\n"])("a raw %j is not valid in a URL (RFC 3986 percent-encodes it): it ends the URL, window or not", (char) => {
       for (const text of [url(holding(char, 10)), url(`p?w${char}x`), url(`p#w${char}x`)]) {
         expect(hasCredentialedUrl(text)).toBe(false);
         expect(scanSecrets(text)).toBeNull();
         expect(allSpans(text)).toEqual([]);
       }
+    });
+
+    it.each(['"', "'", "`", "<"])("%j in a password: the span covers the whole URL, also quoted, and redaction leaves nothing", (char) => {
+      const credentialed = `postgres://admin:S3nha${char}Forte9@db.example.com/app`;
+      for (const [before, after] of [["see ", " now"], ['"', '"'], ["'", "'"], ["`", "`"], ["<", ">"], ["[db](", ")"]]) {
+        const text = `${before}${credentialed}${after}`;
+        expect(scanSecrets(text)).toEqual({ rule: "secret.credentialed_url" });
+        expect(locateCredentialedUrls(text).map((s) => text.slice(s.start, s.end))).toEqual([credentialed]);
+        const redacted = redactSpans(text, allSpans(text));
+        expect(redacted).toBe(`${before}${REDACTION_PLACEHOLDER}${after}`);
+        expect(scanSecrets(redacted)).toBeNull();
+      }
+    });
+
+    it.each(['"', "'", "`"])("%j around a URL with a port or a placeholder port still closes it", (q) => {
+      for (const port of ["8080", "PORT", "", "${PORT}"]) {
+        const url = `${q}http://localhost:${port}${q}`;
+        for (const rest of [",a@b.example", `,${q}a@b.example${q}`, `:${q}@nestjs/core${q}`, ";a@b.example", "/@alice", " @alice"]) {
+          expect([url + rest, scanSecrets(url + rest)]).toEqual([url + rest, null]);
+        }
+      }
+    });
+
+    it("a URL with any scheme after a delimiter is still found", () => {
+      expect(hasCredentialedUrl('http://host:PORT"s3://u:pw@')).toBe(true);
+      expect(hasCredentialedUrl(`http://host:PORT"s3://u:${"x".repeat(300)}@h.example`)).toBe(true);
     });
 
     it("a password without them keeps the AC-10 rule: no window", () => {
@@ -470,16 +504,19 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
     ["long scheme run before ://", (k) => "a".repeat(400_000 * k) + "://b:c d@e"],
     ["digit separators in a pending password", (k) => "a://b:c" + "1://".repeat(100_000 * k)],
     ["quoted URLs with a quote in the password", (k) => '"a://b:c"d@e '.repeat(30_000 * k)],
+    ["enclosed addresses after a URL repeated", (k) => "a://b:c<d@e>".repeat(30_000 * k)],
+    ["quotes and list punctuation repeated", (k) => "a://b:c" + '",,,,,,,,'.repeat(40_000 * k)],
     ["passwords with a # before an IDN host repeated", (k) => "a://b:c#d@\u30c9 ".repeat(35_000 * k)],
   ];
 
   // spans the raw locator finds per shape (each 11 characters long); other shapes have none.
   // For the delimiter shapes the test only requires that every pass completes.
-  const COMPLETION_ONLY = ["@ after a spaced password", "spaced password chain repeated", "@ without a host repeated", "quoted URLs with a quote in the password"];
+  const COMPLETION_ONLY = ["@ after a spaced password", "spaced password chain repeated", "@ without a host repeated"];
   const AC12_SPANS: Record<string, (k: number) => number> = {
     "mixed password characters repeated": () => 1,
     "credentialed URL with a ? in the password repeated": (k) => 35_000 * k,
     "passwords with a # before an IDN host repeated": (k) => 35_000 * k,
+    "quoted URLs with a quote in the password": (k) => 30_000 * k,
   };
 
   it.each(AC12_SHAPES)("handles the AC-12 shapes in every locator and the guard scan: %s (full size and 1/8)", (name, make) => {
