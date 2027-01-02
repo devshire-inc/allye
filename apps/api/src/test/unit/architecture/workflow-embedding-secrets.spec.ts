@@ -1,7 +1,9 @@
 import { spawnSync } from 'child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { generateKeyPairSync } from 'crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
 
 /**
  * ALY-38.8 / D-60 (reflection, offline, deterministic).
@@ -32,7 +34,7 @@ const FLAGS = ['LLM_CHAT_PROVIDER', 'EMBEDDING_PROVIDER', 'EMBEDDING_V2_PROVIDER
  */
 const ALLOWED_SECRETS: Record<string, string[]> = {
   [HML]: [
-    'API_JWT_PRIVATE_KEY', 'DATABASE_URL_HML', 'EDGE_PROXY_SECRET_HML', 'ENCRYPTION_KEY', 'ENCRYPTION_KEY_PREVIOUS', 'GOOGLE_AI_API_KEY',
+    'API_JWT_PRIVATE_KEY', 'BILLING_REQUEST_SIGNING_KEY', 'DATABASE_URL_HML', 'EDGE_PROXY_SECRET_HML', 'ENCRYPTION_KEY', 'ENCRYPTION_KEY_PREVIOUS', 'GOOGLE_AI_API_KEY',
     'MIGRATION_DATABASE_URL_HML', 'OAUTH_COOKIE_KEYS_HML', 'OAUTH_INTERNAL_RESOURCE_HML',
     'OAUTH_ISSUER_URL_HML', 'OAUTH_JWKS_HML', 'LIVE_REQUEST_NONCE_KEY_HML', 'VAPID_PRIVATE_KEY_HML', 'VAPID_PUBLIC_KEY_HML', 'VAPID_SUBJECT_HML', 'OAUTH_MCP_CLIENT_SECRET_HML',
     'OAUTH_MCP_RESOURCES_HML', 'RAILWAY_SERVICE_ID', 'RAILWAY_TOKEN_HML', 'RESEND_API_KEY', 'TURNSTILE_SECRET_KEY',
@@ -41,7 +43,7 @@ const ALLOWED_SECRETS: Record<string, string[]> = {
     ...OPENROUTER_SECRETS,
   ],
   [PROD]: [
-    'API_JWT_PRIVATE_KEY', 'DATABASE_URL_PROD', 'EDGE_PROXY_SECRET_PROD', 'ENCRYPTION_KEY', 'ENCRYPTION_KEY_PREVIOUS', 'GOOGLE_AI_API_KEY',
+    'API_JWT_PRIVATE_KEY', 'BILLING_REQUEST_SIGNING_KEY', 'DATABASE_URL_PROD', 'EDGE_PROXY_SECRET_PROD', 'ENCRYPTION_KEY', 'ENCRYPTION_KEY_PREVIOUS', 'GOOGLE_AI_API_KEY',
     'MIGRATION_DATABASE_URL_PROD', 'OAUTH_COOKIE_KEYS_PROD', 'OAUTH_JWKS_PROD', 'LIVE_REQUEST_NONCE_KEY_PROD', 'VAPID_PRIVATE_KEY_PROD', 'VAPID_PUBLIC_KEY_PROD', 'VAPID_SUBJECT_PROD',
     'OAUTH_MCP_CLIENT_SECRET_PROD', 'RAILWAY_SERVICE_ID', 'RAILWAY_TOKEN_PROD', 'RESEND_API_KEY', 'TURNSTILE_SECRET_KEY',
     'SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY', 'SUPABASE_ANON_KEY_PROD',
@@ -57,7 +59,7 @@ const SECRET_REF = /OPENROUTER_API_KEY|OPENROUTER_USER_HASH_SALT|openrouter_api_
 const NAMES_ONLY = /^([A-Z][A-Z0-9_]* )+\\$/;
 
 /** These have a check of their own in an earlier step. */
-const OWN_CHECK = /^(API_JWT_|TRUST_PROXY_HOPS|SKILL_)/;
+const OWN_CHECK = /^(API_JWT_|TRUST_PROXY_HOPS|SKILL_|(BILLING_URL|BILLING_ENTITLEMENT_PUBLIC_KEYS|BILLING_READ_ONLY_ENFORCED|BILLING_REQUEST_SIGNING_KEY)$)/;
 
 /** Every such line must match exactly one of these shapes (allowlist). */
 const ALLOWED_LINES: RegExp[] = [
@@ -902,5 +904,106 @@ describe('deploy workflow symmetry (D-60)', () => {
   it('hml and prod carry identical OpenRouter secret handling', () => {
     expect(norm(HML).length).toBeGreaterThan(0);
     expect(norm(PROD)).toEqual(norm(HML));
+  });
+});
+
+/** ALY-380 (BR-09, D-142): all four billing settings or none; only these four names may be missing. */
+describe.each([HML, PROD])('%s billing settings, executed (ALY-380)', (rel) => {
+  const yml = read(rel);
+  const list = steps(yml);
+  const position = (prefix: string) => list.findIndex((s) => s.name.startsWith(prefix));
+  const shell = (block: string): string => runScript(block).split('\n').slice(1).map((l) => l.replace(/^ {10}/, '')).join('\n');
+  const check = list[position('Check billing deploy settings')]?.block ?? '';
+  const NAMES = ['BILLING_URL', 'BILLING_ENTITLEMENT_PUBLIC_KEYS', 'BILLING_READ_ONLY_ENFORCED', 'BILLING_REQUEST_SIGNING_KEY'];
+
+  const request = generateKeyPairSync('ed25519').privateKey.export({ format: 'jwk' });
+  const good: Record<string, string> = {
+    BILLING_URL: 'https://billing.example.test',
+    BILLING_ENTITLEMENT_PUBLIC_KEYS: JSON.stringify([{ kid: 'k1', generation: 1, x: generateKeyPairSync('ed25519').publicKey.export({ format: 'jwk' }).x }]),
+    BILLING_READ_ONLY_ENFORCED: 'false',
+    BILLING_REQUEST_SIGNING_KEY: JSON.stringify({ ...request, kid: 'r1' }),
+  };
+
+  /** A folder like the one of the job: the build of the three files that the check loads. */
+  let dir: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'wf-billing-'));
+    for (const file of ['config/billing', 'config/deployment', 'modules/oauth/oauth.config']) {
+      const out = join(dir, 'dist', `${file}.js`);
+      mkdirSync(dirname(out), { recursive: true });
+      const options = { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 };
+      writeFileSync(out, transpileModule(read(`src/${file}.ts`), { compilerOptions: options }).outputText);
+    }
+    writeFileSync(join(dir, 'railway'), [
+      '#!/bin/sh',
+      'printf "ARGS:%s\\n" "$*" >> "$LOG"',
+      'case "$*" in *--stdin*) printf "STDIN:%s\\n" "$(cat)" >> "$LOG";; esac',
+      '',
+    ].join('\n'), { mode: 0o755 });
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const runCheck = (settings: Record<string, string>) => {
+    const r = spawnSync('bash', ['-c', shell(check)], { cwd: dir, env: { PATH: process.env.PATH, ...settings }, encoding: 'utf8' });
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+
+  it('has its own check after the build and before the migrations, and the key comes only from secrets.*', () => {
+    const at = position('Check billing deploy settings');
+    expect(at).toBeGreaterThan(position('Build application'));
+    expect(at).toBeLessThan(position('DB migrations: status'));
+    expect(check).not.toMatch(/^\s*if:|continue-on-error/m);
+    expect(runScript(check)).not.toContain('${{');
+    for (const block of [check, railwayStep(yml)]) {
+      for (const name of NAMES) {
+        const from = name === 'BILLING_REQUEST_SIGNING_KEY' ? 'secrets' : 'vars';
+        expect(block).toContain(`          ${name}: \${{ ${from}.${name} }}\n`);
+      }
+    }
+    expect(yml).not.toMatch(/vars\.BILLING_REQUEST_SIGNING_KEY|secrets\.BILLING_(URL|ENTITLEMENT|READ)/);
+  });
+
+  it('passes with all four, and with none: the word unset is silent, a missing name warns', () => {
+    expect(runCheck(good)).toEqual({ status: 0, out: '' });
+    expect(runCheck(Object.fromEntries(NAMES.map((name) => [name, ' unset\n'])))).toEqual({ status: 0, out: '' });
+    const missing = runCheck({});
+    expect(missing.status).toBe(0);
+    expect(missing.out.trim().split('\n')).toEqual(NAMES.map((name) => `::warning::${name} is not in the GitHub environment; it counts as unset`));
+  });
+
+  it.each(NAMES)('stops when only %s is unset or missing, and when its value is wrong, without showing a value', (name) => {
+    for (const settings of [{ ...good, [name]: 'unset' }, { ...good, [name]: '' }, { ...good, [name]: 'sentinel-value' }]) {
+      const r = runCheck(settings);
+      expect(r.status).toBe(1);
+      expect(r.out).toMatch(new RegExp(`::error::.*${name}`));
+      for (const value of [...Object.values(good).filter((v) => v.length > 8), 'sentinel-value', String(request.d)]) expect(r.out).not.toContain(value);
+    }
+  });
+
+  const runSend = (settings: Record<string, string>) => {
+    const step = railwayStep(yml);
+    const log = join(dir, 'log');
+    rmSync(log, { force: true });
+    const env: Record<string, string> = { PATH: `${dir}:${process.env.PATH}`, LOG: log };
+    for (const [, k] of step.matchAll(/^ {10}([A-Z0-9_]+): \$\{\{/gm)) env[k] = OWN_CHECK.test(k) ? '' : 'unset';
+    for (const [k] of step.slice(step.indexOf('for name in'), step.indexOf('; do')).matchAll(/\b[A-Z][A-Z0-9_]+\b/g)) env[k] = 'x';
+    const r = spawnSync('bash', ['-c', shell(step)], { env: { ...env, ...settings }, encoding: 'utf8', input: '' });
+    return { status: r.status, out: `${r.stdout}${r.stderr}`, calls: readFileSync(log, 'utf8') };
+  };
+
+  it('sends the three variables together and the key on stdin only, masked first', () => {
+    const r = runSend({ ...good, BILLING_URL: ` ${good.BILLING_URL}\n` });
+    expect(r.status).toBe(0);
+    for (const name of NAMES.slice(0, 3)) expect(r.calls).toContain(` ${name}=${good[name]} `);
+    expect(r.calls).toContain(`ARGS:variable set BILLING_REQUEST_SIGNING_KEY --stdin --service x --skip-deploys\nSTDIN:${good.BILLING_REQUEST_SIGNING_KEY}\n`);
+    expect(r.calls).not.toContain('BILLING_REQUEST_SIGNING_KEY=');
+    expect(r.out).toContain(`::add-mask::${good.BILLING_REQUEST_SIGNING_KEY}`);
+    expect(r.out.split('\n').filter((l) => !l.startsWith('::add-mask::')).join('\n')).not.toContain(String(request.d));
+  });
+
+  it.each([['missing', ''], ['unset', ' unset ']])('sends nothing of billing when all four are %s', (_label, value) => {
+    const r = runSend(Object.fromEntries(NAMES.map((name) => [name, value])));
+    expect(r.status).toBe(0);
+    expect(r.calls).not.toContain('BILLING_');
   });
 });

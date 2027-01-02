@@ -1061,8 +1061,38 @@ model Tenant {
   projects             Project[]
   user_tenant_settings UserTenantSettings[]
   auth_pats            AuthPat[]
+  entitlement          OrganizationEntitlement?
 
   @@map("tenants")
+}
+
+/// ALY-380 (D-142): what the newest signed statement of the billing service says about the organization. The columns of the statement
+/// are empty when there is none. Row level security and the value rules are maintained by db/migrations.
+model OrganizationEntitlement {
+  tenant_id         String    @id
+  revision          Int?
+  generation        Int?
+  issued_at         DateTime?
+  checked_at        DateTime?
+  plan              String?
+  live              Boolean?
+  interval          String?
+  seats             Int?
+  period_ends_at    DateTime?
+  cancels_at        DateTime?
+  past_due          Boolean?
+  grace_started_at  DateTime?
+  read_only_at      DateTime?
+  reason            String?
+  statement         String?
+  received_at       DateTime?
+  pending_seats     Int?
+  pending_seats_at  DateTime?
+  checkout_asked_at DateTime?
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@map("organization_entitlements")
 }
 
 model TenantSettings {

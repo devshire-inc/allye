@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { statementSigner } from '../../support/statement-signer.js';
+import { PlanUsageRepository } from '../../../common/plan-limits/plan-usage.repository.js';
+import { EntitlementRepository } from '../../../modules/billing/entitlement.repository.js';
+import { EntitlementService } from '../../../modules/billing/entitlement.service.js';
 import { LoggerService } from '../../../common/logging/logger.service.js';
 import { PlanLimitsService } from '../../../common/plan-limits/plan-limits.service.js';
 import { PrismaService } from '../../../database/prisma.service.js';
@@ -106,5 +110,100 @@ describeDb('the people limit on every way to join (ALY-342)', () => {
     await limitPeople(4);
     for (const email of [attached.email, back.email]) await join({ email }).catch(() => undefined);
     expect((await members()).map((m) => m.user_id)).toEqual(expect.arrayContaining([attached.userId, back.userId]));
+  });
+
+  /** ALY-380 BR-02, BR-03, AC-05, AC-06: the organization pays for seats; the plan it is on has no people limit. */
+  describe('with paid seats', () => {
+    const { settings, statement } = statementSigner();
+    const usage = new PlanUsageRepository();
+    const entitlements = new EntitlementService(new EntitlementRepository(prisma), usage, settings);
+    let revision = 0;
+    const addedPlans: string[] = [];
+    const buy = (seats: number) => entitlements.apply(statement(org, { seats, revision: (revision += 1) }));
+    const askFor = (pending_seats: number | null) =>
+      prisma.organizationEntitlement.update({ where: { tenant_id: org }, data: { pending_seats, pending_seats_at: pending_seats === null ? null : new Date() } });
+    const code = (join$: Promise<unknown>) => join$.then(() => 'joined', (error) => [error.getResponse().code, error.getResponse().details]);
+    const people = async () => (await members()).length;
+
+    beforeAll(async () => {
+      for (const [name, type, limit_value] of [['Free', 'free', 1], ['Paid', 'paid', null]] as const) {
+        if (await prisma.plan.findUnique({ where: { name } })) continue;
+        await prisma.plan.create({ data: { name, type, plan_features: { create: { feature_name: 'max_members', limit_value } } } });
+        addedPlans.push(name);
+      }
+    });
+    afterAll(async () => {
+      // the organizations of this file are removed after this; they only leave the plan here
+      await prisma.tenant.updateMany({ where: { id: { in: [...tracker.tenantIds] }, plan: { name: { in: addedPlans } } }, data: { plan_id: planId } });
+      await prisma.planFeature.deleteMany({ where: { plan: { name: { in: addedPlans } } } });
+      await prisma.plan.deleteMany({ where: { name: { in: addedPlans } } });
+    });
+
+    it('AC-05: refuses the fourth person of 3 seats, and takes that person after a fourth seat is paid', async () => {
+      world(1);
+      await buy(3);
+      await join();
+      await join();
+      expect(await code(join())).toEqual(['PLAN_LIMIT_REACHED', { feature: 'max_members', limit: 3, current: 3 }]);
+      await buy(4);
+      expect(await code(join())).toBe('joined');
+      expect(await people()).toBe(4);
+    });
+
+    it('two invites for the last seat: one works', async () => {
+      world(2);
+      await buy(2);
+      const answers = await Promise.all([code(join()), code(join())]);
+      expect(answers).toContain('joined');
+      expect(await people()).toBe(2);
+    });
+
+    it('AC-06: a request for fewer seats counts at once, and a refused one gives the paid number back', async () => {
+      world(1);
+      await buy(5);
+      await join();
+      await askFor(2);
+      expect(await code(join())).toEqual(['PLAN_LIMIT_REACHED', { feature: 'max_members', limit: 2, current: 2 }]);
+      await askFor(null);
+      expect(await code(join())).toBe('joined');
+    });
+
+    it('a statement with fewer seats and an invite at the same moment never end with more people than seats and no refusal', async () => {
+      world(1);
+      await buy(3);
+      await join();
+      const [, answer] = await Promise.all([buy(2), code(join())]);
+      // the invite was first, or it is refused with the new number
+      expect(answer === 'joined' ? await people() : answer).toEqual(answer === 'joined' ? 3 : ['PLAN_LIMIT_REACHED', { feature: 'max_members', limit: 2, current: 2 }]);
+      expect(await code(join())).toMatchObject(['PLAN_LIMIT_REACHED', { limit: 2 }]);
+    });
+
+    it('the first payment and an invite at the same moment: the plan without a limit never counts alone', async () => {
+      world(1);
+      await limitPeople(1);
+      let invite: Promise<unknown> = Promise.resolve();
+      await prisma.$transaction(async (tx) => {
+        await usage.lock(tx, org, 'max_members');
+        await prisma.tenant.update({ where: { id: org }, data: { plan: { connect: { name: 'Paid' } } } });
+        invite = code(prisma.$transaction((own) => new PlanLimitsService(prisma).assertRoom(own, { tenantId: org, feature: 'max_members' })));
+        for (let i = 0; i < 100; i += 1) {
+          const [{ n }] = await prisma.$queryRaw<Array<{ n: number }>>`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`;
+          if (n > 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        await tx.organizationEntitlement.create({ data: { tenant_id: org, plan: 'team', seats: 1, interval: 'month' } });
+      });
+      expect(await invite).toEqual(['PLAN_LIMIT_REACHED', { feature: 'max_members', limit: 1, current: 1 }]);
+    });
+
+    it('the usage answer shows the same number as the refusal', async () => {
+      const line = async () => (await new PlanLimitsService(prisma).readUsage(org, randomUUID())).find((l) => l.feature === 'max_members');
+      await buy(5);
+      expect(await line()).toEqual({ feature: 'max_members', used: 1, limit: 5 });
+      await askFor(3);
+      expect(await line()).toEqual({ feature: 'max_members', used: 1, limit: 3 });
+      await entitlements.apply(statement(org, { plan: 'none', revision: (revision += 1) }));
+      expect(await line()).toEqual({ feature: 'max_members', used: 1, limit: 1 });
+    });
   });
 });

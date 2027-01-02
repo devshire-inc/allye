@@ -57,6 +57,19 @@ export class PlanUsageRepository {
     });
   }
 
+  /**
+   * How many people a paying organization may have (ALY-380 BR-02, BR-03): its paid seats, or the lower number that was asked for and has
+   * no answer yet. `null` when its stored statement does not say that it pays: the limit of the plan applies.
+   */
+  async findSeats(db: PlanDb, tenantId: string): Promise<number | null> {
+    const row = await db.organizationEntitlement.findUnique({
+      where: { tenant_id: tenantId },
+      select: { plan: true, seats: true, pending_seats: true },
+    });
+    if (row?.plan !== "team" || row.seats === null) return null;
+    return Math.min(row.seats, row.pending_seats ?? row.seats);
+  }
+
   /** Until the transaction ends, no other creation counts the same limit of the same organization (or person). */
   async lock(tx: PlanDb, tenantId: string, feature: PlanFeatureName, userId?: string): Promise<void> {
     const [setting] = await tx.$queryRaw<Array<{ isolation: string }>>(Prisma.sql`

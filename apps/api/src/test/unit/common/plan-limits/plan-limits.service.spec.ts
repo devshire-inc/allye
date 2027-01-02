@@ -10,11 +10,12 @@ import { answerPlanBusy, PlanLimitsService } from "../../../../common/plan-limit
 
 const MB = 1048576;
 
-function setup(row: { limit_value: number | null; is_enabled: boolean } | null | Error) {
+function setup(row: { limit_value: number | null; is_enabled: boolean } | null | Error, entitlement: object | null = null, deployment?: "cloud" | "self_hosted") {
   const findFirst = row instanceof Error ? jest.fn().mockRejectedValue(row) : jest.fn().mockResolvedValue(row);
   const count = jest.fn();
-  const service = new PlanLimitsService({ planFeature: { findFirst }, tenantUser: { count } } as any);
-  return { service, findFirst, count };
+  const findUnique = jest.fn().mockResolvedValue(entitlement);
+  const service = new PlanLimitsService({ planFeature: { findFirst }, tenantUser: { count }, organizationEntitlement: { findUnique } } as any, deployment);
+  return { service, findFirst, count, findUnique };
 }
 
 async function refusal(promise: Promise<unknown>): Promise<any> {
@@ -71,6 +72,49 @@ describe("PlanLimitsService", () => {
       await expect(
         within(service, { tenantId: "t1", feature: PLAN_FEATURES.MAX_TEAMS, current: 0 }),
       ).rejects.toThrow("db down");
+    });
+  });
+
+  // ALY-380 BR-02, BR-03, BR-07
+  describe("the people limit of an organization that pays", () => {
+    const UNLIMITED = { limit_value: null, is_enabled: true };
+    const team = (seats: number, pending_seats: number | null = null) => ({ plan: "team", seats, pending_seats });
+
+    it.each([
+      ["its paid seats, although the plan itself has no limit", team(5), 5],
+      ["the lower number while a request for fewer seats runs", team(5, 3), 3],
+      ["never a higher number than what is paid", team(3, 5), 3],
+      ["the limit of the plan without a statement", null, null],
+      ["the limit of the plan when only a payment page was asked for", { plan: null, seats: null, pending_seats: null }, null],
+      ["the limit of the plan when the statement says none", { plan: "none", seats: null, pending_seats: null }, null],
+    ])("is %s", async (_label, entitlement, limit) => {
+      await expect(setup(UNLIMITED, entitlement).service.resolveLimit("t1", PLAN_FEATURES.MAX_MEMBERS)).resolves.toBe(limit);
+    });
+
+    it("counts for people only, and only in the cloud", async () => {
+      const cloud = setup({ limit_value: 9, is_enabled: true }, team(2));
+      await expect(cloud.service.resolveLimit("t1", PLAN_FEATURES.MAX_TEAMS)).resolves.toBe(9);
+      const own = setup(UNLIMITED, team(2), "self_hosted");
+      await expect(own.service.resolveLimit("t1", PLAN_FEATURES.MAX_MEMBERS)).resolves.toBeNull();
+      expect(cloud.findUnique).not.toHaveBeenCalled();
+      expect(own.findUnique).not.toHaveBeenCalled();
+    });
+
+    it("the refusal says to add a seat", async () => {
+      const refuse = async (seats: number, people: number, increment?: number) => {
+        const { service, count } = setup(UNLIMITED, team(seats));
+        count.mockResolvedValue(people);
+        return refusal(service.assertRoomEarly({ tenantId: "t1", feature: PLAN_FEATURES.MAX_MEMBERS, increment }));
+      };
+      expect(await refuse(3, 3)).toEqual({
+        code: "PLAN_LIMIT_REACHED",
+        message: "Your organization has 3 seats, and 3 active or invited people use them. Remove a member or add a seat.",
+        details: { feature: "max_members", limit: 3, current: 3 },
+      });
+      expect((await refuse(1, 1)).message).toBe("Your organization has 1 seat, and 1 active or invited person uses it. Remove a member or add a seat.");
+      expect((await refuse(5, 4, 3)).message).toBe(
+        "Your organization has 5 seats, and 4 active or invited people use them. You asked for 3 more and 1 fits. Remove a member or add a seat.",
+      );
     });
   });
 

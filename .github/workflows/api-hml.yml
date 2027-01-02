@@ -140,6 +140,31 @@ jobs:
             exit 1
           fi
 
+      # All four or none. Only for these four a missing name counts as unset, with a warning: billing is then off. The values get the
+      # same check as at the start of the API, from the build above; it names a setting and never its value.
+      - name: Check billing deploy settings
+        env:
+          BILLING_URL: ${{ vars.BILLING_URL }}
+          BILLING_ENTITLEMENT_PUBLIC_KEYS: ${{ vars.BILLING_ENTITLEMENT_PUBLIC_KEYS }}
+          BILLING_READ_ONLY_ENFORCED: ${{ vars.BILLING_READ_ONLY_ENFORCED }}
+          BILLING_REQUEST_SIGNING_KEY: ${{ secrets.BILLING_REQUEST_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+
+          for name in BILLING_URL BILLING_ENTITLEMENT_PUBLIC_KEYS BILLING_READ_ONLY_ENFORCED BILLING_REQUEST_SIGNING_KEY; do
+            value="$(printf '%s' "${!name:-}" | tr -d '[:space:]')"
+            if [ -z "$value" ]; then echo "::warning::$name is not in the GitHub environment; it counts as unset"; fi
+            if [ -z "$value" ] || [ "$value" = unset ]; then export "$name="; fi
+          done
+          node -e '
+            try {
+              require("./dist/config/billing.js").parseBillingSettings(process.env);
+            } catch (error) {
+              console.log(`::error::${error.message}`);
+              process.exit(1);
+            }
+          '
+
       - name: Install Railway CLI
         # The version of the lockfile, installed by bun install. The package downloads the program itself, which no
         # lockfile covers: SHA256 is the file "railway" in railway-v<VERSION>-x86_64-unknown-linux-musl.tar.gz of the
@@ -249,6 +274,12 @@ jobs:
           SIGNUP_OPEN: ${{ vars.SIGNUP_OPEN }}
           # Daily AI budget: count or enforce.
           AI_BUDGET_MODE: ${{ vars.AI_BUDGET_MODE }}
+          # Team billing; checked in a step of its own. Storing unset does not remove a value already on Railway: to turn billing off,
+          # delete all four on the Railway service too.
+          BILLING_URL: ${{ vars.BILLING_URL }}
+          BILLING_ENTITLEMENT_PUBLIC_KEYS: ${{ vars.BILLING_ENTITLEMENT_PUBLIC_KEYS }}
+          BILLING_READ_ONLY_ENFORCED: ${{ vars.BILLING_READ_ONLY_ENFORCED }}
+          BILLING_REQUEST_SIGNING_KEY: ${{ secrets.BILLING_REQUEST_SIGNING_KEY }}
           # Edge proxy shared secret (ALY-200 D-03); optional, one or two comma-separated values.
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET_HML }}
           # The limits against abuse (ALPHA_WAVE_CAP, LLM_LIMITER_*, LLM_TENANT_*, OPENROUTER_MAX_PRICE_*,
@@ -314,6 +345,12 @@ jobs:
               exit 1
             fi
             if [ "$(trim_value "${!setting}")" = unset ]; then printf -v "$setting" '%s' ''; fi
+          done
+
+          # "Check billing deploy settings" checked these four; only for them a missing name counts as unset.
+          for setting in BILLING_URL BILLING_ENTITLEMENT_PUBLIC_KEYS BILLING_READ_ONLY_ENFORCED BILLING_REQUEST_SIGNING_KEY; do
+            printf -v "$setting" '%s' "$(trim_value "${!setting:-}")"
+            if [ "${!setting}" = unset ]; then printf -v "$setting" '%s' ''; fi
           done
 
           chat_provider="$(trim_value "$LLM_CHAT_PROVIDER")"
@@ -498,6 +535,9 @@ jobs:
           if [ -n "$TURNSTILE_SECRET_KEY" ]; then
             set_secret TURNSTILE_SECRET_KEY
           fi
+          if [ -n "$BILLING_REQUEST_SIGNING_KEY" ]; then
+            set_secret BILLING_REQUEST_SIGNING_KEY
+          fi
           # EDGE_PROXY_SECRET (ALY-200 D-03, AC-05): one value, or two separated by a comma during a
           # rotation. Trimmed; when non-empty every comma-separated value is masked, then the whole
           # string is sent with set_secret (stdin only). When empty nothing is sent and the deploy goes on.
@@ -581,6 +621,9 @@ jobs:
           set_optional_variable CHALLENGE_PAGE_URL "$CHALLENGE_PAGE_URL"
           set_optional_variable SIGNUP_OPEN "$signup_open"
           set_optional_variable AI_BUDGET_MODE "$ai_budget_mode"
+          set_optional_variable BILLING_URL "$BILLING_URL"
+          set_optional_variable BILLING_ENTITLEMENT_PUBLIC_KEYS "$BILLING_ENTITLEMENT_PUBLIC_KEYS"
+          set_optional_variable BILLING_READ_ONLY_ENFORCED "$BILLING_READ_ONLY_ENFORCED"
           set_optional_variable EMBEDDING_CANARY_INTERVAL_MS "$EMBEDDING_CANARY_INTERVAL_MS"
           set_optional_variable EMBEDDING_V2_PROVIDER "$EMBEDDING_V2_PROVIDER"
           # Always written (never "optional"): an unset/empty GitHub variable means v1,

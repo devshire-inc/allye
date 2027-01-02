@@ -194,6 +194,20 @@ describeDb('account deletion: tenant purge, audit scrub, invite revocation (ALY-
     }
   }, 60_000);
 
+  it('ALY-380: removes the entitlement of the organization and of no other', async () => {
+    const seeded = await seedPopulatedTenant();
+    const other = await seedUserTenantMembership(prisma, tracker);
+    await prisma.organizationEntitlement.createMany({
+      data: [seeded.tenantId, other.tenantId].map((tenant_id) => ({ tenant_id, checkout_asked_at: new Date('2027-01-10T12:00:00Z') })),
+    });
+
+    const result = await run(seeded.userId);
+
+    expect(result.counts).toMatchObject({ OrganizationEntitlement: 1 });
+    const left = await prisma.organizationEntitlement.findMany({ where: { tenant_id: { in: [seeded.tenantId, other.tenantId] } } });
+    expect(left.map((row) => row.tenant_id)).toEqual([other.tenantId]);
+  }, 60_000);
+
   it('BR-06 / AC-06: scrubs ip, user agent and values of the user audit rows and keeps action, entity and timestamps', async () => {
     const seeded = await seedPopulatedTenant();
     const other = await seedUserTenantMembership(prisma, tracker);

@@ -59,6 +59,7 @@ import { HookCredentialsModule } from "./access/hook-credentials/hook-credential
 import { PlanLimitsModule } from "./common/plan-limits/plan-limits.module.js";
 import { AuthBridgeModule } from "./access/auth-bridge/auth-bridge.module.js";
 import { WaitlistModule } from "./access/waitlist/waitlist.module.js";
+import { BillingModule } from "./modules/billing/billing.module.js";
 import { AccountModule } from "./modules/account/account.module.js";
 
 @Module({
@@ -112,6 +113,7 @@ import { AccountModule } from "./modules/account/account.module.js";
     AuthBridgeModule,
     WaitlistModule,
     AccountModule,
+    BillingModule,
     AgentRunsModule,
     LiveModule,
     TermsModule,

@@ -4063,6 +4063,18 @@
     "coverageId": null
   },
   {
+    "key": "POST /api/entitlements",
+    "controller": "EntitlementController",
+    "handler": "receive",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: takes a statement signed by the billing service; verifyEntitlementStatement checks signature, addresses and time, and EntitlementService.apply writes only the organization it names; refused ones are counted per address by RefusedStatementLimiter",
+    "coverageId": null
+  },
+  {
     "key": "POST /api/epics",
     "controller": "EpicsController",
     "handler": "create",

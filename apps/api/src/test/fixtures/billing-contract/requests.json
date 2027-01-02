@@ -1,0 +1,141 @@
+{
+  "now": "2027-01-10T12:00:00Z",
+  "issuer": "https://api.example.test",
+  "audience": "https://billing.example.test",
+  "key": {
+    "kid": "example-api-1",
+    "x": "1iNq6qMvwuey75jWRMSdF90B1oOoAEYQbr2gckSzOG4"
+  },
+  "requests": [
+    {
+      "name": "ask for a payment page",
+      "method": "POST",
+      "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/checkout",
+      "body": "{\"interval\":\"month\",\"seats\":3,\"people\":2,\"name\":\"Example\",\"email\":\"manager@example.test\"}",
+      "claims": {
+        "iss": "https://api.example.test",
+        "aud": "https://billing.example.test",
+        "iat": 1799582400,
+        "exp": 1799582460,
+        "jti": "example-request-1",
+        "organization": "6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10",
+        "actor": "0d0e3c52-52f7-4a43-8a36-7d6d1a1f9b21",
+        "method": "POST",
+        "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/checkout",
+        "bodySha256": "JqD4Du-7T1gq5fUsa9nStxFKvc09qR506M7XQYRAD70"
+      },
+      "authorization": "Bearer eyJhbGciOiJFZERTQSIsInR5cCI6ImFsbHllLWJpbGxpbmctcmVxdWVzdCtqd3QiLCJraWQiOiJleGFtcGxlLWFwaS0xIn0.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLnRlc3QiLCJhdWQiOiJodHRwczovL2JpbGxpbmcuZXhhbXBsZS50ZXN0IiwiaWF0IjoxNzk5NTgyNDAwLCJleHAiOjE3OTk1ODI0NjAsImp0aSI6ImV4YW1wbGUtcmVxdWVzdC0xIiwib3JnYW5pemF0aW9uIjoiNmYxZjRkMGUtNmMwYi00ZjNhLTlkNTUtM2QxYTBmMmI3YzEwIiwiYWN0b3IiOiIwZDBlM2M1Mi01MmY3LTRhNDMtOGEzNi03ZDZkMWExZjliMjEiLCJtZXRob2QiOiJQT1NUIiwicGF0aCI6Ii92MS9vcmdhbml6YXRpb25zLzZmMWY0ZDBlLTZjMGItNGYzYS05ZDU1LTNkMWEwZjJiN2MxMC9jaGVja291dCIsImJvZHlTaGEyNTYiOiJKcUQ0RHUtN1QxZ3E1ZlVzYTluU3R4Rkt2YzA5cVI1MDZNN1hRWVJBRDcwIn0.xV61NzhnuxX9HEZHFUiSgconLF0GntbVP9ZkW7oWfuHq5OBSMOlsns9GlHvu2K3uaYhde-71Rbjk-67zx2ZoDQ"
+    },
+    {
+      "name": "preview a change",
+      "method": "POST",
+      "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/change/preview",
+      "body": "{\"seats\":5,\"people\":2}",
+      "claims": {
+        "iss": "https://api.example.test",
+        "aud": "https://billing.example.test",
+        "iat": 1799582400,
+        "exp": 1799582460,
+        "jti": "example-request-2",
+        "organization": "6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10",
+        "actor": "0d0e3c52-52f7-4a43-8a36-7d6d1a1f9b21",
+        "method": "POST",
+        "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/change/preview",
+        "bodySha256": "MJG4xZmS4ZEf1grl1EIM34hlThysehb3TenPYkgnFdY"
+      },
+      "authorization": "Bearer eyJhbGciOiJFZERTQSIsInR5cCI6ImFsbHllLWJpbGxpbmctcmVxdWVzdCtqd3QiLCJraWQiOiJleGFtcGxlLWFwaS0xIn0.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLnRlc3QiLCJhdWQiOiJodHRwczovL2JpbGxpbmcuZXhhbXBsZS50ZXN0IiwiaWF0IjoxNzk5NTgyNDAwLCJleHAiOjE3OTk1ODI0NjAsImp0aSI6ImV4YW1wbGUtcmVxdWVzdC0yIiwib3JnYW5pemF0aW9uIjoiNmYxZjRkMGUtNmMwYi00ZjNhLTlkNTUtM2QxYTBmMmI3YzEwIiwiYWN0b3IiOiIwZDBlM2M1Mi01MmY3LTRhNDMtOGEzNi03ZDZkMWExZjliMjEiLCJtZXRob2QiOiJQT1NUIiwicGF0aCI6Ii92MS9vcmdhbml6YXRpb25zLzZmMWY0ZDBlLTZjMGItNGYzYS05ZDU1LTNkMWEwZjJiN2MxMC9jaGFuZ2UvcHJldmlldyIsImJvZHlTaGEyNTYiOiJNSkc0eFptUzRaRWYxZ3JsMUVJTTM0aGxUaHlzZWhiM1RlblBZa2duRmRZIn0.TxEH5RTUZzKwSvt_DaFWf0LbJ97E9Z-BteOu5J8NZKs7Zx8-0FzrqOeMjgN1A9qkLAPvVmMtqwtJRfUwK0VYAw"
+    },
+    {
+      "name": "make the change",
+      "method": "POST",
+      "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/change",
+      "body": "{\"previewId\":\"example-preview\",\"seats\":5,\"people\":2}",
+      "claims": {
+        "iss": "https://api.example.test",
+        "aud": "https://billing.example.test",
+        "iat": 1799582400,
+        "exp": 1799582460,
+        "jti": "example-request-3",
+        "organization": "6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10",
+        "actor": "0d0e3c52-52f7-4a43-8a36-7d6d1a1f9b21",
+        "method": "POST",
+        "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/change",
+        "bodySha256": "gtqBbZQWqyOPEqS3_KPKIlw9cb4ARPshwh9c3sstiDQ"
+      },
+      "authorization": "Bearer eyJhbGciOiJFZERTQSIsInR5cCI6ImFsbHllLWJpbGxpbmctcmVxdWVzdCtqd3QiLCJraWQiOiJleGFtcGxlLWFwaS0xIn0.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLnRlc3QiLCJhdWQiOiJodHRwczovL2JpbGxpbmcuZXhhbXBsZS50ZXN0IiwiaWF0IjoxNzk5NTgyNDAwLCJleHAiOjE3OTk1ODI0NjAsImp0aSI6ImV4YW1wbGUtcmVxdWVzdC0zIiwib3JnYW5pemF0aW9uIjoiNmYxZjRkMGUtNmMwYi00ZjNhLTlkNTUtM2QxYTBmMmI3YzEwIiwiYWN0b3IiOiIwZDBlM2M1Mi01MmY3LTRhNDMtOGEzNi03ZDZkMWExZjliMjEiLCJtZXRob2QiOiJQT1NUIiwicGF0aCI6Ii92MS9vcmdhbml6YXRpb25zLzZmMWY0ZDBlLTZjMGItNGYzYS05ZDU1LTNkMWEwZjJiN2MxMC9jaGFuZ2UiLCJib2R5U2hhMjU2IjoiZ3RxQmJaUVdxeU9QRXFTM19LUEtJbHc5Y2I0QVJQc2h3aDljM3NzdGlEUSJ9.tns959nuM7lF3uzhJhw7X52xfaf1YPNfGMpFeDaza7By1OcxoXh1ttWfUbwJSu85jS72M3QQzTj_a7nhEZpcCA"
+    },
+    {
+      "name": "open the portal",
+      "method": "POST",
+      "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/portal",
+      "body": "{}",
+      "claims": {
+        "iss": "https://api.example.test",
+        "aud": "https://billing.example.test",
+        "iat": 1799582400,
+        "exp": 1799582460,
+        "jti": "example-request-4",
+        "organization": "6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10",
+        "actor": "0d0e3c52-52f7-4a43-8a36-7d6d1a1f9b21",
+        "method": "POST",
+        "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/portal",
+        "bodySha256": "RBNvo1WzZ4oRRq0W9-hknpT7T8If536DEMBg9hyq_4o"
+      },
+      "authorization": "Bearer eyJhbGciOiJFZERTQSIsInR5cCI6ImFsbHllLWJpbGxpbmctcmVxdWVzdCtqd3QiLCJraWQiOiJleGFtcGxlLWFwaS0xIn0.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLnRlc3QiLCJhdWQiOiJodHRwczovL2JpbGxpbmcuZXhhbXBsZS50ZXN0IiwiaWF0IjoxNzk5NTgyNDAwLCJleHAiOjE3OTk1ODI0NjAsImp0aSI6ImV4YW1wbGUtcmVxdWVzdC00Iiwib3JnYW5pemF0aW9uIjoiNmYxZjRkMGUtNmMwYi00ZjNhLTlkNTUtM2QxYTBmMmI3YzEwIiwiYWN0b3IiOiIwZDBlM2M1Mi01MmY3LTRhNDMtOGEzNi03ZDZkMWExZjliMjEiLCJtZXRob2QiOiJQT1NUIiwicGF0aCI6Ii92MS9vcmdhbml6YXRpb25zLzZmMWY0ZDBlLTZjMGItNGYzYS05ZDU1LTNkMWEwZjJiN2MxMC9wb3J0YWwiLCJib2R5U2hhMjU2IjoiUkJOdm8xV3paNG9SUnEwVzktaGtucFQ3VDhJZjUzNkRFTUJnOWh5cV80byJ9.zFaAhJ_4OFF0BwbtAR_GrUPoVJBOe-3Lq-0AaqJdRniPHgBV5thjIMTSMALY0C7Xffdu9VS_UrO_5CtQVo64CA"
+    },
+    {
+      "name": "back to Free",
+      "method": "POST",
+      "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/release",
+      "body": "{\"people\":1}",
+      "claims": {
+        "iss": "https://api.example.test",
+        "aud": "https://billing.example.test",
+        "iat": 1799582400,
+        "exp": 1799582460,
+        "jti": "example-request-5",
+        "organization": "6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10",
+        "actor": "0d0e3c52-52f7-4a43-8a36-7d6d1a1f9b21",
+        "method": "POST",
+        "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/release",
+        "bodySha256": "FB3zIfKKishHej7v3jOr98bp27whap5GeudT4cu5w0w"
+      },
+      "authorization": "Bearer eyJhbGciOiJFZERTQSIsInR5cCI6ImFsbHllLWJpbGxpbmctcmVxdWVzdCtqd3QiLCJraWQiOiJleGFtcGxlLWFwaS0xIn0.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLnRlc3QiLCJhdWQiOiJodHRwczovL2JpbGxpbmcuZXhhbXBsZS50ZXN0IiwiaWF0IjoxNzk5NTgyNDAwLCJleHAiOjE3OTk1ODI0NjAsImp0aSI6ImV4YW1wbGUtcmVxdWVzdC01Iiwib3JnYW5pemF0aW9uIjoiNmYxZjRkMGUtNmMwYi00ZjNhLTlkNTUtM2QxYTBmMmI3YzEwIiwiYWN0b3IiOiIwZDBlM2M1Mi01MmY3LTRhNDMtOGEzNi03ZDZkMWExZjliMjEiLCJtZXRob2QiOiJQT1NUIiwicGF0aCI6Ii92MS9vcmdhbml6YXRpb25zLzZmMWY0ZDBlLTZjMGItNGYzYS05ZDU1LTNkMWEwZjJiN2MxMC9yZWxlYXNlIiwiYm9keVNoYTI1NiI6IkZCM3pJZktLaXNoSGVqN3Yzak9yOThicDI3d2hhcDVHZXVkVDRjdTV3MHcifQ.qd7xR4lSMV0hJzIz-n-cmEgCqDuzxAVvminbDrzFVCKHIy6b_2H9yT0j2vNp5ZKZaobHm3oXmNuKIGCLUqfEBw"
+    },
+    {
+      "name": "read the newest statement",
+      "method": "GET",
+      "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/entitlement",
+      "body": "",
+      "claims": {
+        "iss": "https://api.example.test",
+        "aud": "https://billing.example.test",
+        "iat": 1799582400,
+        "exp": 1799582460,
+        "jti": "example-request-6",
+        "organization": "6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10",
+        "method": "GET",
+        "path": "/v1/organizations/6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10/entitlement",
+        "bodySha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"
+      },
+      "authorization": "Bearer eyJhbGciOiJFZERTQSIsInR5cCI6ImFsbHllLWJpbGxpbmctcmVxdWVzdCtqd3QiLCJraWQiOiJleGFtcGxlLWFwaS0xIn0.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLnRlc3QiLCJhdWQiOiJodHRwczovL2JpbGxpbmcuZXhhbXBsZS50ZXN0IiwiaWF0IjoxNzk5NTgyNDAwLCJleHAiOjE3OTk1ODI0NjAsImp0aSI6ImV4YW1wbGUtcmVxdWVzdC02Iiwib3JnYW5pemF0aW9uIjoiNmYxZjRkMGUtNmMwYi00ZjNhLTlkNTUtM2QxYTBmMmI3YzEwIiwibWV0aG9kIjoiR0VUIiwicGF0aCI6Ii92MS9vcmdhbml6YXRpb25zLzZmMWY0ZDBlLTZjMGItNGYzYS05ZDU1LTNkMWEwZjJiN2MxMC9lbnRpdGxlbWVudCIsImJvZHlTaGEyNTYiOiI0N0RFUXBqOEhCU2EtX1RJbVctNUpDZXVRZVJrbTVOTXBKV1pHM2hTdUZVIn0.phVtdXRc3OKRGnclWzvVIO_bOMHUVfLpexxpNpB3PesPKOtwWO0gUbbfIFENklOkwbwGBBdwaQHwtUPLRwfUBA"
+    },
+    {
+      "name": "the daily list",
+      "method": "POST",
+      "path": "/v1/paid-organizations",
+      "body": "{\"organizations\":[{\"id\":\"6f1f4d0e-6c0b-4f3a-9d55-3d1a0f2b7c10\",\"source\":\"statement\"},{\"id\":\"b7a1f3a0-2a44-4a5e-9d0b-0a8f6a1e5c33\",\"source\":\"operator\"}]}",
+      "claims": {
+        "iss": "https://api.example.test",
+        "aud": "https://billing.example.test",
+        "iat": 1799582400,
+        "exp": 1799582460,
+        "jti": "example-request-7",
+        "method": "POST",
+        "path": "/v1/paid-organizations",
+        "bodySha256": "ujDG_Oks-dsG-R67KtNgXTwo9Lw37b08CKrhBei1yH4"
+      },
+      "authorization": "Bearer eyJhbGciOiJFZERTQSIsInR5cCI6ImFsbHllLWJpbGxpbmctcmVxdWVzdCtqd3QiLCJraWQiOiJleGFtcGxlLWFwaS0xIn0.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLnRlc3QiLCJhdWQiOiJodHRwczovL2JpbGxpbmcuZXhhbXBsZS50ZXN0IiwiaWF0IjoxNzk5NTgyNDAwLCJleHAiOjE3OTk1ODI0NjAsImp0aSI6ImV4YW1wbGUtcmVxdWVzdC03IiwibWV0aG9kIjoiUE9TVCIsInBhdGgiOiIvdjEvcGFpZC1vcmdhbml6YXRpb25zIiwiYm9keVNoYTI1NiI6InVqREdfT2tzLWRzRy1SNjdLdE5nWFR3bzlMdzM3YjA4Q0tyaEJlaTF5SDQifQ.vLVZjk8CGAcKdBZ4iBmu5I9yylii15C2gipvkrUbDQSSajkQXkRKFo84nWKqbBmHJYogPqILlC4YdKGQWsZEAA"
+    }
+  ]
+}
