@@ -7,7 +7,7 @@ export const partial = "allye-mcp";
 
 export default defineRailway(() => {
   const allyeMcp = service("allye-mcp", {
-    // The build folder is the root of the repository. The name of the service is the one of the Python server it replaces.
+    // The build folder is the root of the repository. The service keeps the name of the server that this one replaced.
     build: { builder: "DOCKERFILE", dockerfilePath: "apps/mcp/Dockerfile" },
     deploy: {
       numReplicas: 1,

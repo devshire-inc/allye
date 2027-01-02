@@ -1,7 +1,7 @@
 # Testing (web and desktop)
 
-Every pull request runs all tests of the parts that it changes (`.github/workflows/check.yml`). The API and the MCP servers have their own guides: [apps/api/TESTING.md](apps/api/TESTING.md),
-[apps/mcp/README.md](apps/mcp/README.md#test) and, for the Python server, [apps/mcp-py/TESTING.md](apps/mcp-py/TESTING.md).
+Every pull request runs all tests of the parts that it changes (`.github/workflows/check.yml`). The API and the MCP server have their own guides: [apps/api/TESTING.md](apps/api/TESTING.md) and
+[apps/mcp/README.md](apps/mcp/README.md#test).
 
 The scripts and the workflows have tests too: `node --test scripts/*.test.mjs` from the root.
 

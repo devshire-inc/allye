@@ -4,6 +4,7 @@ import { AllyeApi, ROUTES } from '../../src/api/client.ts';
 import { AllyeApiError, explainPlanLimit, McpHttpError } from '../../src/api/errors.ts';
 import { ServiceCredential } from '../../src/api/service-credential.ts';
 import { configureLogging } from '../../src/logging.ts';
+import { unavailableCounts } from '../../src/observability.ts';
 import { closedAddress, FakeApi, type Reply } from '../support/fake-api.ts';
 
 let api: FakeApi;
@@ -129,6 +130,45 @@ describe('an answer', () => {
   it('cannot exist when nothing listens: nothing was saved', async () => {
     const error = await failureOf(client([], { url: await closedAddress() }).call('POST /api/specs', { body: {} }));
     expect(error).toMatchObject({ status: 503, code: 'ALLYE_API_UNAVAILABLE', reachedApi: false });
+  });
+});
+
+describe('the record of a failed call', () => {
+  const recorded = (): object[] =>
+    log.split('\n').filter((line) => line.includes('"MCP 503 ')).map((line) => JSON.parse(line) as object);
+  const total = (): number => [...unavailableCounts().values()].reduce((sum, count) => sum + count, 0);
+
+  it.each<[string, Reply, object]>([
+    ['a 503 of the API', refusal(503, 'SOMETHING'), { cause: 'api_5xx', status: 503, api_code: 'SOMETHING' }],
+    ['a refused service credential', refusal(403, 'MCP_SERVICE_UNAUTHORIZED'), { cause: 'service_credential_refused', status: 403 }],
+    ['a page in place of JSON', { raw: '<html>' }, { cause: 'invalid_body', status: 200 }],
+    ['a broken connection', { fault: 'drop' }, { cause: 'connection_dropped' }],
+  ])('is one line and one count for %s', async (_name, reply, expected) => {
+    const before = total();
+    const error = (await failureOf(client([reply]).call('GET /api/projects'))) as McpHttpError;
+    expect(total()).toBe(before + 1);
+    expect(recorded()).toEqual([
+      expect.objectContaining({ ...expected, site: 'api_client', request_id: error.requestId, endpoint: '/api/projects' }),
+    ]);
+  });
+
+  it('is not made for a refusal of the API itself', async () => {
+    const before = total();
+    await failureOf(client([refusal(422, 'TEAM_REQUIRED')]).call('GET /api/projects'));
+    expect(total()).toBe(before);
+    expect(recorded()).toEqual([]);
+  });
+
+  it('a read without an answer in time is sent once', async () => {
+    const call = client([{ fault: 'timeout' }], { timeoutMs: 50 }).call('GET /api/projects');
+    expect(await failureOf(call)).toMatchObject({ code: 'ALLYE_API_TIMEOUT' });
+    expect(apiCalls()).toHaveLength(1);
+  });
+
+  it('a change without an answer in time is sent once', async () => {
+    const call = client([{ fault: 'timeout' }], { timeoutMs: 50 }).call('PATCH /api/specs/:spec', { path: { spec: 'ALY-1' }, body: {} });
+    expect(await failureOf(call)).toMatchObject({ code: 'ALLYE_API_TIMEOUT' });
+    expect(apiCalls()).toHaveLength(1);
   });
 });
 
