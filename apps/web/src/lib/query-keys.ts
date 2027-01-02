@@ -6,6 +6,7 @@ export const queryKeys = {
   auth: {
     all: ['auth'] as const,
     profile: () => [...queryKeys.auth.all, 'profile'] as const,
+    passkeys: () => [...queryKeys.auth.all, 'passkeys'] as const,
   },
 
   // Gated access (ALY-248)

@@ -1,6 +1,7 @@
 import { AxiosError, CanceledError, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PasskeyDeviceError } from "@/lib/passkeys";
 import { RefreshDroppedError, RefreshTimeoutError } from "@/lib/token-refresh";
 import { KbApiError } from "@/services/kb.service";
 import { Logger } from "@/services/logger.service";
@@ -584,5 +585,37 @@ describe("toUserError auth bridge codes (ALY-228, BR-04, AC-03, AC-12)", () => {
     expect(unexpected?.isUnexpected).toBe(true);
     expect(logSpy).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(logSpy.mock.calls)).not.toContain("secret");
+  });
+});
+
+describe("passkey copy", () => {
+  afterEach(() => void Reflect.deleteProperty(window, "electronAPI"));
+
+  it.each([
+    ["PASSKEY_INVALID", 401, "This passkey did not work. Try again or sign in another way."],
+    ["PASSKEY_REQUIRED", 401, "Your organization requires two-step verification. Sign in with your passkey."],
+    ["PASSKEY_LIMIT", 409, "You can have up to 10 passkeys. Remove one first."],
+    ["PASSKEY_LAST_FACTOR", 409, "Your organization requires two-step verification. Add another passkey or an authenticator app first."],
+    ["PASSKEY_ALREADY_REGISTERED", 409, "This device already has a passkey for your account."],
+  ])("%s", (code, status, title) => {
+    expect(toUserError(apiError(status, envelope(status, { code, message: "server text" })))).toMatchObject({ title, code, status, isUnexpected: false });
+  });
+
+  it("PASSKEY_REQUIRED in the desktop app says where the passkey works", () => {
+    Object.assign(window, { electronAPI: {} });
+    expect(toUserError(apiError(401, envelope(401, { code: "PASSKEY_REQUIRED", message: "server text" })))?.title).toBe(
+      "Your organization requires two-step verification. Sign in with your passkey in the browser, or add an authenticator app there first.",
+    );
+  });
+
+  it.each([
+    ["cancelled", "No passkey was used. Try again or sign in another way."],
+    ["registered", "This device already has a passkey for your account."],
+    ["failed", "This passkey did not work. Try again or sign in another way."],
+  ] as const)("a passkey that %s on the device", (reason, title) => {
+    const log = vi.spyOn(Logger, "error").mockImplementation(() => undefined);
+    expect(toUserError(new PasskeyDeviceError(reason))).toEqual({ title, isUnexpected: false });
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });

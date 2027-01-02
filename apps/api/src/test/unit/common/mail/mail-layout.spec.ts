@@ -9,6 +9,7 @@ import { renderWaitlistMail } from '../../../../common/mail/templates/waitlist.t
 import { renderAccessMail } from '../../../../common/mail/templates/access.template.js';
 import { renderWelcomeMail } from '../../../../common/mail/templates/welcome.template.js';
 import { renderPasswordChangedMail } from '../../../../common/mail/templates/password-changed.template.js';
+import { renderPasskeyChangedMail } from '../../../../common/mail/templates/passkey-changed.template.js';
 import { renderMfaLockedMail } from '../../../../common/mail/templates/mfa-locked.template.js';
 import { MAIL_THEME, renderLayout } from '../../../../common/mail/templates/mail-layout.js';
 
@@ -228,6 +229,17 @@ describe('waitlist layout without a call to action (AC-12, D-45)', () => {
   });
 });
 
+describe('passkey mails keep the branded layout in light and dark (ALY-404 AC-19)', () => {
+  it.each(['added', 'removed', 'reset_by_admin', 'reset_by_admin_with_passkeys'] as const)('%s: both logos and themes, and no button', (change) => {
+    const { html } = renderPasskeyChangedMail(change, new Date('2027-01-10T20:53:00Z'), true);
+    expect(html.match(/<img\b/gi)).toHaveLength(2);
+    expect(html).toContain('@media (prefers-color-scheme: dark)');
+    expect(stripStyle(html)).not.toContain('bgcolor="#147B3B"');
+    const { accent: _a, accentInk: _i, ...light } = MAIL_THEME.light;
+    for (const color of Object.values(light)) expect(stripStyle(html).toUpperCase()).toContain(color.toUpperCase());
+  });
+});
+
 describe('access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12)', () => {
   const ACCESS_LINK = 'https://app.example.test/hq/create-account#token=tok_abc-123';
   const LOGIN_LINK = 'https://app.example.test/hq/login';
@@ -239,6 +251,7 @@ describe('access and welcome layout snapshots with and without the Discord slot 
     ['welcome', renderWelcomeMail({ linkUrl: LOGIN_LINK })],
     ['password changed', renderPasswordChangedMail(new Date('2026-12-26T20:53:00Z'))],
     ['second factor locked', renderMfaLockedMail(new Date('2026-12-28T20:53:00Z'), '15 minutes')],
+    ['passkey added', renderPasskeyChangedMail('added', new Date('2027-01-10T20:53:00Z'), true)],
     ['welcome with discord', renderWelcomeMail({ linkUrl: LOGIN_LINK, discordUrl: DISCORD })],
   ])('%s matches the stored snapshot', (_n, mail) => {
     expect(mail.html).toMatchSnapshot();

@@ -12,6 +12,7 @@ import { LOGIN_NOTICES, useLinkCredential, useNoReferrer, type LoginNotice } fro
 
 import { AuthField } from './AuthField'
 import { AuthScreen, useFrameGuard } from './AuthScreen'
+import { PasskeysReminder } from './PasskeysReminder'
 
 // v2 reset password (ALY-77.5, ALY-228, AC-04, AC-13, BR-06, BR-07). Same schema and copy as v1. The
 // link token comes from ?t= only, is read once, stripped from the URL
@@ -188,6 +189,7 @@ function ResetPasswordFlow() {
           error={errors.confirmPassword?.message}
           {...register('confirmPassword')}
         />
+        <PasskeysReminder />
         <Button
           type="submit"
           loading={isLoading}

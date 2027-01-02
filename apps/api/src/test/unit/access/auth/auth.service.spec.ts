@@ -190,9 +190,9 @@ describe('AuthService', () => {
 
   describe('createMfaSetupSession()', () => {
     it('should delegate to authenticationService.createMfaSetupSession', async () => {
-      const result = await service.createMfaSetupSession('user-1', 'password');
+      const result = await service.createMfaSetupSession({ userId: 'user-1' } as never, 'password');
 
-      expect(authenticationService.createMfaSetupSession).toHaveBeenCalledWith('user-1', 'password');
+      expect(authenticationService.createMfaSetupSession).toHaveBeenCalledWith({ userId: 'user-1' }, 'password');
       expect(result).toEqual({ session: 'mfa-setup' });
     });
   });

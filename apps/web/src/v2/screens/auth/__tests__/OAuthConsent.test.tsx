@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   login: vi.fn(),
   loginWithCode: vi.fn(),
+  loginWithPasskey: vi.fn(),
   get: vi.fn(),
   post: vi.fn(),
   logout: vi.fn(),
@@ -33,9 +34,11 @@ vi.mock('@/contexts/auth.context', () => ({
     user: { id: 'user-1', name: 'Test User', email: 'test@example.invalid' },
     login: mocks.login,
     loginWithCode: mocks.loginWithCode,
+    loginWithPasskey: mocks.loginWithPasskey,
     logout: mocks.logout,
   }),
 }))
+vi.mock('@/contexts/sudo.context', () => ({ useSudo: () => ({ requestSudo: vi.fn().mockResolvedValue(false) }) }))
 vi.mock('@/lib/api/auth-bridge', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   mfaSetupSession: mocks.setupSession,
@@ -47,9 +50,11 @@ vi.mock('@/services/oauth.service', async (original) => ({
 }))
 vi.mock('@/services/api', () => ({ default: { get: mocks.get, post: mocks.post } }))
 
+import { forgetPasskeysEnabled } from '@/lib/api/passkeys'
 import { clearMfaTicket, getMfaTicket } from '@/lib/mfa-ticket-store'
 import { takeReturnPath } from '@/lib/oauth-pkce'
 import { OAuthInteractionError } from '@/services/oauth.service'
+import { installPasskeyDevice } from '@/test/passkey-device'
 import OAuthConsent from '../OAuthConsent'
 
 const CSRF = 'c'.repeat(43)
@@ -152,6 +157,24 @@ describe('OAuthConsent', () => {
     expect(mocks.loginWithCode).toHaveBeenCalledWith({ email: 'a@b.co', code: '01234567' })
     expect(mocks.details).toHaveBeenCalledWith('abc_1')
     expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
+  it('offers the passkey too, and goes on with the same request after it', async () => {
+    const device = installPasskeyDevice()
+    forgetPasskeysEnabled()
+    mocks.get.mockResolvedValue({ data: { data: { enabled: true } } })
+    authState = { isAuthenticated: false, isLoading: false }
+    mocks.loginWithPasskey.mockImplementation(async () => {
+      authState = { isAuthenticated: true, isLoading: false }
+      return {}
+    })
+    renderConsent()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with a passkey' }))
+    expect(await screen.findByRole('heading', { name: 'Authorize Registered Client' })).toBeInTheDocument()
+    expect(mocks.details).toHaveBeenCalledWith('abc_1')
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    device.remove()
+    forgetPasskeysEnabled()
   })
 
   it('signs in with a provider that comes back to this request', async () => {

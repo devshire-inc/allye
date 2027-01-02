@@ -398,7 +398,7 @@ describe('AuthController', () => {
 
       const result = await controller.mfaSetupSession(body, mockReq);
 
-      expect(authService.createMfaSetupSession).toHaveBeenCalledWith('user-1', 'Pass123!');
+      expect(authService.createMfaSetupSession).toHaveBeenCalledWith(mockReq.user, 'Pass123!');
       expect(result).toEqual(expected);
     });
 

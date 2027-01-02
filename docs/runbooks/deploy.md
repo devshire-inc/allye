@@ -249,6 +249,64 @@ After that the billing routes answer 404 and nobody is refused a write. Stored p
 | `"billing.grace_notice_failed"`, `"mail_failed"` | The owner did not get the mail about the grace |
 | `"organization.read_only_started"` | The first refused write of a read-only organization, in each process |
 
+## Passkeys
+
+A person can sign in and confirm actions with a passkey ([why](../adr/passkeys.md)). A passkey works only on the host that made it.
+
+### The setting
+
+`PASSKEY_RP_ID` of the API holds that host. Each environment stores it in GitHub under its own name:
+
+| Environment | Stored in the GitHub environment as | Value |
+| --- | --- | --- |
+| Staging | The secret `PASSKEY_RP_ID_HML` | The exact host of the web app, as in `WEB_ORIGIN_HML`, or `unset` |
+| Production | The variable `PASSKEY_RP_ID` | The exact host of the web app, or `unset` |
+
+The host is written without `https://`, a port or a path. Store a value before the next deploy: a missing name or any other value
+stops the deploy before the migrations. `unset` keeps passkeys off and does not remove a value that is already on the Railway service.
+
+The API does not start with another host than the one of `FRONTEND_URL`, nor with passkeys and `AUTH_LEGACY_SUPABASE_TOKENS_ENABLED`
+both on. The mail about an added or removed passkey needs `AUTH_OWN_MAIL_ENABLED`; with it off the start log warns
+`passkey_notice_unavailable`. A self-hosted server sets `PASSKEY_RP_ID` in its own settings ([env.example](../../apps/api/env.example)).
+
+### Check passkeys after a deploy
+
+1. `GET /api/auth/passkeys/availability` answers `enabled: true`, or `false` with `unset`.
+2. When passkeys are on: add one in Settings > Security, sign out, and sign in with it. The mail about the new passkey arrives, and
+   the log shows `"auth.passkey"`.
+3. Before the first release to production, repeat step 2 on staging in the installed web app on a real iPhone and a real Android
+   phone, and in Chrome and Safari on a computer.
+
+### Turn passkeys off (the way back)
+
+Who loses what:
+
+- The stored passkeys stay and count for nothing. No passkey button or card shows.
+- People sign in with a password, a mailed code, Google or GitHub. Those with an authenticator app keep it.
+- People who have only a passkey, in an organization that requires two-step verification, must set up an authenticator app. **Until
+  they do, their password, mailed code, Google or GitHub alone is enough to set one up.**
+
+Before you turn them off, count these people, and tell them and their administrators to set up an authenticator app. Run this in the
+SQL editor of Supabase, with the host of the environment. For a list instead of a number, select `u.email` instead of `count(*)`.
+
+```sql
+SELECT count(*)
+  FROM public.users u
+ WHERE u.status = 'active'
+   AND EXISTS (SELECT 1 FROM public.passkeys p WHERE p.user_id = u.id AND p.rp_id = '<host>')
+   AND EXISTS (SELECT 1 FROM public.tenant_users m JOIN public.tenants t ON t.id = m.tenant_id
+                WHERE m.user_id = u.id AND m.status = 'active'
+                  AND t.status IN ('active', 'trial', 'expired') AND t.mfa_required)
+   AND NOT EXISTS (SELECT 1 FROM auth.mfa_factors f
+                    WHERE f.user_id::text = u.id AND f.factor_type = 'totp' AND f.status = 'verified');
+```
+
+Then store `unset` in GitHub and delete `PASSKEY_RP_ID` on the Railway service in one change. The API starts again. Without the
+change in GitHub, the next deploy would turn passkeys on again.
+
+A rollback to a version without passkeys has the same effect on people, so count them first then too. The table can stay: never run
+`down.sql` of its migration for the way back, because it deletes every passkey.
+
 ## Search the logs of the MCP server
 
 These are the lines of `apps/mcp`, typed into the log search of Railway. A request line has the `route` (such as `/mcp`, or

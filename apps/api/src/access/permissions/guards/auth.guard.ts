@@ -31,6 +31,7 @@ import { registeredRouteFor } from "../mcp-delegation-routes.js";
 import { hookCredentialInvalid, hookRouteForbidden } from "../../hook-credentials/hook-errors.js";
 import type { HookRefusal } from "../../hook-credentials/hook-credential-auth.service.js";
 import { carriesHookBearer, hookUser } from "./hook-credential.guard.js";
+import { canProveSecondStep } from "../second-step.js";
 import { hasVerifiedSecondFactor, isSudoRoute, stepUpRefusal } from "../step-up.js";
 import { ReadOnlyCheck } from "../read-only-check.js";
 import { isRefusedWhenReadOnly } from "../read-only-routes.js";
@@ -336,7 +337,7 @@ export class AuthGuard implements CanActivate {
       if (user.tenantId) this.refuseOtherTenant(req, user.tenantId, user.userId, "jwt");
       const userContext = await this.resolveJwtContext(user.userId, user.tenantId, user.sessionStart);
 
-      // MFA Enforcement: if tenant requires MFA and user hasn't enrolled, block
+      // MFA Enforcement: if tenant requires MFA and the user has neither an authenticator app nor a passkey, block
       if (userContext.tenantMfaRequired && userContext.hasMfaEnrolled === false) {
         throw new UnauthorizedException({
           code: 'MFA_ENROLLMENT_REQUIRED',
@@ -708,7 +709,8 @@ export class AuthGuard implements CanActivate {
   }
 
   /**
-   * Loads the status-checked identity (one query) and, for an MFA tenant, the factor enrollment.
+   * Loads the status-checked identity (one query) and, for an MFA tenant, whether the person can prove a second step: with a
+   * passkey, else with a factor at the provider.
    */
   private async loadUserContext(
     userId: string,
@@ -720,25 +722,28 @@ export class AuthGuard implements CanActivate {
     const teamIds = identity.teamIds;
 
     // Only check MFA enrollment if tenant requires it (avoid unnecessary Supabase call)
+    // With an authenticator app or a passkey: whoever has one of them proves the second step with it
     let hasMfaEnrolled: boolean | undefined = undefined;
     if (tenantMfaRequired) {
-      try {
-        const mfaFactors = await this.supabaseService.listMfaFactors(userId);
-        const verifiedFactors = (mfaFactors?.factors || []).filter(
-          (f: any) => f.factor_type === 'totp' && f.status === 'verified',
-        );
-        hasMfaEnrolled = verifiedFactors.length > 0;
-      } catch {
-        // Unknown, decided in authenticate(). The error is not logged: upstream messages may carry details that do
-        // not belong in logs.
-        LoggerService.logWarn("mfa_lookup_failed", {
-          service: "AuthGuard",
-          method: "loadUserContext",
-          user: { id: userId },
-          data: { event: "mfa_lookup_failed" },
-        });
-        hasMfaEnrolled = undefined;
-      }
+      let isUnreadable = false;
+      const canProve = await canProveSecondStep(this.prisma, userId, async () => {
+        try {
+          const mfaFactors = await this.supabaseService.listMfaFactors(userId);
+          return (mfaFactors?.factors || []).some((f: any) => f.factor_type === 'totp' && f.status === 'verified');
+        } catch {
+          // Unknown, decided in authenticate(). The error is not logged: upstream messages may carry details that do
+          // not belong in logs.
+          LoggerService.logWarn("mfa_lookup_failed", {
+            service: "AuthGuard",
+            method: "loadUserContext",
+            user: { id: userId },
+            data: { event: "mfa_lookup_failed" },
+          });
+          isUnreadable = true;
+          return false;
+        }
+      });
+      hasMfaEnrolled = isUnreadable ? undefined : canProve;
     }
 
     return {

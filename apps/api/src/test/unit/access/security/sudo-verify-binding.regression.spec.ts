@@ -23,6 +23,7 @@ import { JwtService } from '../../../../access/jwt/jwt.service.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { PermissionsGuard } from '../../../../access/permissions/guards/permissions.guard.js';
 import { PermissionsService } from '../../../../access/permissions/permissions.service.js';
+import { PasskeyNoticeService } from '../../../../access/passkeys/passkey-notice.service.js';
 import { MfaTicketService } from '../../../../access/auth-bridge/mfa-ticket.service.js';
 import { ConfigService } from '@nestjs/config';
 import { AccountFailureLimiter } from '../../../../common/security/account-failure-limiter.js';
@@ -79,6 +80,7 @@ describe('ALY-191 POST /api/auth/mfa/sudo-verify is bound to the caller session 
         { provide: JwtService, useValue: jwt },
         { provide: PermissionsService, useValue: {} },
         { provide: MfaTicketService, useValue: {} },
+        { provide: PasskeyNoticeService, useValue: { tell: jest.fn() } },
         { provide: ConfigService, useValue: { get: (key: string) => (key === 'AUTH_LEGACY_SUPABASE_TOKENS_ENABLED' ? 'true' : undefined) } },
         { provide: AccountFailureLimiter, useValue: { isBlocked: () => false, recordFailure: jest.fn(), clear: jest.fn(), keyFor: () => 'acct:test' } },
         { provide: UsersService, useValue: {} },

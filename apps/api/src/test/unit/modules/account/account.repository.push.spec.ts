@@ -32,6 +32,15 @@ describe("AccountRepository.deletePersonalData deletes the push subscriptions (A
   });
 });
 
+describe("AccountRepository.deletePersonalData deletes the passkeys (ALY-404 BR-14)", () => {
+  it("deletes those of every host: the row of the person stays, so no cascade runs", async () => {
+    const { tx, calls } = recordingTx();
+    const counts = await new AccountRepository().deletePersonalData(tx as never, USER, "someone@example.test");
+    expect(calls.filter((c) => c.model === "passkey")).toEqual([{ model: "passkey", method: "deleteMany", args: { where: { user_id: USER } } }]);
+    expect(counts).toHaveProperty("passkeys", 0);
+  });
+});
+
 describe("AccountRepository.anonymizeIdentity ends the session records", () => {
   it("deletes the signed-out sign-ins and nulls sessions_valid_from as the account becomes deleted", async () => {
     const { tx, calls } = recordingTx();

@@ -2,7 +2,7 @@
 
 /**
  * ALY-231 (AC-10, D-07, D-11) - `mail:preview`: renders the transactional mails (invite, signup,
- * recovery, waitlist, password changed, second factor locked, sign-in code, access and welcome with a Discord variant), each with and without a tenant name, and writes light and dark HTML, the text part and an
+ * recovery, waitlist, password changed, passkey changed, second factor locked, sign-in code, access and welcome with a Discord variant), each with and without a tenant name, and writes light and dark HTML, the text part and an
  * index.html under tmp/mail-previews/ (or the directory given as first argument).
  *
  * No network, no mail sent, no secret and no .env read: the link is a fixed sample on getFrontendUrl().
@@ -68,6 +68,7 @@ function loadSrc() {
   const { renderAccessMail } = require("../../src/common/mail/templates/access.template") as typeof import("../../src/common/mail/templates/access.template");
   const { renderWelcomeMail } = require("../../src/common/mail/templates/welcome.template") as typeof import("../../src/common/mail/templates/welcome.template");
   const { renderPasswordChangedMail } = require("../../src/common/mail/templates/password-changed.template") as typeof import("../../src/common/mail/templates/password-changed.template");
+  const { renderPasskeyChangedMail } = require("../../src/common/mail/templates/passkey-changed.template") as typeof import("../../src/common/mail/templates/passkey-changed.template");
   const { renderMfaLockedMail } = require("../../src/common/mail/templates/mfa-locked.template") as typeof import("../../src/common/mail/templates/mfa-locked.template");
   const { renderBillingGraceMail } = require("../../src/common/mail/templates/billing-grace.template") as typeof import("../../src/common/mail/templates/billing-grace.template");
   const { renderSignInCodeMail } = require("../../src/common/mail/templates/sign-in-code.template") as typeof import("../../src/common/mail/templates/sign-in-code.template");
@@ -77,7 +78,7 @@ function loadSrc() {
     { type: "signup", render: renderSignupMail },
     { type: "recovery", render: renderRecoveryMail },
   ];
-  return { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderBillingGraceMail, renderSignInCodeMail };
+  return { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderPasskeyChangedMail, renderMfaLockedMail, renderBillingGraceMail, renderSignInCodeMail };
 }
 
 const DARK_QUERY = "@media (prefers-color-scheme: dark)";
@@ -95,7 +96,7 @@ export interface WriteMailPreviewsResult {
 }
 
 export function writeMailPreviews(outDir: string, opts: WriteMailPreviewsOptions = {}): WriteMailPreviewsResult {
-  const { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderMfaLockedMail, renderBillingGraceMail, renderSignInCodeMail } = loadSrc();
+  const { getFrontendUrl, appAssetUrl, mails, renderWaitlistMail, renderAccessMail, renderWelcomeMail, renderPasswordChangedMail, renderPasskeyChangedMail, renderMfaLockedMail, renderBillingGraceMail, renderSignInCodeMail } = loadSrc();
   fs.mkdirSync(outDir, { recursive: true });
   const files: string[] = [];
   const write = (name: string, content: string | Buffer) => {
@@ -148,6 +149,11 @@ export function writeMailPreviews(outDir: string, opts: WriteMailPreviewsOptions
   };
   const gated: Array<{ base: string; label: string; mail: RenderedMail }> = [
     { base: "password-changed", label: "password changed (no button)", mail: renderPasswordChangedMail(new Date("2026-12-26T20:53:00Z")) },
+    ...(["added", "removed", "reset_by_admin", "reset_by_admin_with_passkeys"] as const).map((change) => ({
+      base: `passkey-${change.replaceAll("_", "-")}`,
+      label: `passkey ${change.replaceAll("_", " ")} (no button)`,
+      mail: renderPasskeyChangedMail(change, new Date("2027-01-10T20:53:00Z"), true),
+    })),
     { base: "mfa-locked", label: "second factor locked (no button)", mail: renderMfaLockedMail(new Date("2026-12-28T20:53:00Z"), "15 minutes") },
     ...(["payment_failed", "cancelled"] as const).map((reason) => ({
       base: `billing-grace-${reason.replace("_", "-")}`,

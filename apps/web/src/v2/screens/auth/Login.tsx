@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 
 import { landingUrl } from '@/lib/landing-url'
 import { QUEUED_MESSAGE } from '@/lib/api/access-errors'
-import { readLoginNotice } from '@/lib/link-token'
+import { LOGIN_NOTICES, readLoginNotice } from '@/lib/link-token'
 import { takeReturnPath } from '@/lib/oauth-pkce'
 
 import { AuthScreen } from './AuthScreen'
@@ -11,6 +11,7 @@ import { useLoginFlow } from './hooks/use-login-flow'
 import { INVITE_SIGN_IN_PATH, signInPathFor } from './lib/pending-invite-store'
 import { safeReturnPath } from './lib/safe-return-path'
 import { readSocialIntent } from './lib/social-intent-store'
+import { PasskeysReminder } from './PasskeysReminder'
 import { SignInSteps } from './SignInSteps'
 import { SIGNUP_CLOSED_SUBTITLE, SIGNUP_CLOSED_TITLE, SignupClosed } from './SignupClosed'
 import { SocialTerms } from './SocialTerms'
@@ -18,9 +19,12 @@ import { SocialTerms } from './SocialTerms'
 // v2 login (ALY-77.4, AC-02, AC-13, BR-04, D-06): the notices around the shared sign-in steps. The `redirect` query goes
 // only to useLoginFlow, which routes it through safeReturnPath.
 
-// `reason` comes from the API callback redirect (ALY-251) or from a password change in the settings (ALY-311): only
-// these codes are accepted and only fixed copy is shown.
-type LoginReason = 'signup_closed' | 'sign_in_failed' | 'password_changed' | 'password_updated'
+// `reason` comes from the API callback redirect (ALY-251) or from the settings, after a password change (ALY-311)
+// or "Sign out everywhere": only these codes are accepted and only fixed copy is shown.
+type LoginReason = 'signup_closed' | 'sign_in_failed' | 'password_changed' | 'password_updated' | 'signed_out_everywhere'
+const REASONS: readonly LoginReason[] = ['signup_closed', 'sign_in_failed', 'password_changed', 'password_updated', 'signed_out_everywhere']
+/** What ends sign-ins but keeps the passkeys. */
+const KEEPS_PASSKEYS: readonly (LoginReason | null)[] = ['password_changed', 'password_updated', 'signed_out_everywhere']
 const PASSWORD_MESSAGES: Partial<Record<LoginReason, string>> = {
   password_changed: 'Your password was changed. Every device and AI tool connection was signed out. Sign in with your new password.',
   password_updated: 'Your password was changed. Sign in with your new password.',
@@ -29,7 +33,7 @@ const SIGN_IN_FAILED_MESSAGE = "We couldn't complete your sign-in. Please try ag
 
 function readReason(search: string): LoginReason | null {
   const value = new URLSearchParams(search).get('reason')
-  return value === 'signup_closed' || value === 'sign_in_failed' || value === 'password_changed' || value === 'password_updated' ? value : null
+  return REASONS.find((reason) => reason === value) ?? null
 }
 
 function withoutReason(search: string): string {
@@ -64,6 +68,7 @@ function LoginForm({ onSignupClosed }: { onSignupClosed: () => void }) {
           {notice}
         </p>
       ) : null}
+      {notice === LOGIN_NOTICES.passwordReset ? <PasskeysReminder /> : null}
       <SignInSteps flow={flow} prefillEmail={prefillEmail} />
     </div>
   )
@@ -152,6 +157,11 @@ export default function Login() {
           className="mb-ay-16 rounded-ay-12 border border-ay-warn bg-ay-ws px-ay-14 py-ay-12 text-ay-md"
         >
           {SIGN_IN_FAILED_MESSAGE}
+        </div>
+      ) : null}
+      {KEEPS_PASSKEYS.includes(reason) ? (
+        <div className="empty:hidden mb-ay-16">
+          <PasskeysReminder />
         </div>
       ) : null}
       <LoginForm onSignupClosed={closeSignUps} />

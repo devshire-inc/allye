@@ -7,7 +7,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { AuthBoundaryError } from '../../../../common/http/auth-boundary-error';
-import { AuthenticationService } from '../../../../access/auth/authentication.service';
+import { AuthenticationService, type ConfirmingCaller } from '../../../../access/auth/authentication.service';
 import { JwtService } from '../../../../access/jwt/jwt.service';
 import { SupabaseService } from '../../../../access/supabase/supabase.service';
 import { PrismaService } from '../../../../database/prisma.service';
@@ -16,10 +16,12 @@ import { AccountFailureLimiter } from '../../../../common/security/account-failu
 import { LoggerService } from '../../../../common/logging/logger.service';
 import { I18nService } from 'nestjs-i18n';
 import { ConfigService } from '@nestjs/config';
+import { PasskeyNoticeService } from '../../../../access/passkeys/passkey-notice.service';
 import { MfaTicketService } from '../../../../access/auth-bridge/mfa-ticket.service';
 import { JoinPassService } from '../../../../access/auth-bridge/join-pass.service';
 import { authBridgeUnavailable } from '../../../../access/auth-bridge/auth-bridge.types';
 import { createMockI18nService } from '../../../mocks';
+import { PasskeyTable, turnPasskeysOn } from '../../../support/passkey-table';
 import {
   TEST_USER_ID,
   TEST_TENANT_ID,
@@ -67,6 +69,10 @@ const createMockPrismaService = () => {
       findFirst: jest.fn((args: unknown) => findUnique(args)),
       update: jest.fn().mockResolvedValue({}),
     },
+    passkey: new PasskeyTable(),
+    auditLog: { createMany: jest.fn() },
+    $queryRaw: jest.fn(async () => []),
+    $transaction: jest.fn(),
     $executeRaw: jest.fn(),
     endedSession: { deleteMany: jest.fn() },
     tenantUser: {
@@ -112,6 +118,7 @@ describe('AuthenticationService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: PermissionsService, useValue: permissionsService },
         { provide: MfaTicketService, useValue: tickets },
+        { provide: PasskeyNoticeService, useValue: { tell: jest.fn() } },
         { provide: JoinPassService, useValue: passes },
         { provide: ConfigService, useValue: { get: configGet } },
         { provide: AccountFailureLimiter, useValue: { isBlocked: () => false, recordFailure: jest.fn(), clear: jest.fn(), keyFor: () => 'acct:test' } },
@@ -1205,7 +1212,7 @@ describe('AuthenticationService', () => {
 
       const result = await service.getMfaStatus(TEST_USER_ID);
 
-      expect(result).toEqual({ enrolled: true, factorType: 'totp' });
+      expect(result).toEqual({ enrolled: true, factorType: 'totp', passkeys: 0, passkeyOnly: false });
     });
 
     it('should return enrolled=false when no verified factors', async () => {
@@ -1215,7 +1222,7 @@ describe('AuthenticationService', () => {
 
       const result = await service.getMfaStatus(TEST_USER_ID);
 
-      expect(result).toEqual({ enrolled: false, factorType: undefined });
+      expect(result).toEqual({ enrolled: false, factorType: undefined, passkeys: 0, passkeyOnly: false });
     });
 
     it('should return enrolled=false when factors is empty', async () => {
@@ -1223,7 +1230,7 @@ describe('AuthenticationService', () => {
 
       const result = await service.getMfaStatus(TEST_USER_ID);
 
-      expect(result).toEqual({ enrolled: false, factorType: undefined });
+      expect(result).toEqual({ enrolled: false, factorType: undefined, passkeys: 0, passkeyOnly: false });
     });
 
     it('should return enrolled=false on error (silent catch)', async () => {
@@ -1231,13 +1238,15 @@ describe('AuthenticationService', () => {
 
       const result = await service.getMfaStatus(TEST_USER_ID);
 
-      expect(result).toEqual({ enrolled: false });
+      expect(result).toEqual({ enrolled: false, passkeys: 0, passkeyOnly: false });
     });
   });
 
   // ==================== createMfaSetupSession() ====================
 
   describe('createMfaSetupSession', () => {
+    const caller = { userId: TEST_USER_ID } as ConfirmingCaller;
+
     it('should return Supabase session tokens on success', async () => {
       prisma.user.findUnique.mockResolvedValue({ id: TEST_USER_ID, email: 'test@example.com' });
       supabaseService.signInWithPassword.mockResolvedValue({
@@ -1245,7 +1254,7 @@ describe('AuthenticationService', () => {
         session: { access_token: 'setup-at', refresh_token: 'setup-rt' },
       });
 
-      const result = await service.createMfaSetupSession(TEST_USER_ID, 'password123');
+      const result = await service.createMfaSetupSession(caller, 'password123');
 
       expect(result).toEqual({
         mfaTicket: 'ticket-1',
@@ -1267,7 +1276,7 @@ describe('AuthenticationService', () => {
         session: { access_token: 'setup-at', refresh_token: 'setup-rt' },
       });
 
-      const result = await service.createMfaSetupSession(TEST_USER_ID, 'password123');
+      const result = await service.createMfaSetupSession(caller, 'password123');
 
       expect(result).toEqual({ mfaTicket: 'ticket-1' });
     });
@@ -1276,19 +1285,19 @@ describe('AuthenticationService', () => {
       prisma.user.findUnique.mockResolvedValue({ id: TEST_USER_ID, email: 'test@example.com' });
       tickets.issue.mockRejectedValue(authBridgeUnavailable());
 
-      await expect(service.createMfaSetupSession(TEST_USER_ID, 'password123')).rejects.toMatchObject({ status: 503 });
+      await expect(service.createMfaSetupSession(caller, 'password123')).rejects.toMatchObject({ status: 503 });
     });
 
     it('should throw NotFoundException when user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.createMfaSetupSession('missing-id', 'pass')).rejects.toThrow(NotFoundException);
+      await expect(service.createMfaSetupSession({ ...caller, userId: 'missing-id' }, 'pass')).rejects.toThrow(NotFoundException);
     });
 
     it('propagates a GoTrue 429 instead of Invalid password (ALY-226 AC-05)', async () => {
       prisma.user.findUnique.mockResolvedValue({ id: TEST_USER_ID, email: 'test@example.com' });
       supabaseService.signInWithPassword.mockRejectedValue(new AuthBoundaryError('AUTH_PROVIDER_RATE_LIMITED'));
-      const err = await service.createMfaSetupSession(TEST_USER_ID, 'pw').catch((e) => e);
+      const err = await service.createMfaSetupSession(caller, 'pw').catch((e) => e);
       expect(err).toBeInstanceOf(AuthBoundaryError);
       expect(err.getStatus()).toBe(429);
     });
@@ -1305,7 +1314,7 @@ describe('AuthenticationService', () => {
       prisma.user.findUnique.mockResolvedValue({ id: TEST_USER_ID, email: 'test@example.com' });
       supabaseService.signInWithPassword.mockRejectedValue(new Error('Invalid credentials'));
 
-      await expect(service.createMfaSetupSession(TEST_USER_ID, 'wrong-pass')).rejects.toThrow(UnauthorizedException);
+      await expect(service.createMfaSetupSession(caller, 'wrong-pass')).rejects.toThrow(UnauthorizedException);
     });
   });
 
@@ -1390,6 +1399,7 @@ describe('AuthenticationService', () => {
 
   describe('adminResetMfa', () => {
     const notFound = { status: 404, response: { code: 'USER_NOT_FOUND', message: 'User not found in this organization.' } };
+    beforeEach(() => void prisma.$transaction.mockImplementation(async (work: (tx: unknown) => Promise<unknown>) => work(prisma)));
 
     it('looks up the target by both ids, only as a member or a deactivated one, never a pending person (ALY-332 AC-23)', async () => {
       prisma.tenantUser.findFirst.mockResolvedValue({ id: TEST_TENANT_USER_ID });
@@ -1429,11 +1439,11 @@ describe('AuthenticationService', () => {
       expect(result).toEqual({ message: 'MFA reset successfully' });
     });
 
-    it('should throw InternalServerErrorException on a Supabase error after the membership is found', async () => {
+    it('answers 503 on a Supabase error after the membership is found, so it can be repeated (ALY-404 AC-16)', async () => {
       prisma.tenantUser.findFirst.mockResolvedValue({ id: TEST_TENANT_USER_ID });
       supabaseService.listMfaFactors.mockRejectedValue(new Error('fail'));
 
-      await expect(service.adminResetMfa('target-user-id', TEST_TENANT_ID, 'admin-user-id')).rejects.toThrow(InternalServerErrorException);
+      await expect(service.adminResetMfa('target-user-id', TEST_TENANT_ID, 'admin-user-id')).rejects.toMatchObject({ status: 503, response: { code: 'AUTH_UNAVAILABLE' } });
     });
 
     it('should throw 404 USER_NOT_FOUND and never call Supabase when the target is not in the acting tenant', async () => {
@@ -1953,6 +1963,221 @@ describe('AuthenticationService', () => {
       it('answers 503 when the store is down (AC-21)', async () => {
         tickets.consume.mockRejectedValue(authBridgeUnavailable());
         await expect(service.sudoVerifyWithTicket(caller, 'ticket-1')).rejects.toMatchObject({ status: 503 });
+      });
+    });
+  });
+
+  describe('passkeys as a second step (ALY-404 BR-01, BR-06, BR-07, AC-04, AC-09 to AC-11, AC-13, AC-17)', () => {
+    const TOTP_FACTOR = { id: 'f1', factor_type: 'totp', status: 'verified' };
+    const NOW = () => Math.floor(Date.now() / 1000);
+    const ago = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
+    let restore: () => void;
+    let person: ReturnType<typeof createMockUserWithTenant>;
+
+    beforeEach(() => {
+      restore = turnPasskeysOn();
+      configGet.mockReturnValue(undefined);
+      person = createMockUserWithTenant();
+      // what the database answers, with the number of passkeys when the query asks for it
+      prisma.user.findUnique.mockImplementation(async ({ where, select }: { where: { id: string }; select?: object }) => ({ ...person, ...prisma.passkey.countOf(where.id, select) }));
+      prisma.passkey.add({ user_id: TEST_USER_ID });
+    });
+    afterEach(() => restore());
+
+    const organization = (values: object) => Object.assign(person.tenant_users[0].tenant, values);
+    /** A second organization of the person, newer than the one the sign-in serves. */
+    const alsoIn = (values: object, status = 'active') =>
+      person.tenant_users.push({ ...person.tenant_users[0], id: 'm2', tenant_id: 't2', status, tenant: { ...person.tenant_users[0].tenant, id: 't2', ...values } });
+    const caller = (values: object = {}) =>
+      ({ principal: 'jwt', userId: TEST_USER_ID, email: 'test@example.com', name: 'T', tenantId: TEST_TENANT_ID, authTime: NOW(), sessionStart: NOW(), ...values }) as ConfirmingCaller;
+    const REAUTH = { status: 403, response: { code: 'REAUTH_REQUIRED' } };
+
+    describe('sign-in with a password', () => {
+      const login = () => service.login({ email: 'test@example.com', password: 'SecurePass123' });
+      const REFUSED = { status: 401, response: { code: 'PASSKEY_REQUIRED', message: 'Your organization requires two-step verification. Sign in with your passkey.' } };
+
+      it('only a passkey and an organization that requires two steps: 401 PASSKEY_REQUIRED, no token, no ticket (AC-10)', async () => {
+        organization({ mfa_required: true });
+        await expect(login()).rejects.toMatchObject(REFUSED);
+        expect(tickets.issue).not.toHaveBeenCalled();
+        expect(jwtService.sign).not.toHaveBeenCalled();
+      });
+
+      it('any available organization counts, not only the one of the sign-in; a closed or lost one does not', async () => {
+        alsoIn({ mfa_required: true });
+        await expect(login()).rejects.toMatchObject(REFUSED);
+        for (const [values, status] of [[{ status: 'cancelled' }, 'active'], [{}, 'suspended']] as const) {
+          person.tenant_users.pop();
+          alsoIn({ mfa_required: true, ...values }, status);
+          await expect(login()).resolves.toHaveProperty('accessToken');
+        }
+      });
+
+      it('without such an organization all goes as without a passkey, and no passkey is read (AC-11)', async () => {
+        await expect(login()).resolves.toHaveProperty('accessToken');
+        expect(prisma.passkey.reads).toBe(0);
+      });
+
+      it('with an authenticator app the code is asked, as before', async () => {
+        organization({ mfa_required: true });
+        supabaseService.listMfaFactors.mockResolvedValue({ factors: [TOTP_FACTOR] });
+        await expect(login()).resolves.toMatchObject({ mfaRequired: true, mfaEnrolled: true, mfaTicket: 'ticket-1' });
+      });
+
+      it('without a passkey, or without the setting, the set-up starts as before', async () => {
+        organization({ mfa_required: true });
+        restore();
+        await expect(login()).resolves.toMatchObject({ mfaRequired: true, mfaEnrolled: false });
+        expect(prisma.passkey.reads).toBe(0);
+        restore = turnPasskeysOn();
+        prisma.passkey.rows.length = 0;
+        await expect(login()).resolves.toMatchObject({ mfaRequired: true, mfaEnrolled: false });
+      });
+
+      it('passkeys that cannot be read are a 503: no set-up on a guess', async () => {
+        organization({ mfa_required: true });
+        prisma.passkey.isDown = true;
+        await expect(login()).rejects.toMatchObject({ status: 503 });
+        expect(tickets.issue).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('refresh', () => {
+      const refresh = (mfaVerifiedAt?: string) => {
+        jwtService.verifyToken.mockResolvedValue({ userId: TEST_USER_ID, tenantId: TEST_TENANT_ID, authTime: NOW() - 86_400, mfaVerifiedAt });
+        return service.refreshToken({ refreshToken: 'r' });
+      };
+      beforeEach(() => void organization({ mfa_required: true }));
+
+      it('keeps the proof, also after a day, without the provider (AC-04)', async () => {
+        const proof = ago(86_400);
+        await refresh(proof);
+        expect(jwtService.signRefreshToken).toHaveBeenCalledWith(expect.objectContaining({ mfaVerifiedAt: proof }));
+        expect(supabaseService.listMfaFactors).not.toHaveBeenCalled();
+      });
+
+      it('a session without a proof is refused as with an authenticator app, also while the provider is down', async () => {
+        supabaseService.listMfaFactors.mockRejectedValue(new Error('down'));
+        await expect(refresh()).rejects.toMatchObject({ status: 401, response: { code: 'MFA_VERIFICATION_REQUIRED' } });
+        expect(jwtService.sign).not.toHaveBeenCalled();
+      });
+
+      it('passkeys that cannot be read are a 503', async () => {
+        prisma.passkey.isDown = true;
+        await expect(refresh()).rejects.toMatchObject({ status: 503 });
+        expect(jwtService.sign).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('switch of organization', () => {
+      const switchTo = (mfaVerifiedAt?: string) => {
+        const from = caller({ mfaVerifiedAt, sessionStart: 5000, authTime: NOW() - 100 });
+        jwtService.verifyToken.mockResolvedValue({ userId: TEST_USER_ID, sessionStart: 5000, authTime: NOW() - 100 });
+        return service.switchOrganization(from, { organizationId: 't2', refreshToken: 'r' });
+      };
+      beforeEach(() => void alsoIn({ mfa_required: true }));
+
+      it('opens with the proof; without it a proof is asked, not a set-up', async () => {
+        supabaseService.listMfaFactors.mockRejectedValue(new Error('down'));
+        await expect(switchTo(ago(7200))).resolves.toEqual({ accessToken: 'mock-access-token', refreshToken: 'mock-refresh-token' });
+        await expect(switchTo()).rejects.toMatchObject({ status: 403, response: { code: 'SUDO_REQUIRED' } });
+      });
+
+      it('with neither proof the answer is the one of today', async () => {
+        prisma.passkey.rows.length = 0;
+        await expect(switchTo(ago(10))).rejects.toMatchObject({ status: 403, response: { code: 'MFA_ENROLLMENT_REQUIRED' } });
+      });
+    });
+
+    describe('the 5-minute confirmation', () => {
+      const confirm = (values: object = {}) => service.assertFreshConfirmation(caller(values), 'POST /x');
+
+      it('needs the second step when a passkey is the proof, and accepts one of the last 5 minutes', async () => {
+        organization({ mfa_required: true });
+        await expect(confirm()).rejects.toMatchObject(REAUTH);
+        await expect(confirm({ mfaVerifiedAt: ago(301) })).rejects.toMatchObject(REAUTH);
+        await expect(confirm({ mfaVerifiedAt: ago(290) })).resolves.toBeUndefined();
+        await expect(confirm({ mfaVerifiedAt: ago(10), authTime: NOW() - 301 })).rejects.toMatchObject(REAUTH);
+      });
+
+      it('a passkey alone makes no duty (AC-11)', async () => {
+        await expect(confirm()).resolves.toBeUndefined();
+      });
+
+      it('memberships that cannot be read are a 503', async () => {
+        prisma.passkey.isDown = true;
+        await expect(confirm()).rejects.toMatchObject({ status: 503 });
+      });
+    });
+
+    describe('set-up of an authenticator app with the password (AC-09)', () => {
+      it('needs a fresh proof as well when a passkey is the proof, and is refused before the password is tried', async () => {
+        organization({ mfa_required: true });
+        for (const mfaVerifiedAt of [undefined, ago(301)]) {
+          await expect(service.createMfaSetupSession(caller({ mfaVerifiedAt }), 'pw')).rejects.toMatchObject(REAUTH);
+        }
+        expect(supabaseService.signInWithPassword).not.toHaveBeenCalled();
+        expect(tickets.issue).not.toHaveBeenCalled();
+        await expect(service.createMfaSetupSession(caller({ mfaVerifiedAt: ago(290) }), 'pw')).resolves.toEqual({ mfaTicket: 'ticket-1' });
+      });
+
+      it('with a passkey and no such organization the password is enough', async () => {
+        await expect(service.createMfaSetupSession(caller(), 'pw')).resolves.toEqual({ mfaTicket: 'ticket-1' });
+      });
+    });
+
+    describe('turning the authenticator app off (AC-13, D-16)', () => {
+      beforeEach(() => {
+        organization({ mfa_required: true });
+        supabaseService.verifyPassword.mockResolvedValue(true);
+        supabaseService.listMfaFactors.mockResolvedValue({ factors: [TOTP_FACTOR] });
+      });
+
+      it('works in an organization that requires two steps while a passkey stays', async () => {
+        await expect(service.disableMfa(TEST_USER_ID, 'pw')).resolves.toEqual({ message: 'MFA disabled successfully' });
+        await expect(service.disableConfirmedMfa(caller({ mfaVerifiedAt: ago(10) }))).resolves.toEqual({ message: 'MFA disabled successfully' });
+        expect(supabaseService.deleteMfaFactor).toHaveBeenCalledTimes(2);
+      });
+
+      it.each(['no passkey', 'a passkey of another host', 'no setting'])('is refused there with %s', async (what) => {
+        if (what === 'no passkey') prisma.passkey.rows.length = 0;
+        if (what === 'a passkey of another host') prisma.passkey.rows[0].rp_id = 'beta.example.test';
+        if (what === 'no setting') restore();
+        await expect(service.disableMfa(TEST_USER_ID, 'pw')).rejects.toThrow('MFA is required by your organization and cannot be disabled');
+        expect(supabaseService.deleteMfaFactor).not.toHaveBeenCalled();
+      });
+
+      it('passkeys that cannot be read are a 503, and nothing is removed', async () => {
+        prisma.passkey.isDown = true;
+        await expect(service.disableMfa(TEST_USER_ID, 'pw')).rejects.toMatchObject({ status: 503 });
+        expect(supabaseService.deleteMfaFactor).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('the status (D-01)', () => {
+      const status = () => service.getMfaStatus(TEST_USER_ID);
+
+      it('tells the number of passkeys, and whether one is the only proof', async () => {
+        expect(await status()).toEqual({ enrolled: false, factorType: undefined, passkeys: 1, passkeyOnly: false });
+        organization({ mfa_required: true });
+        expect(await status()).toEqual({ enrolled: false, factorType: undefined, passkeys: 1, passkeyOnly: true });
+        supabaseService.listMfaFactors.mockResolvedValue({ factors: [TOTP_FACTOR] });
+        expect(await status()).toEqual({ enrolled: true, factorType: 'totp', passkeys: 1, passkeyOnly: false });
+      });
+
+      it('an authenticator app that cannot be read is no "only a passkey"', async () => {
+        organization({ mfa_required: true });
+        supabaseService.listMfaFactors.mockRejectedValue(new Error('down'));
+        expect(await status()).toEqual({ enrolled: false, passkeys: 1, passkeyOnly: false });
+        supabaseService.listMfaFactors.mockResolvedValue({} as never);
+        expect(await status()).toEqual({ enrolled: false, passkeys: 1, passkeyOnly: false });
+      });
+
+      it('without the setting passkeys count for nothing and nobody is read', async () => {
+        organization({ mfa_required: true });
+        restore();
+        expect(await status()).toEqual({ enrolled: false, factorType: undefined, passkeys: 0, passkeyOnly: false });
+        expect(prisma.user.findUnique).not.toHaveBeenCalled();
       });
     });
   });

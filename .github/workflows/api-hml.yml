@@ -113,6 +113,18 @@ jobs:
             exit 1
           fi
 
+      # A passkey works only on the host that made it. So the value is exactly the host of the web app, never a part of it.
+      # It is a secret like the address of the web app, because GitHub does not mask a variable in the log.
+      - name: Check the passkey host setting
+        env:
+          PASSKEY_RP_ID: ${{ secrets.PASSKEY_RP_ID_HML }}
+          WEB_ORIGIN: ${{ secrets.WEB_ORIGIN_HML }}
+        run: |
+          if [ "${PASSKEY_RP_ID:-}" != unset ] && [ "${PASSKEY_RP_ID:-}" != "${WEB_ORIGIN#https://}" ]; then
+            echo "::error::PASSKEY_RP_ID_HML must be the host of WEB_ORIGIN_HML, or the word unset"
+            exit 1
+          fi
+
       # These settings, and the first list of "Set Railway variables", need a value: "unset" is refused like an empty one.
       - name: Check trust proxy deploy setting
         env:
@@ -270,6 +282,9 @@ jobs:
           # on Railway: to turn the check off, delete both on the Railway service.
           CHALLENGE_PAGE_URL: ${{ vars.CHALLENGE_PAGE_URL }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          # Host of the passkeys; checked in a step of its own. Storing unset does not remove a value already on Railway: to turn
+          # passkeys off, delete it on the Railway service too.
+          PASSKEY_RP_ID: ${{ secrets.PASSKEY_RP_ID_HML }}
           # Opens sign-up for everybody; true or false. To close it again, store false, not unset.
           SIGNUP_OPEN: ${{ vars.SIGNUP_OPEN }}
           # Daily AI budget: count or enforce.
@@ -339,7 +354,8 @@ jobs:
             PAT_SCOPE_MODE PAT_REQUIRE_SCOPES TEAM_HEADER_SCOPE AUTH_PASSWORDS_ENDED MAIL_FROM \
             MAIL_REPLY_TO DISCORD_INVITE_URL ENCRYPTION_KEY_PREVIOUS LIVE_REQUEST_NONCE_KEY VAPID_PUBLIC_KEY \
             VAPID_PRIVATE_KEY VAPID_SUBJECT OPENROUTER_API_KEY OPENROUTER_USER_HASH_SALT RESEND_API_KEY \
-            EDGE_PROXY_SECRET CHALLENGE_PAGE_URL TURNSTILE_SECRET_KEY SIGNUP_OPEN AI_BUDGET_MODE; do
+            EDGE_PROXY_SECRET CHALLENGE_PAGE_URL TURNSTILE_SECRET_KEY SIGNUP_OPEN AI_BUDGET_MODE \
+            PASSKEY_RP_ID; do
             if [ -z "$(trim_value "${!setting:-}")" ]; then
               echo "::error::$setting is not in the GitHub environment; store its value there, or the word unset"
               exit 1
@@ -636,6 +652,7 @@ jobs:
           if [ -n "$pat_require_scopes" ]; then set_variable PAT_REQUIRE_SCOPES "$pat_require_scopes"; fi
           if [ -n "$team_header_scope" ]; then set_variable TEAM_HEADER_SCOPE "$team_header_scope"; fi
           if [ -n "$auth_passwords_ended" ]; then set_variable AUTH_PASSWORDS_ENDED "$auth_passwords_ended"; fi
+          if [ -n "$PASSKEY_RP_ID" ]; then set_variable PASSKEY_RP_ID "$PASSKEY_RP_ID"; fi
           # Always written (ALY-48): resolved above (override, else the active version, else v1).
           set_variable KB_EMBEDDING_VERSION "${kb_embedding_version}"
           # Always written (ALY-48): validated above, "true" when the variable is empty.

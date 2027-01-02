@@ -33,6 +33,7 @@ import { createMockAuthState } from './factories'
 interface AuthContextType extends AuthState {
   login: (credentials: { email: string; password: string }) => Promise<{ mfaRequired?: boolean; mfaEnrolled?: boolean }>
   loginWithCode: (entry: { email: string; code: string }) => Promise<{ mfaRequired?: boolean; mfaEnrolled?: boolean }>
+  loginWithPasskey: (entry: { inviteLinkToken?: string }) => Promise<{ mfaRequired?: boolean; mfaEnrolled?: boolean }>
   loginWithSocialTokens: (accessToken: string, refreshToken: string) => Promise<void>
   logout: () => void
   refreshUser: () => Promise<void>
@@ -48,6 +49,7 @@ function createMockAuthMethods(overrides: Partial<AuthContextType> = {}): AuthCo
     ...state,
     login: overrides.login ?? vi.fn().mockResolvedValue({}),
     loginWithCode: overrides.loginWithCode ?? vi.fn().mockResolvedValue({}),
+    loginWithPasskey: overrides.loginWithPasskey ?? vi.fn().mockResolvedValue({}),
     loginWithSocialTokens: overrides.loginWithSocialTokens ?? vi.fn().mockResolvedValue(undefined),
     logout: overrides.logout ?? vi.fn(),
     refreshUser: overrides.refreshUser ?? vi.fn().mockResolvedValue(undefined),

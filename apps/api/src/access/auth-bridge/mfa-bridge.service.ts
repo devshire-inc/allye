@@ -1,5 +1,8 @@
-import { ForbiddenException, HttpStatus, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpStatus, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PUSH_SUBSCRIPTION_CLEANER, dropPushSubscriptions, type PushSubscriptionCleaner } from '../../modules/live/push/push-subscription-cleaner.port.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { readPasskeySettings } from '../passkeys/passkey.config.js';
+import { mustKeepAuthenticator } from '../permissions/second-step.js';
 import { SupabaseMfaCodeRejectedError, SupabaseService } from '../supabase/supabase.service.js';
 import { bridgeError } from './auth-bridge.types.js';
 import {
@@ -7,6 +10,7 @@ import {
   MFA_TICKET_INVALID_MESSAGE,
   MfaTicketService,
   type MfaTicketPurpose,
+  type MfaTicketSession,
 } from './mfa-ticket.service.js';
 
 export const MFA_CODE_INVALID = 'MFA_CODE_INVALID';
@@ -48,6 +52,7 @@ export class MfaBridgeService {
   constructor(
     private readonly tickets: MfaTicketService,
     private readonly supabase: SupabaseService,
+    private readonly prisma: PrismaService,
     /** ALY-274 AC-14, D-13: best-effort deletion of the user's push subscriptions after a factor is removed. */
     @Optional() @Inject(PUSH_SUBSCRIPTION_CLEANER) private readonly pushCleaner?: PushSubscriptionCleaner,
   ) {}
@@ -81,12 +86,20 @@ export class MfaBridgeService {
     };
   }
 
-  /** Removes a factor. A verified one needs a prior successful verify on the same ticket (aal2), else MFA_TICKET_INVALID (AC-28). */
+  /**
+   * Removes a factor. A verified one needs a prior successful verify on the same ticket (aal2), else MFA_TICKET_INVALID (AC-28). On a
+   * server with passkeys the last one stays while an organization requires two steps and the person has no passkey (ALY-404 BR-07).
+   */
   async unenroll(mfaTicket: string, factorId: string) {
     const state = await this.tickets.load(mfaTicket, { purposes: FACTOR_PURPOSES });
-    const factor = (await this.listFactors(state.userId, 'list_factors')).find((f) => f.id === factorId);
+    const factors = await this.listFactors(state.userId, 'list_factors');
+    const factor = factors.find((f) => f.id === factorId);
     if (!factor) throw this.factorNotFound();
     if (factor.status === 'verified' && state.aal !== 'aal2') throw this.invalid();
+    const isLast = factor.status === 'verified' && !factors.some((f) => f.id !== factorId && f.factor_type === 'totp' && f.status === 'verified');
+    if (isLast && (await this.mustKeepAuthenticator(state.userId))) {
+      throw new BadRequestException('MFA is required by your organization and cannot be disabled');
+    }
     try {
       await this.supabase.deleteMfaFactor(state.userId, factorId);
     } catch (error) {
@@ -103,6 +116,8 @@ export class MfaBridgeService {
    * FALLBACK mechanism (coordinator decision B): the Supabase session is derived server-side from the refresh token
    * stored at the user's last primary sign-in and rotated here; it never reaches the browser. The primary mechanism
    * (admin.generateLink magiclink + verifyOtp) is unconfirmed: spike ALY-225.7 stays manual in HML.
+   * On a server with passkeys a session is made when none was kept or the kept one cannot be renewed: a sign-in with a passkey keeps
+   * none (ALY-404 AC-21). It proves nothing by itself, the code is still checked.
    */
   async sudoStart(caller: SudoStartCaller) {
     if (caller?.isPat === true || caller?.isMcpDelegation === true || caller?.isSkillDistributionExecution === true) {
@@ -118,14 +133,7 @@ export class MfaBridgeService {
     if (!confirmed) {
       throw new ForbiddenException({ code: EMAIL_NOT_CONFIRMED, message: 'Confirm your email address before verifying with your authenticator.' });
     }
-    const stored = await this.tickets.recallSudoSession(caller.userId);
-    if (!stored) throw this.sudoSessionUnavailable();
-    let session;
-    try {
-      session = await this.supabase.refreshSupabaseSession(stored, caller.userId);
-    } catch {
-      throw this.sudoSessionUnavailable();
-    }
+    const session = (await this.renewKeptSession(caller.userId)) ?? (await this.makeSession(caller.userId));
     // The old token is rotated away: if the new one cannot be stored, drop the row rather than keep a revoked token.
     // Limitation: two concurrent sudo-starts of the SAME user both refresh the same token and the last write wins; the
     // loser's stored token may then be revoked, which surfaces as SUDO_SESSION_UNAVAILABLE and a fresh sign-in.
@@ -138,6 +146,22 @@ export class MfaBridgeService {
     }
     const mfaTicket = await this.tickets.issue({ userId: caller.userId, purpose: 'sudo', session, sessionStart: caller.sessionStart });
     return { mfaTicket };
+  }
+
+  /** Null when no session was kept since the last sign-in, or it cannot be renewed. */
+  private async renewKeptSession(userId: string): Promise<MfaTicketSession | null> {
+    const stored = await this.tickets.recallSudoSession(userId);
+    return stored ? this.supabase.refreshSupabaseSession(stored, userId).catch(() => null) : null;
+  }
+
+  private async makeSession(userId: string): Promise<MfaTicketSession> {
+    if (!readPasskeySettings()) throw this.sudoSessionUnavailable();
+    try {
+      const made = await this.supabase.createSessionFor(userId);
+      return { accessToken: made.access_token, refreshToken: made.refresh_token };
+    } catch {
+      throw this.unavailable();
+    }
   }
 
   private async verifyCode(
@@ -170,6 +194,15 @@ export class MfaBridgeService {
     }
     await this.tickets.markAal2(mfaTicket, state.userId, aal2);
     return { verified: true };
+  }
+
+  private async mustKeepAuthenticator(userId: string): Promise<boolean> {
+    try {
+      return await mustKeepAuthenticator(this.prisma, userId);
+    } catch {
+      this.logger.warn('auth_bridge_event type=store_error op=passkeys');
+      throw this.unavailable();
+    }
   }
 
   private async listFactors(userId: string, op: string): Promise<FactorRow[]> {

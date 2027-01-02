@@ -15,7 +15,10 @@ import {
   toast,
 } from "@v2/ui";
 
+import { passkeysStayText } from "@/lib/passkeys";
 import type { TChangePasswordRequest } from "@/types/profile.types";
+
+import { useMfaStatus } from "./hooks/use-security";
 
 const MIN_LENGTH = 8;
 
@@ -44,6 +47,8 @@ function PasswordForm({ onChangePassword, onClose }: { onChangePassword: Passwor
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const { status } = useMfaStatus();
+  const hasPasskeys = (status?.passkeys ?? 0) > 0;
   // Any typed password holds the stale-chunk reload back; the form unmounts (and unregisters) on close (ALY-292.2, AC-04).
   useDirtyWork(currentPassword !== "" || newPassword !== "" || confirmPassword !== "");
 
@@ -96,6 +101,7 @@ function PasswordForm({ onChangePassword, onClose }: { onChangePassword: Passwor
       <Field label="Confirm New Password" error={errors.confirmPassword}>
         <Input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
       </Field>
+      {hasPasskeys ? <p className="m-ay-0 text-ay-base text-ay-t2">{passkeysStayText()}</p> : null}
       <DialogFooter>
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancel

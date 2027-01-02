@@ -400,7 +400,7 @@ describe('login, MFA and OAuth responses (AC-18, BR-01, BR-07)', () => {
     expect(login).toMatchObject({ mfaRequired: true, mfaEnrolled: true, mfaTicket: expect.any(String) });
     expect(supabaseKeys(login)).toEqual([]);
 
-    const setup = (await h.authentication.createMfaSetupSession(USER_ID, CANARY.password)) as object;
+    const setup = (await h.authentication.createMfaSetupSession({ userId: USER_ID } as never, CANARY.password)) as object;
     expect(supabaseKeys(setup)).toEqual([]);
 
     const raw = serialize(login) + serialize(setup);
@@ -411,7 +411,7 @@ describe('login, MFA and OAuth responses (AC-18, BR-01, BR-07)', () => {
     wireSessionRoutes(gotrue, { enrolled: true });
     const h = buildSessionHarness(gotrue, { ownMail: true, legacy: true });
     const login = (await h.authentication.login({ email: 'user@example.test', password: CANARY.password })) as object;
-    const setup = (await h.authentication.createMfaSetupSession(USER_ID, CANARY.password)) as object;
+    const setup = (await h.authentication.createMfaSetupSession({ userId: USER_ID } as never, CANARY.password)) as object;
 
     for (const body of [login, setup]) {
       expect(supabaseKeys(body).sort()).toEqual(['supabaseAccessToken', 'supabaseRefreshToken']);

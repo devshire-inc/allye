@@ -119,6 +119,58 @@ If you did not ask for access to Allye, you can ignore this email.
 This is an automated message from Allye."
 `;
 
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) passkey added matches the stored snapshot 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>A passkey was added to your Allye account</title>
+<style>
+@media (prefers-color-scheme: dark) {
+.m-page { background-color: #0A0C0A !important; }
+.m-card { background-color: #0D150D !important; border-color: #1A2E1A !important; }
+.m-t { color: #F0FAF0 !important; }
+.m-t2 { color: #C8E6C8 !important; }
+.m-m { color: #7AAB8A !important; }
+.m-a { color: #4ADE80 !important; }
+.m-btn { background-color: #4ADE80 !important; }
+.m-btn-a { color: #041C0A !important; }
+.m-logo-light { display: none !important; }
+.m-logo-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="m-page" bgcolor="#F3F7F3" style="margin:0;padding:0;background-color:#F3F7F3;color:#08140C;">
+<div style="display:none;mso-hide:all;font-size:0;line-height:0;max-height:0;max-width:0;width:0;height:0;overflow:hidden;opacity:0;visibility:hidden;color:#F3F7F3;background-color:#F3F7F3;">If this was you, there is nothing else to do.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F7F3" style="width:100%;background-color:#F3F7F3;">
+<tr><td align="center" class="m-page" bgcolor="#F3F7F3" style="padding:32px 16px;background-color:#F3F7F3;">
+<table role="presentation" class="m-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #D6E4D7;border-radius:16px;">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="padding:32px 32px 8px 32px;background-color:#FFFFFF;"><img class="m-logo-light" src="https://app.example.test/hq/logos/email/logo-light.png" width="149" height="36" alt="Allye" style="display:block;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#08140C;"><img class="m-logo-dark" src="https://app.example.test/hq/logos/email/logo-dark.png" width="149" height="36" alt="Allye" style="display:none;border:0;outline:none;text-decoration:none;height:36px;width:149px;font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;font-weight:bold;font-size:24px;letter-spacing:-0.03em;line-height:36px;color:#F0FAF0;"></td></tr>
+<tr><td class="m-card m-t" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:24px;line-height:1.3;font-weight:bold;"><h1 style="margin:0;padding:0;font-size:24px;line-height:1.3;font-weight:bold;color:#08140C;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;" class="m-t">A passkey was added</h1></td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:16px 32px 0 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">A passkey was added to your Allye account on January 10, 2027 at 8:53 PM UTC. If this was you, there is nothing else to do.</td></tr>
+<tr><td class="m-card m-t2" bgcolor="#FFFFFF" style="padding:24px 32px 32px 32px;background-color:#FFFFFF;color:#1F3526;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:1.45;">If it was not you, open Settings > Security in Allye, remove every passkey you do not know, change your password, and then choose Sign out everywhere. Allye never asks for a passkey, a password or a code by email.</td></tr>
+</table>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;"><tr><td class="m-page m-m" align="center" bgcolor="#F3F7F3" style="padding:16px 32px;background-color:#F3F7F3;color:#4A6852;font-family:Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:1.5;">This is an automated message from Allye.</td></tr></table>
+</td></tr>
+</table>
+</body>
+</html>"
+`;
+
+exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) passkey added matches the stored snapshot 2`] = `
+"A passkey was added
+
+A passkey was added to your Allye account on January 10, 2027 at 8:53 PM UTC. If this was you, there is nothing else to do.
+
+If it was not you, open Settings > Security in Allye, remove every passkey you do not know, change your password, and then choose Sign out everywhere. Allye never asks for a passkey, a password or a code by email.
+
+This is an automated message from Allye."
+`;
+
 exports[`access and welcome layout snapshots with and without the Discord slot (ALY-243 AC-12) password changed matches the stored snapshot 1`] = `
 "<!doctype html>
 <html lang="en">

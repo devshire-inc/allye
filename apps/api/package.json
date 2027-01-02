@@ -49,6 +49,7 @@
     "@nestjs/throttler": "6.5.0",
     "@prisma/client": "^6.19.3",
     "@scalar/openapi-parser": "^0.24.1",
+    "@simplewebauthn/server": "14.2.1",
     "@supabase/supabase-js": "^2.57.2",
     "@types/jsonwebtoken": "^9.0.10",
     "axios": "^1.22.0",

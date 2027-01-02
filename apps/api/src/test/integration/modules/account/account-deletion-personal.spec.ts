@@ -96,6 +96,9 @@ describeDb('account deletion: personal data in one transaction (ALY-245.3)', () 
     });
     await prisma.tenantUser.updateMany({ where: { user_id: userId }, data: { last_active_at: NOW } });
     await prisma.authPat.create({ data: { user_id: userId, name: `pat-${tag}`, prefix: `pfx-${tag}`, hash: 'h' } });
+    for (const rp_id of ['app.example.test', 'beta.example.test']) {
+      await prisma.passkey.create({ data: { user_id: userId, rp_id, credential_id: randomUUID(), public_key: Buffer.from('key'), counter: 0n, transports: [], device_type: 'singleDevice', backed_up: false, name: 'Laptop' } });
+    }
     await prisma.userLlmProvider.create({ data: { user_id: userId, provider: 'openai', api_key_encrypted: 'cipher' } });
     const conversation = await prisma.conversation.create({ data: { tenant_id: tenantId, user_id: userId, title: 'secret chat' } });
     await prisma.conversationMessage.create({ data: { conversation_id: conversation.id, role: 'user', content: 'hello' } });
@@ -139,6 +142,7 @@ describeDb('account deletion: personal data in one transaction (ALY-245.3)', () 
 
   const countsFor = async (userId: string, tenantId: string, grantId: string) => ({
     pats: await prisma.authPat.count({ where: { user_id: userId } }),
+    passkeys: await prisma.passkey.count({ where: { user_id: userId } }),
     llm: await prisma.userLlmProvider.count({ where: { user_id: userId } }),
     conversations: await prisma.conversation.count({ where: { user_id: userId } }),
     messages: await prisma.conversationMessage.count({ where: { conversation: { user_id: userId } } }),

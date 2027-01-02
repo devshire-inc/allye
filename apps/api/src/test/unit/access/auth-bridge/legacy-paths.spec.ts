@@ -103,7 +103,7 @@ describe('AC-23: exactly one structured legacy_token_path_hit per legacy path, p
 
   const exercise: Record<LegacyTokenPath, (ctx: { flow: ReturnType<typeof buildFlowHarness>; session: ReturnType<typeof buildSessionHarness>; auth: AuthService }) => Promise<unknown>> = {
     login: ({ session }) => session.authentication.login({ email: CANARY.email, password: CANARY.password }),
-    'mfa-setup-session': ({ session }) => session.authentication.createMfaSetupSession(USER_ID, CANARY.password),
+    'mfa-setup-session': ({ session }) => session.authentication.createMfaSetupSession({ userId: USER_ID } as never, CANARY.password),
     'mfa-complete': ({ session }) => session.authentication.completeMfa(CANARY.supabaseAccess).catch(() => undefined),
     'mfa-sudo-verify': ({ session }) => session.authentication.sudoVerify({ userId: USER_ID }, CANARY.supabaseAccess).catch(() => undefined),
     'social-login': ({ session }) => session.authentication.socialLogin({ supabaseAccessToken: CANARY.supabaseAccess } as never).catch(() => undefined),

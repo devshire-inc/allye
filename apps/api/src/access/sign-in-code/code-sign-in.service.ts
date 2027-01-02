@@ -10,6 +10,7 @@ import { LinkService } from '../auth-bridge/link.service.js';
 import { SignupGateService, type TermsRequired } from '../gate/signup-gate.service.js';
 import { signInMembership } from '../identity/identity-context.js';
 import { meetsPendingSignupConditions, pendingSignupWhere } from '../identity/pending-signup.js';
+import { mustSignInWithPasskey } from '../permissions/second-step.js';
 import { hasVerifiedSecondFactor } from '../permissions/step-up.js';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import { findCodeAccount, type CodeAccount } from './code-address.js';
@@ -108,6 +109,9 @@ export class CodeSignInService {
       if (!provider?.confirmed) {
         // An open signup link would set the password typed at that signup
         await this.links.revokeOthers(account.id);
+        // A passkey of whoever prepared the account would go on opening it: those of every host, also while passkeys are off
+        await this.prisma.passkey.deleteMany({ where: { user_id: account.id } });
+        invalidateUserContext(account.id);
         // Before the provider: once the address is confirmed there, an inactive account counts as disabled by an admin
         if (account.status !== 'active') await this.activate(account, correlationId);
         await this.supabase.replaceUnconfirmedUser(account);
@@ -142,7 +146,8 @@ export class CodeSignInService {
     try {
       const user = await this.authentication.getUserWithTenant(userId);
       const membership = signInMembership(user?.tenant_users);
-      if (!membership || membership.tenant.mfa_required) return false;
+      if (!user || !membership || membership.tenant.mfa_required) return false;
+      if (await mustSignInWithPasskey(this.prisma, user)) return false;
       return !hasVerifiedSecondFactor(await this.supabase.listMfaFactors(userId));
     } catch {
       return false;

@@ -85,6 +85,12 @@ describeDb('account export (ALY-245.6)', () => {
       data: { tenant_id: tenantId, page_id: page.id, storage_key: `kb/${tenantId}/${page.id}/ready/${tag}`, filename: `${tag}.pdf`, mime_type: 'application/pdf', size_bytes: 2, created_by: userId },
     });
     await prisma.authPat.create({ data: { user_id: userId, name: `pat-${tag}`, prefix: `PFX${tag}`, hash: `HASH${tag}` } });
+    await prisma.passkey.create({
+      data: {
+        user_id: userId, rp_id: 'app.example.test', credential_id: `CREDENTIAL${tag}`, public_key: Buffer.from(`PUBLIC${tag}`), counter: 7n, transports: ['internal'],
+        device_type: 'multiDevice', backed_up: true, name: `passkey-${tag}`, created_at: new Date('2027-01-02T10:00:00Z'), last_used_at: new Date('2027-01-03T10:00:00Z'),
+      },
+    });
     await prisma.userLlmProvider.create({ data: { user_id: userId, provider: 'openai', api_key_encrypted: `KEY${tag}` } });
     await prisma.memory.create({ data: { user_id: userId, title: `memory ${tag}`, content: 'c', tenant_id: tenantId } });
     // agent_runs.last_seq is a BigInt; an OAuth artifact of the user must stay out of the export
@@ -123,6 +129,13 @@ describeDb('account export (ALY-245.6)', () => {
     expect(doc.personal).not.toHaveProperty('oauth_provider_artifacts');
     expect(text).not.toContain(`CIPHER${a.tag}`);
     expect(doc.personal.auth_pats).toEqual([expect.objectContaining({ name: `pat-${a.tag}` })]);
+
+    // ALY-404 AC-23: name and dates of a passkey, never its key or identifier
+    expect(doc.personal.passkeys).toEqual([
+      expect.objectContaining({ name: `passkey-${a.tag}`, created_at: '2027-01-02T10:00:00.000Z', last_used_at: '2027-01-03T10:00:00.000Z' }),
+    ]);
+    for (const key of ['credential_id', 'public_key']) expect(doc.personal.passkeys[0]).not.toHaveProperty(key);
+    expect(text).not.toContain(`CREDENTIAL${a.tag}`);
 
     // AC-15: secret values and key names
     for (const secret of [`HASH${a.tag}`, `PFX${a.tag}`, `KEY${a.tag}`]) expect(text).not.toContain(secret);

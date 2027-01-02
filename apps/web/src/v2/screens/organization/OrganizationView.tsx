@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Card, DotGrid, ErrorState, MonoTitle, Skeleton, Switch, useConfirm } from "@v2/ui";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePasskeysEnabled } from "@/hooks/use-passkey-support";
 
 import { EditableRow } from "./EditableRow";
 import { useOrganizationSettings } from "./hooks/use-organization-settings";
@@ -34,6 +35,7 @@ export function OrganizationView() {
   const mobile = useIsMobile();
   const confirm = useConfirm();
   const org = useOrganizationSettings();
+  const hasPasskeys = usePasskeysEnabled();
   const { tenant } = org;
 
   const toggleMfa = async (checked: boolean) => {
@@ -118,7 +120,9 @@ export function OrganizationView() {
               <label htmlFor="mfa-required" className="text-ay-base font-semibold text-ay-t">
                 Require two-factor authentication
               </label>
-              <span className="text-ay-md text-ay-m">When enabled, all users must set up MFA to access the workspace.</span>
+              <span className="text-ay-md text-ay-m">
+                When enabled, all users must set up MFA to access the workspace.{hasPasskeys ? " An authenticator app or a passkey is enough." : ""}
+              </span>
             </span>
             <span className={`flex items-center ${mobile ? "min-h-ay-52" : ""}`}>
               <Switch

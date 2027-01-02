@@ -111,6 +111,7 @@ const INVENTORY: readonly InventoryEntry[] = [
   user("delete", "InviteToken", "invite_tokens", ["user_id", "created_by"], "Signup invite token of the user.", { secret: ["token"] }),
   user("delete", "HookCredential", "hook_credentials", ["user_id", "revoked_by"], "Paired hook credentials.", { secret: ["token_hash"] }),
   user("delete", "EndedSession", "ended_sessions", ["user_id"], "Signed-out sign-ins of the user, deleted by the account deletion; users.sessions_valid_from is nulled in the same step."),
+  user("delete", "Passkey", "passkeys", ["user_id"], "Passkeys of the user; the export lists names and dates.", { secret: ["credential_id", "public_key"] }),
   user("delete", "HookPairing", "hook_pairings", ["user_id"], "Hook pairing attempts.", { secret: ["code_hash", "challenge"] }),
   user("delete", "OAuthGrant", "oauth_grants", ["user_id", "revoked_by"], "OAuth grants (Restrict FK to users; must go before any user deletion)."),
   user("delete", "OAuthProviderArtifact", "oauth_provider_artifacts", ["interaction_user_id"], "OAuth provider artifacts (codes, sessions, interactions).", { secret: ["payload_ciphertext", "id_hash", "uid_hash", "csrf_hash"] }),

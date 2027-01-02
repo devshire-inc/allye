@@ -174,6 +174,8 @@ interface AuthContextType extends AuthState, TermsState, ReauthProfileState {
   ) => Promise<SignInResult>
   /** Signs in with a code by e-mail; everything after the code is as in `login`. */
   loginWithCode: (entry: SignInCodeEntry) => Promise<SignInResult>
+  /** Signs in with a passkey of this device: a complete sign-in, no second step follows. */
+  loginWithPasskey: (entry: { inviteLinkToken?: string }) => Promise<SignInResult>
   /** `returnTo`: the page to open when the sign-in replaces another person's session, which loads the page again. */
   loginWithSocialTokens: (accessToken: string, refreshToken: string, returnTo?: string) => Promise<void>
   logout: (returnTo?: string) => void
@@ -265,7 +267,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The session generation: bumped by logout and by every accepted login. A profile response that arrives after it
   // changed (or once a logout started) belongs to a gone session and writes nothing (cache, terms or state).
   const epochRef = useRef(0)
-  // Only the latest sign-in with a password or a code may be accepted
+  // Only the latest sign-in with a password, a code or a passkey may be accepted
   const signInSeqRef = useRef(0)
 
   // `sessionStart`: a login stored new tokens, so nothing held so far (state, cache) belongs to them
@@ -786,6 +788,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithCode: AuthContextType['loginWithCode'] = (entry) =>
     signIn(async (wanted) => (await import('@/lib/api/sign-in-code')).verifySignInCode(entry, wanted))
 
+  const loginWithPasskey: AuthContextType['loginWithPasskey'] = (entry) =>
+    signIn(async (wanted) => (await import('@/lib/api/passkeys')).signInWithPasskey(entry, wanted))
+
   const loginWithSocialTokens = async (accessToken: string, refreshToken: string, returnTo?: string) => {
     await startSession(accessToken, refreshToken, returnTo)
     await loadFreshProfile(true)
@@ -940,6 +945,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         retrySession,
         login,
         loginWithCode,
+        loginWithPasskey,
         loginWithSocialTokens,
         logout,
         refreshUser,

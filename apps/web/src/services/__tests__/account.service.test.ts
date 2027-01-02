@@ -1,6 +1,7 @@
 import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetSessionTakeoverForTests, whenTaken, workFor } from '@/lib/session-takeover'
+import { installPasskeyDevice, SIGN_IN_OPTIONS, type FakePasskeyDevice } from '@/test/passkey-device'
 import { createMockAccessToken } from '@/test/mocks/factories'
 
 const mockApi = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() }))
@@ -100,6 +101,44 @@ describe('accountService.exportData', () => {
     const error = new AxiosError('Network Error', 'ERR_NETWORK')
     mockApi.post.mockRejectedValueOnce(error)
     await expect(accountService.exportData()).rejects.toBe(error)
+  })
+})
+
+describe('accountService.passkeyReauth', () => {
+  let device: FakePasskeyDevice
+  beforeEach(() => {
+    device = installPasskeyDevice()
+    mockApi.post.mockResolvedValueOnce({ data: { data: SIGN_IN_OPTIONS } })
+  })
+  afterEach(() => {
+    device.remove()
+    mockApi.post.mockReset()
+  })
+
+  it('confirms with the proof of the device: the same sign-in goes on with new tokens', async () => {
+    localStorage.setItem('access_token', 'old')
+    mockApi.post.mockResolvedValueOnce({ data: { data: { accessToken: 'at', refreshToken: 'rt' } } })
+    await expect(accountService.passkeyReauth(() => true)).resolves.toEqual({ done: true })
+    expect(mockApi.post.mock.calls.map(([url]) => url)).toEqual(['/api/auth/passkeys/confirm/options', '/api/auth/passkeys/confirm/verify'])
+    expect(mockApi.post.mock.calls[1][1]).toMatchObject({ requestId: 'request-1' })
+    expect([localStorage.getItem('access_token'), localStorage.getItem('refresh_token')]).toEqual(['at', 'rt'])
+  })
+
+  it('keeps the tokens of somebody who signed in from another tab meanwhile', async () => {
+    workFor(createMockAccessToken('author'))
+    localStorage.setItem('access_token', createMockAccessToken('somebody-else'))
+    localStorage.setItem('refresh_token', 'theirs')
+    mockApi.post.mockResolvedValueOnce({ data: { data: { accessToken: 'at', refreshToken: 'rt' } } })
+    await expect(accountService.passkeyReauth(() => true)).rejects.toThrow()
+    expect(localStorage.getItem('refresh_token')).toBe('theirs')
+    resetSessionTakeoverForTests()
+  })
+
+  it('an answer without tokens changes nothing', async () => {
+    localStorage.setItem('access_token', 'old')
+    mockApi.post.mockResolvedValueOnce({ data: { data: null } })
+    await expect(accountService.passkeyReauth(() => true)).rejects.toThrow()
+    expect(localStorage.getItem('access_token')).toBe('old')
   })
 })
 

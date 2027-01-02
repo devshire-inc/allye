@@ -90,6 +90,8 @@ export class AccountRepository {
     };
 
     count("authPats", await tx.authPat.deleteMany({ where: { user_id: userId } }));
+    // Those of every host; the row of the person stays, so no cascade removes them (ALY-404 BR-14)
+    count("passkeys", await tx.passkey.deleteMany({ where: { user_id: userId } }));
     count("llmProviders", await tx.userLlmProvider.deleteMany({ where: { user_id: userId } }));
     count("conversationMessages", await tx.conversationMessage.deleteMany({ where: { conversation: { user_id: userId } } }));
     count("conversations", await tx.conversation.deleteMany({ where: { user_id: userId } }));

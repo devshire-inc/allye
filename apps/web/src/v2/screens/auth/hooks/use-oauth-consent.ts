@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { runWithReauthRetry, toUserError, type UserError } from '@v2/ui'
 
 import { useAuth } from '@/contexts/auth.context'
+import { useSudo } from '@/contexts/sudo.context'
 import { useReauth, type ReauthPromptData } from '@/hooks/use-reauth'
 import { mfaSetupSession, mfaSudoStart } from '@/lib/api/auth-bridge'
 import { setMfaTicket } from '@/lib/mfa-ticket-store'
+import { canUsePasskeys } from '@/lib/passkeys'
 import { mfaService } from '@/services/mfa.service'
 import { oauthService, OAuthInteractionError } from '@/services/oauth.service'
 import type { ConsentInteractionView } from '@/services/oauth.service'
@@ -73,6 +75,7 @@ export function useOAuthConsent({
   const [reload, setReload] = useState(0)
   // As before, this screen has no buttons of Google or GitHub in the confirmation
   const { requestReauth, promptProps } = useReauth(undefined, { providerRedirect: false })
+  const { requestSudo } = useSudo()
   const settled = useRef(false)
   const deciding = useRef(false)
   const mounted = useRef(true)
@@ -131,11 +134,19 @@ export function useOAuthConsent({
   // MFA through the auth bridge (ALY-228.2): with a second factor a signed-in user starts a step-up (sudo-start,
   // bearer) and continues on /mfa/verify with that sudo ticket. Without one the set-up continues on /mfa/setup, and
   // never through sudo-start, which the API refuses after a sign-in without a second factor; the API asks for a fresh
-  // confirmation first when the sign-in is not recent. No Supabase session or token is involved.
+  // confirmation first when the sign-in is not recent. No Supabase session or token is involved. A person with a passkey
+  // confirms in the step-up dialog, which also takes the code, and the request loads again for the approval.
   const beginMfa = useCallback(async () => {
     try {
-      const { enrolled } = await mfaService.getStatus()
+      const { enrolled, passkeys = 0, passkeyOnly } = await mfaService.getStatus()
       if (typeof enrolled !== 'boolean') throw new Error('Malformed second-factor status')
+      if (passkeyOnly || (passkeys > 0 && canUsePasskeys())) {
+        const confirmed = await requestSudo()
+        if (!mounted.current) return
+        if (confirmed) retry()
+        else setStep('consent')
+        return
+      }
       const ticket = enrolled ? await mfaSudoStart() : await runWithReauthRetry(() => mfaSetupSession(), requestReauth)
       if (!mounted.current) return
       setMfaTicket(ticket, enrolled ? 'sudo' : 'setup')
@@ -146,7 +157,7 @@ export function useOAuthConsent({
       setError(consentError(cause, 'Two-factor authentication could not start. Try again.'))
       setStep('consent')
     }
-  }, [consentPath, navigate, requestReauth])
+  }, [consentPath, navigate, requestReauth, requestSudo, retry])
 
   const decide = useCallback(
     async (decision: 'approve' | 'deny') => {

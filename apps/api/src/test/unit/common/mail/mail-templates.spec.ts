@@ -9,6 +9,7 @@ import { renderWaitlistMail } from '../../../../common/mail/templates/waitlist.t
 import { renderAccessMail } from '../../../../common/mail/templates/access.template.js';
 import { renderWelcomeMail } from '../../../../common/mail/templates/welcome.template.js';
 import { renderPasswordChangedMail } from '../../../../common/mail/templates/password-changed.template.js';
+import { renderPasskeyChangedMail, type PasskeyChange } from '../../../../common/mail/templates/passkey-changed.template.js';
 import { renderMfaLockedMail } from '../../../../common/mail/templates/mfa-locked.template.js';
 import { MAIL_TENANT_NAME_MAX } from '../../../../common/mail/templates/template-utils.js';
 
@@ -99,6 +100,36 @@ describe('password changed template (ALY-321)', () => {
     expect(mail.text).not.toMatch(/https?:/);
     expect(mail.html).not.toMatch(/<a\b/i);
     expect(new Set(mail.html.match(/https?:\/\/[^\s"'<>]+/g))).toEqual(new Set([LOGO_LIGHT, LOGO_DARK]));
+  });
+});
+
+describe('passkey changed template (ALY-404 BR-12, AC-19)', () => {
+  const AT = new Date('2027-01-10T20:53:10Z');
+  const ON = 'on January 10, 2027 at 8:53 PM UTC';
+
+  it.each<[PasskeyChange, string, string]>([
+    ['added', 'A passkey was added to your Allye account', `A passkey was added to your Allye account ${ON}. If this was you, there is nothing else to do.`],
+    ['removed', 'A passkey was removed from your Allye account', `A passkey was removed from your Allye account ${ON}. If this was you, there is nothing else to do.`],
+    ['reset_by_admin', 'Your Allye two-step verification was reset', `An administrator of your organization reset the two-step verification of your Allye account ${ON}. You can set it up again`],
+    ['reset_by_admin_with_passkeys', 'Your Allye two-step verification was reset', `An administrator of your organization reset the two-step verification of your Allye account and removed its passkeys ${ON}. You can set it up again`],
+  ])('%s: says what happened, when, and what to do, with no link, button, name, device or place', (change, subject, what) => {
+    const mail = renderPasskeyChangedMail(change, AT, true);
+    expect(mail.subject).toBe(subject);
+    for (const body of [mail.html, mail.text]) {
+      expect(body).toContain(what);
+      expect(body).toContain('open Settings > Security in Allye, remove every passkey you do not know, change your password, and then choose Sign out everywhere.');
+    }
+    expect(mail.text).not.toMatch(/https?:/);
+    expect(mail.html).not.toMatch(/<a\b|href=/i);
+    expect(new Set(mail.html.match(/https?:\/\/[^\s"'<>]+/g))).toEqual(new Set([LOGO_LIGHT, LOGO_DARK]));
+  });
+
+  it('speaks of no password where the account cannot have one', () => {
+    for (const change of ['added', 'removed', 'reset_by_admin', 'reset_by_admin_with_passkeys'] as const) {
+      const mail = renderPasskeyChangedMail(change, AT, false);
+      for (const body of [mail.subject, mail.html, mail.text]) expect(body).not.toMatch(/password/i);
+      expect(mail.text).toContain('remove every passkey you do not know, and then choose Sign out everywhere.');
+    }
   });
 });
 

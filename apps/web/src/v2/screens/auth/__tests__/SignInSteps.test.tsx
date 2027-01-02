@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/contexts/auth.context'
 import { clearMfaTicket, getMfaTicket } from '@/lib/mfa-ticket-store'
 import { resetSessionTakeoverForTests } from '@/lib/session-takeover'
+import { forgetPasskeysEnabled } from '@/lib/api/passkeys'
 import api from '@/services/api'
+import { cancelled, installPasskeyDevice, SIGN_IN_OPTIONS, type FakePasskeyDevice } from '@/test/passkey-device'
 import { createMockAccessToken } from '@/test/mocks/factories'
 
 import Login from '../Login'
@@ -22,6 +24,9 @@ let sent: { url: string; body: Record<string, unknown>; credentials: boolean }[]
 let verify: (body: Record<string, unknown>) => Answer
 let askAnswer: () => Answer
 let asked: number
+let passkeysOn: boolean
+let verifyPasskey: () => Answer
+let loginAnswer: () => Answer
 
 const sentTo = (path: string) => sent.filter(({ url }) => url === path)
 const wrong: Answer = { status: 401, message: { statusCode: 401, code: 'CODE_INVALID', message: 'server text' } }
@@ -32,7 +37,10 @@ function serve(config: InternalAxiosRequestConfig): Answer {
   sent.push({ url: config.url ?? '', body, credentials: config.withCredentials === true })
   if (config.url === '/api/auth/code') return askAnswer()
   if (config.url === '/api/auth/code/verify') return verify(body)
-  if (config.url === '/api/auth/login') return session
+  if (config.url === '/api/auth/login') return loginAnswer()
+  if (config.url === '/api/auth/passkeys/availability') return { status: 200, data: { enabled: passkeysOn } }
+  if (config.url === '/api/auth/passkeys/sign-in/options') return { status: 200, data: SIGN_IN_OPTIONS }
+  if (config.url === '/api/auth/passkeys/sign-in/verify') return verifyPasskey()
   const user = { id: 'u1', email: 'ana@b.co', name: 'Ana' }
   return { status: 200, data: { user, tenant: { id: 't', name: 'T', type: 'org' }, teams: [{ id: 'team', name: 'Team', role: 'owner' }], permissions: [] } }
 }
@@ -86,6 +94,10 @@ describe('sign-in steps', () => {
     asked = 0
     askAnswer = () => ({ status: 202, data: { requestId: `r${(asked += 1)}`, expiresAt: '2026-10-01T12:10:00.000Z' } })
     verify = () => session
+    verifyPasskey = () => session
+    loginAnswer = () => session
+    passkeysOn = false
+    forgetPasskeysEnabled()
     api.defaults.adapter = async (config) => {
       const answer = serve(config)
       if (answer === 'offline') throw new AxiosError('Network Error', 'ERR_NETWORK', config)
@@ -297,5 +309,132 @@ describe('sign-in steps', () => {
     press('Sign in')
     await waitFor(() => expect(screen.getByText('another page')).toBeInTheDocument())
     expect(sentTo('/api/auth/login')[0].body).toEqual({ email: 'ana@b.co', password: 'secret123' })
+  })
+
+  describe('with a passkey', () => {
+    const NAME = 'Sign in with a passkey'
+    const button = () => screen.queryByRole('button', { name: NAME })
+    let device: FakePasskeyDevice
+    beforeEach(() => {
+      device = installPasskeyDevice()
+      passkeysOn = true
+    })
+    afterEach(() => device.remove())
+
+    it('signs in without e-mail, password or code and opens the page the person wanted', async () => {
+      open('/login?redirect=%2Fprojects%2Fx')
+      await pass(0)
+      press(NAME)
+      await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/projects/x'))
+      expect(sentTo('/api/auth/passkeys/sign-in/verify')[0].body).toMatchObject({ requestId: 'request-1', response: { type: 'public-key' } })
+      expect(localStorage.getItem('refresh_token')).toBe('r')
+      expect(getMfaTicket()).toBeNull()
+      expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toContain('request-1')
+    })
+
+    it('is offered at every step', async () => {
+      open()
+      await pass(0)
+      expect(button()).toBeInTheDocument()
+      await chooseEmail()
+      expect(button()).toBeInTheDocument()
+      press('Enter your password')
+      expect(button()).toBeInTheDocument()
+      press('E-mail me a code instead')
+      await pass(0)
+      expect(field()).toBeInTheDocument()
+      expect(button()).toBeInTheDocument()
+    })
+
+    it('a cancelled one is announced, keeps the step and leaves every other way usable', async () => {
+      device.get.mockRejectedValueOnce(cancelled())
+      open()
+      await chooseEmail()
+      press('Enter your password')
+      press(NAME)
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('No passkey was used. Try again or sign in another way.'))
+      expect(sentTo('/api/auth/passkeys/sign-in/verify')).toEqual([])
+      expect(screen.getByRole('button', { name: /Google/ })).toBeEnabled()
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } })
+      press('Sign in')
+      await waitFor(() => expect(screen.getByText('another page')).toBeInTheDocument())
+    })
+
+    it('while the device asks, the button says so and the form waits', async () => {
+      device.get.mockReturnValueOnce(new Promise(() => {}))
+      open()
+      await chooseEmail()
+      press('Enter your password')
+      button()?.focus()
+      press(NAME)
+      await pass(0)
+      expect(button()).toHaveAttribute('aria-busy', 'true')
+      expect(button()).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+    })
+
+    it('a refused one tells nothing about an account', async () => {
+      verifyPasskey = () => ({ status: 401, message: { code: 'PASSKEY_INVALID', message: 'server text' } })
+      open()
+      await pass(0)
+      press(NAME)
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This passkey did not work. Try again or sign in another way.'))
+      expect(localStorage.getItem('refresh_token')).toBeNull()
+    })
+
+    it('an account that is not active gets the refusal of a right password', async () => {
+      verifyPasskey = () => ({ status: 401, message: 'User not found or inactive' })
+      open()
+      await pass(0)
+      press(NAME)
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('User not found or inactive'))
+    })
+
+    it('a password that is not enough asks for the passkey and starts no set-up of an authenticator app', async () => {
+      loginAnswer = () => ({ status: 401, message: { code: 'PASSKEY_REQUIRED', message: 'server text' } })
+      open()
+      await chooseEmail()
+      press('Enter your password')
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } })
+      press('Sign in')
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Your organization requires two-step verification. Sign in with your passkey.'))
+      expect(button()).toBeEnabled()
+      expect(getMfaTicket()).toBeNull()
+      expect(screen.getByTestId('where')).toHaveTextContent('/login')
+    })
+
+    it('there is no button where the server has no passkeys', async () => {
+      passkeysOn = false
+      open()
+      await pass(0)
+      expect(sentTo('/api/auth/passkeys/availability')).toHaveLength(1)
+      expect(button()).toBeNull()
+    })
+
+    it('there is no button in a browser without passkeys, and nothing is asked', async () => {
+      device.remove()
+      open()
+      await pass(0)
+      expect(button()).toBeNull()
+      expect(sent).toEqual([])
+    })
+
+    it('the desktop app has no button and says where the passkey works', async () => {
+      const auth = { onOAuthCode: () => () => {}, onOAuthIgnored: () => () => {}, rendererReady: () => {}, rendererNotReady: () => {} }
+      Object.assign(window, { electronAPI: { auth, platform: 'linux', isMaximized: async () => false, onMaximizedChange: () => () => {} } })
+      loginAnswer = () => ({ status: 401, message: { code: 'PASSKEY_REQUIRED', message: 'server text' } })
+      open()
+      await pass(0)
+      expect(button()).toBeNull()
+      expect(sent).toEqual([])
+      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@b.co' } })
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } })
+      press('Sign in')
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Your organization requires two-step verification. Sign in with your passkey in the browser, or add an authenticator app there first.',
+        ),
+      )
+    })
   })
 })

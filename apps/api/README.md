@@ -63,6 +63,11 @@ explanation of each, is in [`env.example`](./env.example).
 Running your own server? Set `ALLYE_DEPLOYMENT=self_hosted`: new organizations get the plan Self-hosted, and only the limits for
 teams and people apply. The byte caps for knowledge base files are optional and off when not set.
 
+Passkeys are off until `PASSKEY_RP_ID` holds the exact host of `FRONTEND_URL`, without `https://`, a port or a path; this also holds
+for your own server. `FRONTEND_URL` must be https (http only for `localhost` outside production), and
+`AUTH_LEGACY_SUPABASE_TOKENS_ENABLED` must be off, or the API does not start. The deployed environments and the way back:
+[deploy runbook](../../docs/runbooks/deploy.md#passkeys).
+
 ---
 
 ## Scripts

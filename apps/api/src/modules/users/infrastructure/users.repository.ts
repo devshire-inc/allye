@@ -800,6 +800,9 @@ export class UsersRepository {
         // notifications. Same transaction as the rest; user-level table, no tenant column (as deleteAccount does).
         await tx.livePushSubscription.deleteMany({ where: { user_id: id } });
 
+        // Passkeys of every host: the same id comes back with a new invite, its passkeys must not (ALY-404 BR-14)
+        await tx.passkey.deleteMany({ where: { user_id: id } });
+
         // 3i. Invite tokens
         const invites = await tx.inviteToken.deleteMany({ where: { user_id: id } });
         counts.inviteTokens = invites?.count ?? 0;

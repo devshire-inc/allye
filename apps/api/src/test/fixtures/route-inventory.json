@@ -93,6 +93,21 @@
     "coverageId": null
   },
   {
+    "key": "DELETE /api/auth/passkeys/:id",
+    "controller": "PasskeysController",
+    "handler": "remove",
+    "guards": [
+      "PasskeysOnGuard",
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session with a confirmation of the last 5 minutes, removes only a passkey of req.user.userId, another id answers 404",
+    "coverageId": null
+  },
+  {
     "key": "DELETE /api/auth/pat/:id",
     "controller": "PatController",
     "handler": "revoke",
@@ -863,6 +878,33 @@
     "skillDistributionToken": false,
     "disposition": "public",
     "reason": "public: provider return; authorized only by the HttpOnly __Host-ob_state cookie bound to a single-use state record (never the query), answers a one-time code and no token, throttled 30 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/passkeys",
+    "controller": "PasskeysController",
+    "handler": "list",
+    "guards": [
+      "PasskeysOnGuard",
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session only, lists name and dates of the passkeys of req.user.userId, never a key or an identifier",
+    "coverageId": null
+  },
+  {
+    "key": "GET /api/auth/passkeys/availability",
+    "controller": "PasskeySignInController",
+    "handler": "availability",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: tells only whether the server has passkeys, from its settings; reads no input and no data",
     "coverageId": null
   },
   {
@@ -2905,6 +2947,21 @@
     "coverageId": null
   },
   {
+    "key": "PATCH /api/auth/passkeys/:id",
+    "controller": "PasskeysController",
+    "handler": "rename",
+    "guards": [
+      "PasskeysOnGuard",
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session with a confirmation of the last 5 minutes, renames only a passkey of req.user.userId, another id answers 404",
+    "coverageId": null
+  },
+  {
     "key": "PATCH /api/auth/profile",
     "controller": "AuthController",
     "handler": "updateProfile",
@@ -3797,6 +3854,94 @@
     "skillDistributionToken": false,
     "disposition": "public",
     "reason": "public: redeems a single-use 60 s code bound to the client by a PKCE verifier compared in constant time (a wrong verifier burns it), same payload as login, throttled 10 per minute",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/passkeys/confirm/options",
+    "controller": "PasskeyConfirmController",
+    "handler": "options",
+    "guards": [
+      "PasskeysOnGuard",
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session only (checked in AuthenticationService.assertWebSession), opens a request that names the passkeys of req.user.userId and is bound to this sign-in",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/passkeys/confirm/verify",
+    "controller": "PasskeyConfirmController",
+    "handler": "verify",
+    "guards": [
+      "PasskeysOnGuard",
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session only, the passkey and the request must belong to req.user.userId and the request to this sign-in, answers new tokens of the same session",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/passkeys/registration/options",
+    "controller": "PasskeysController",
+    "handler": "openRegistration",
+    "guards": [
+      "PasskeysOnGuard",
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session with a confirmation of the last 5 minutes (AuthenticationService.assertFreshConfirmation), opens a request bound to req.user.userId",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/passkeys/registration/verify",
+    "controller": "PasskeysController",
+    "handler": "register",
+    "guards": [
+      "PasskeysOnGuard",
+      "AuthGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "owner-scoped",
+    "reason": "owner-scoped-no-fixture: web session with a confirmation of the last 5 minutes, stores a proved passkey under req.user.userId, never under an id of the body",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/passkeys/sign-in/options",
+    "controller": "PasskeySignInController",
+    "handler": "options",
+    "guards": [
+      "PasskeysOnGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: opens a request for a passkey before any session exists; the same answer for everybody, it names no account and no passkey",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/auth/passkeys/sign-in/verify",
+    "controller": "PasskeySignInController",
+    "handler": "verify",
+    "guards": [
+      "PasskeysOnGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: signs in with the proof of a passkey bound to its request id, single use, 5 minutes; every refusal of the normal sign-in follows",
     "coverageId": null
   },
   {

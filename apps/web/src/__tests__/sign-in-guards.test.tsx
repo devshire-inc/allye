@@ -27,6 +27,7 @@ vi.mock('@/lib/session-takeover', async (original) => ({ ...(await original<obje
 
 import { GuestRoute, ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AuthProvider, useAuth } from '@/contexts/auth.context'
+import { SudoProvider } from '@/contexts/sudo.context'
 import { setCache } from '@/lib/cache'
 import { clearMfaTicket, getMfaTicket } from '@/lib/mfa-ticket-store'
 import { oauthService, OAuthInteractionError } from '@/services/oauth.service'
@@ -82,22 +83,24 @@ function open(url: string) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <AuthProvider>
-        <MemoryRouter initialEntries={[url]}>
-          <Where />
-          <Link to="/elsewhere">Leave</Link>
-          <Link to="/login">Back</Link>
-          <Link to="/projects">Inside the app</Link>
-          <Link to={CONSENT}>Consent</Link>
-          <Routes>
-            <Route path="/elsewhere" element={<p>Elsewhere</p>} />
-            <Route path="/login" element={<GuestRoute><UiRoute id={ROUTE_IDS.login} /></GuestRoute>} />
-            <Route path="/oauth/consent" element={<UiRoute id={ROUTE_IDS.oauthConsent} />} />
-            <Route path="/mfa/verify" element={<><p>Verification code</p><UiRoute id={ROUTE_IDS.mfaVerify} /></>} />
-            <Route element={<ProtectedRoute />}>
-              <Route path="*" element={<InsidePage />} />
-            </Route>
-          </Routes>
-        </MemoryRouter>
+        <SudoProvider>
+          <MemoryRouter initialEntries={[url]}>
+            <Where />
+            <Link to="/elsewhere">Leave</Link>
+            <Link to="/login">Back</Link>
+            <Link to="/projects">Inside the app</Link>
+            <Link to={CONSENT}>Consent</Link>
+            <Routes>
+              <Route path="/elsewhere" element={<p>Elsewhere</p>} />
+              <Route path="/login" element={<GuestRoute><UiRoute id={ROUTE_IDS.login} /></GuestRoute>} />
+              <Route path="/oauth/consent" element={<UiRoute id={ROUTE_IDS.oauthConsent} />} />
+              <Route path="/mfa/verify" element={<><p>Verification code</p><UiRoute id={ROUTE_IDS.mfaVerify} /></>} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="*" element={<InsidePage />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </SudoProvider>
       </AuthProvider>
     </QueryClientProvider>,
   )

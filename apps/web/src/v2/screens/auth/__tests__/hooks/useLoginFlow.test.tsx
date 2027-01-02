@@ -9,10 +9,11 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   login: vi.fn(),
   loginWithCode: vi.fn(),
+  loginWithPasskey: vi.fn(),
   assign: vi.fn(),
 }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }))
-vi.mock('@/contexts/auth.context', () => ({ useAuth: () => ({ login: mocks.login, loginWithCode: mocks.loginWithCode }) }))
+vi.mock('@/contexts/auth.context', () => ({ useAuth: () => ({ login: mocks.login, loginWithCode: mocks.loginWithCode, loginWithPasskey: mocks.loginWithPasskey }) }))
 vi.mock('@/services/api', () => ({ default: { post: mocks.post } }))
 
 import { useLoginFlow } from '../../hooks/use-login-flow'
@@ -57,6 +58,26 @@ describe('useLoginFlow', () => {
       expect(mocks.navigate).toHaveBeenCalledWith('/', { replace: true })
     },
   )
+
+  it('a passkey sends the invite link along, and holds the pass it gets instead of a session', async () => {
+    savePendingInvite('link')
+    mocks.loginWithPasskey.mockResolvedValue({ joinPass: 'pass' })
+    const { result } = renderHook(() => useLoginFlow({ redirect: '/accept-invite' }))
+    await act(() => result.current.submitPasskey())
+    expect(mocks.loginWithPasskey).toHaveBeenCalledWith({ inviteLinkToken: 'link' })
+    expect(joinPassFor('link')).toBe('pass')
+    expect(mocks.navigate).toHaveBeenCalledWith('/accept-invite', { replace: true })
+  })
+
+  it('a passkey leaves the next step to the screen that asked for the sign-in', async () => {
+    mocks.loginWithPasskey.mockResolvedValue({})
+    const onSignedIn = vi.fn()
+    const { result } = renderHook(() => useLoginFlow({ redirect: '/oauth/consent?interaction_uid=abc', onSignedIn }))
+    await act(() => result.current.submitPasskey())
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    expect(result.current).toMatchObject({ pending: false, passkeyPending: false, error: null })
+  })
 
   it('goes straight to the redirect target after login, never to a status route', async () => {
     mocks.login.mockResolvedValue({})

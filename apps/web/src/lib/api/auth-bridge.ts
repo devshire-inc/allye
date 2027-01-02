@@ -23,6 +23,11 @@ export type AuthBridgeErrorCode =
   | 'SIGNUP_CLOSED'
   | 'INVITE_PENDING'
   | 'SECOND_FACTOR_REQUIRED'
+  | 'PASSKEY_INVALID'
+  | 'PASSKEY_REQUIRED'
+  | 'PASSKEY_LIMIT'
+  | 'PASSKEY_LAST_FACTOR'
+  | 'PASSKEY_ALREADY_REGISTERED'
 
 const AUTH_BRIDGE_CODES: ReadonlySet<string> = new Set<AuthBridgeErrorCode>([
   'LINK_EXPIRED',
@@ -44,6 +49,11 @@ const AUTH_BRIDGE_CODES: ReadonlySet<string> = new Set<AuthBridgeErrorCode>([
   'SIGNUP_CLOSED',
   'INVITE_PENDING',
   'SECOND_FACTOR_REQUIRED',
+  'PASSKEY_INVALID',
+  'PASSKEY_REQUIRED',
+  'PASSKEY_LIMIT',
+  'PASSKEY_LAST_FACTOR',
+  'PASSKEY_ALREADY_REGISTERED',
 ])
 
 /** The email-link endpoints; the path segment doubles as the link type. */

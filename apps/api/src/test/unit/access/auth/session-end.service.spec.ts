@@ -1,4 +1,5 @@
 import { SessionEndService } from '../../../../access/auth/session-end.service.js';
+import { PasskeyTable, turnPasskeysOn } from '../../../support/passkey-table.js';
 import { AuditAction } from '../../../../modules/audit/types/audit.types.js';
 
 /** A failed step is never reported as success (AC-08), and what is made meanwhile goes too. */
@@ -23,6 +24,19 @@ describe('SessionEndService.endAll', () => {
     await h.run();
 
     expect(h.calls).toEqual(['stamp', 'tokens', 'grants', 'revoke', 'provider', 'tokens', 'grants', 'revoke', 'audit']);
+  });
+
+  it.each([AuditAction.SESSIONS_END_ALL, AuditAction.PASSWORD_CHANGE, AuditAction.PASSWORD_RESET] as const)('%s keeps the passkeys (ALY-404 BR-10, AC-14)', async (cause) => {
+    const restore = turnPasskeysOn();
+    const passkey = new PasskeyTable();
+    passkey.add({ user_id: 'user-1' });
+    const h = build();
+
+    await new SessionEndService({ ...h.prisma, passkey } as never, { revokeAllSessions: jest.fn() } as never, h.grants as never).endAll('user-1', cause);
+
+    expect(h.calls).toContain('audit');
+    expect(passkey.rows).toHaveLength(1);
+    restore();
   });
 
   it('fails, having done nothing else, when the time stamp cannot be written', async () => {

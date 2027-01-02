@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { Client } from 'pg';
 import { AuthBridgeStore } from '../../../access/auth-bridge/auth-bridge.store.js';
-import { BRIDGE_KINDS } from '../../../access/auth-bridge/auth-bridge.types.js';
+import { BRIDGE_KINDS as ALL_KINDS } from '../../../access/auth-bridge/auth-bridge.types.js';
 import { ChallengeService } from '../../../access/challenge/challenge.service.js';
 import { KnownDeviceService } from '../../../access/sign-in-code/known-device.service.js';
 import { SignInCodeService } from '../../../access/sign-in-code/sign-in-code.service.js';
@@ -20,6 +20,8 @@ import { describeDb } from '../modules/projects/projects-db.harness.js';
 const MIGRATIONS = path.resolve(__dirname, '../../../../db/migrations');
 const sql = (folder: string, file: string) => fs.readFileSync(path.join(MIGRATIONS, folder, file), 'utf8');
 const OWN = '202701040900_sign_in_code';
+// the rule of this migration is older than the passkey requests
+const BRIDGE_KINDS = ALL_KINDS.filter((kind) => kind !== 'passkey_challenge');
 const INVALID = { status: 401, response: { code: 'CODE_INVALID' } };
 
 describeDb('sign-in codes on PostgreSQL (ALY-373)', () => {

@@ -7,6 +7,7 @@ import { PixelIcon } from '@v2/assets'
 import { CodeInput } from '@v2/patterns/code-input'
 import { Button, ErrorState } from '@v2/ui'
 
+import { usePasskeySupport } from '@/hooks/use-passkey-support'
 import { isElectron } from '@/lib/desktop'
 import { SOCIAL_BLOCKED_STANDALONE_TEXT, useSocialSignInBlocked } from '@/lib/pwa/social-standalone'
 import { EmailSchema } from '@/lib/schemas'
@@ -16,7 +17,7 @@ import type { LoginFlow } from './hooks/use-login-flow'
 import { useSignInCode, type SignInCode } from './hooks/use-sign-in-code'
 
 // The one sign-in of every screen that asks for one: the e-mail, then the password or a code by e-mail, and beside them
-// Google and GitHub. The steps never tell whether an address has an account. The desktop build has no code by e-mail and
+// Google, GitHub and, where they work, a passkey. The steps never tell whether an address has an account. The desktop build has no code by e-mail and
 // keeps one form with e-mail and password.
 
 const emailField = z.string().email('Please enter a valid email address').pipe(EmailSchema)
@@ -45,14 +46,33 @@ function GithubMark() {
   )
 }
 
+/** Needs no e-mail, so it is at every step. */
+function PasskeyButton({ flow, disabled }: { flow: LoginFlow; disabled: boolean }) {
+  return (
+    <Button
+      variant="secondary"
+      disabled={disabled && !flow.passkeyPending}
+      loading={flow.passkeyPending}
+      leadingIcon={<PixelIcon name="key" size={SPINNER} />}
+      onClick={() => void flow.submitPasskey()}
+    >
+      Sign in with a passkey
+    </Button>
+  )
+}
+
 function SocialButtons({ flow, disabled }: { flow: LoginFlow; disabled: boolean }) {
   // Fixed constant list, empty at release (ALY-272 AC-22, D-12): hides only the social block, never the form.
   const blocked = useSocialSignInBlocked()
+  const passkey = usePasskeySupport() ? <PasskeyButton flow={flow} disabled={disabled} /> : null
   if (blocked) {
     return (
-      <p role="status" className="m-ay-0 rounded-ay-12 border border-ay-b bg-ay-as px-ay-14 py-ay-12 text-ay-md text-ay-g">
-        {SOCIAL_BLOCKED_STANDALONE_TEXT}
-      </p>
+      <>
+        {passkey}
+        <p role="status" className="m-ay-0 rounded-ay-12 border border-ay-b bg-ay-as px-ay-14 py-ay-12 text-ay-md text-ay-g">
+          {SOCIAL_BLOCKED_STANDALONE_TEXT}
+        </p>
+      </>
     )
   }
   return (
@@ -62,6 +82,7 @@ function SocialButtons({ flow, disabled }: { flow: LoginFlow; disabled: boolean 
         or continue with
         <span aria-hidden="true" className="h-px flex-1 bg-ay-b" />
       </div>
+      {passkey}
       <div className="grid grid-cols-1 gap-ay-10 md:grid-cols-2">
         <Button
           variant="secondary"
@@ -85,6 +106,16 @@ const forgotPassword = (
   </Link>
 )
 
+/** "Sign in": busy only while the form itself is on its way, not during a sign-in with a passkey. */
+function SubmitButton({ flow, disabled }: { flow: LoginFlow; disabled?: boolean }) {
+  const signingIn = flow.pending && !flow.passkeyPending
+  return (
+    <Button type="submit" disabled={disabled || flow.passkeyPending} loading={signingIn} leadingIcon={signingIn ? <Spinner /> : undefined}>
+      {signingIn ? 'Signing in...' : 'Sign in'}
+    </Button>
+  )
+}
+
 /** What a sign-in with a password ends with: the notice of an e-mail that is not confirmed, and the button. */
 function PasswordSubmit({ flow, disabled }: { flow: LoginFlow; disabled?: boolean }) {
   return (
@@ -98,9 +129,7 @@ function PasswordSubmit({ flow, disabled }: { flow: LoginFlow; disabled?: boolea
           </Button>
         </div>
       ) : null}
-      <Button type="submit" disabled={disabled} loading={flow.pending} leadingIcon={flow.pending ? <Spinner /> : undefined}>
-        {flow.pending ? 'Signing in...' : 'Sign in'}
-      </Button>
+      <SubmitButton flow={flow} disabled={disabled} />
     </>
   )
 }
@@ -283,9 +312,7 @@ function CodeStep({ flow, code, email, onChangeEmail, onUsePassword, onStartAgai
       <p id={CODE_HINT_ID} className="m-ay-0 text-ay-md text-ay-m">
         No code? Check your spam folder. Codes can be limited for a while: your password, Google and GitHub still work.
       </p>
-      <Button type="submit" disabled={value.length !== CODE_LENGTH || code.asking} loading={flow.pending} leadingIcon={flow.pending ? <Spinner /> : undefined}>
-        {flow.pending ? 'Signing in...' : 'Sign in'}
-      </Button>
+      <SubmitButton flow={flow} disabled={value.length !== CODE_LENGTH || code.asking} />
       <div className="flex flex-wrap justify-center gap-ay-8">
         <Button variant="ghost" disabled={code.wait > 0 || flow.pending} loading={code.asking} onClick={() => void sendAgain()}>
           {code.wait > 0 ? `Send again in ${code.wait} s` : 'Send again'}

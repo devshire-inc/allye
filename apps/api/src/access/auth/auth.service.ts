@@ -148,8 +148,8 @@ export class AuthService {
     return this.authenticationService.getMfaStatus(userId);
   }
 
-  async createMfaSetupSession(userId: string, password: string) {
-    return this.authenticationService.createMfaSetupSession(userId, password);
+  async createMfaSetupSession(caller: ConfirmingCaller, password: string) {
+    return this.authenticationService.createMfaSetupSession(caller, password);
   }
 
   async createConfirmedMfaSetupSession(caller: ConfirmingCaller) {

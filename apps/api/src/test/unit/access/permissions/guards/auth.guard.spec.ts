@@ -14,6 +14,8 @@ import { RequireSudo } from '../../../../../access/permissions/decorators/sudo.d
 import { HookCredentialsController } from '../../../../../access/hook-credentials/hook-credentials.controller.js';
 import { hookCredentialInvalid, hookRouteForbidden, membershipInactive } from '../../../../../access/hook-credentials/hook-errors.js';
 
+import { PasskeyTable, turnPasskeysOn } from '../../../../support/passkey-table.js';
+
 /** Real Nest metadata, so the guard resolves the route key exactly as in production (ALY-222.4). */
 @Controller('skills')
 class SkillsFixtureController {
@@ -66,14 +68,16 @@ describe('AuthGuard', () => {
   let jwtService: { verifyBearer: jest.Mock; verifySkillDistributionExecutionBearer: jest.Mock };
   let reflector: { getAllAndOverride: jest.Mock };
   let patService: { resolveBearer: jest.Mock };
-  let prismaService: { user: { findFirst: jest.Mock }; team: { findMany: jest.Mock; findFirst: jest.Mock } };
+  let passkeys: PasskeyTable;
+  let prismaService: { passkey: PasskeyTable; user: { findFirst: jest.Mock }; team: { findMany: jest.Mock; findFirst: jest.Mock } };
   let supabaseService: { listMfaFactors: jest.Mock };
 
   beforeEach(async () => {
     jwtService = { verifyBearer: jest.fn(), verifySkillDistributionExecutionBearer: jest.fn().mockResolvedValue(null) };
     reflector = { getAllAndOverride: jest.fn() };
     patService = { resolveBearer: jest.fn() };
-    prismaService = { user: { findFirst: jest.fn() }, team: { findMany: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) } };
+    passkeys = new PasskeyTable();
+    prismaService = { passkey: passkeys, user: { findFirst: jest.fn() }, team: { findMany: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) } };
     supabaseService = { listMfaFactors: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -1336,6 +1340,88 @@ describe('AuthGuard', () => {
       } finally {
         warnSpy.mockRestore();
       }
+    });
+  });
+
+  describe('a passkey in place of the authenticator app (ALY-404 BR-04, AC-04, AC-17, NFR-02)', () => {
+    const PROVEN = new Date().toISOString();
+    const row = (requires: boolean, otherRequires = false) => ({
+      status: 'active',
+      tenant_users: [
+        { status: 'active', tenant: { id: 'tenant-1', status: 'active', mfa_required: requires } },
+        { status: 'active', tenant: { id: 'tenant-2', status: 'active', mfa_required: otherRequires } },
+      ],
+      team_members: [{ team_id: 'team-1', team: { tenant_id: 'tenant-1' } }],
+    });
+    class SudoFixtureController {
+      @RequireSudo() act() {}
+    }
+    let restore: () => void;
+    beforeEach(() => {
+      restore = turnPasskeysOn();
+      patService.resolveBearer.mockResolvedValue(null);
+      prismaService.user.findFirst.mockResolvedValue(row(true));
+      supabaseService.listMfaFactors.mockResolvedValue({ factors: [] });
+    });
+    afterEach(() => restore());
+    const ask = (mfaVerifiedAt?: string, handler: object = {}) => {
+      jwtService.verifyBearer.mockResolvedValue({ userId: 'user-1', tenantId: 'tenant-1', mfaVerifiedAt });
+      return guard.canActivate(createMockContext({ headers: { authorization: 'Bearer jwt-token' }, handler }));
+    };
+
+    it('a proven session goes on without the provider, and the next request reads no passkey again', async () => {
+      passkeys.add({ user_id: 'user-1' });
+      supabaseService.listMfaFactors.mockRejectedValue(new Error('provider down'));
+      await expect(ask(PROVEN)).resolves.toBe(true);
+      await expect(ask(PROVEN)).resolves.toBe(true);
+      expect(supabaseService.listMfaFactors).not.toHaveBeenCalled();
+      expect(passkeys.reads).toBe(1);
+    });
+
+    it('a session without the proof signs in again, and is not sent to a set-up', async () => {
+      passkeys.add({ user_id: 'user-1' });
+      await expect(ask()).rejects.toMatchObject({ status: 401, response: { code: 'MFA_VERIFICATION_REQUIRED' } });
+    });
+
+    it('without a passkey of this host the authenticator app decides as before', async () => {
+      passkeys.add({ user_id: 'user-1', rp_id: 'beta.example.test' });
+      await expect(ask(PROVEN)).rejects.toMatchObject({ status: 401, response: { code: 'MFA_ENROLLMENT_REQUIRED' } });
+      supabaseService.listMfaFactors.mockResolvedValue({ factors: [{ factor_type: 'totp', status: 'verified' }] });
+      userContextCache.clearAllUserContext();
+      await expect(ask(PROVEN)).resolves.toBe(true);
+    });
+
+    it('passkeys that cannot be read are a 503, also for a proven session', async () => {
+      jest.spyOn(LoggerService, 'logError').mockImplementation(() => undefined);
+      passkeys.isDown = true;
+      await expect(ask(PROVEN)).rejects.toMatchObject({ status: 503 });
+    });
+
+    it('an organization that does not require two steps costs no read', async () => {
+      prismaService.user.findFirst.mockResolvedValue(row(false));
+      passkeys.add({ user_id: 'user-1' });
+      await expect(ask()).resolves.toBe(true);
+      expect(passkeys.reads).toBe(0);
+    });
+
+    it('without the setting a passkey counts for nothing and is not read', async () => {
+      restore();
+      passkeys.add({ user_id: 'user-1' });
+      await expect(ask(PROVEN)).rejects.toMatchObject({ response: { code: 'MFA_ENROLLMENT_REQUIRED' } });
+      expect(passkeys.reads).toBe(0);
+    });
+
+    it('a sensitive action: a passkey alone asks for nothing, an organization that requires two steps asks for a proof of the last 2 hours', async () => {
+      const sudo = SudoFixtureController.prototype.act;
+      passkeys.add({ user_id: 'user-1' });
+      prismaService.user.findFirst.mockResolvedValue(row(false));
+      await expect(ask(undefined, sudo)).resolves.toBe(true);
+
+      userContextCache.clearAllUserContext();
+      prismaService.user.findFirst.mockResolvedValue(row(false, true));
+      await expect(ask(undefined, sudo)).rejects.toMatchObject({ status: 403, response: { code: 'SUDO_REQUIRED' } });
+      await expect(ask(new Date(Date.now() - 3 * 3_600_000).toISOString(), sudo)).rejects.toMatchObject({ response: { code: 'SUDO_REQUIRED' } });
+      await expect(ask(PROVEN, sudo)).resolves.toBe(true);
     });
   });
 

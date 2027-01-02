@@ -144,7 +144,7 @@ function refuseEndedSession(
  * no active membership there -> "You are no longer a member of this organization ..."; tenant denied -> TENANT_INACTIVE.
  */
 export async function loadIdentityContext(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, "user">,
   userId: string,
   options: { tenantId: string | null | undefined; sessionStart: number | undefined },
 ): Promise<IdentityContext> {

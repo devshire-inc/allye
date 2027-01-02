@@ -84,8 +84,13 @@ export interface MfaLoginResponse {
 }
 
 export interface MfaStatus {
+  /** Whether the person has an authenticator app. */
   enrolled: boolean
   factorType?: string
+  /** How many passkeys the person has; absent in an older API. */
+  passkeys?: number
+  /** A passkey is the only proof that the person has and must give. */
+  passkeyOnly?: boolean
 }
 
 export interface AuthState {

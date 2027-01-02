@@ -1,6 +1,7 @@
 import { AxiosError, CanceledError } from 'axios'
 
 import { verifyConfirmCode } from '@/lib/api/confirm-code'
+import { confirmWithPasskey } from '@/lib/api/passkeys'
 import { mfaComplete, mfaSudoStart, mfaSudoVerify, mfaVerify } from '@/lib/api/auth-bridge'
 import { forgetOrganization, keepOrganization, type SessionTokens } from '@/lib/keep-organization'
 import { endReplacedSession } from '@/lib/replaced-session'
@@ -160,6 +161,12 @@ export const accountService = {
   /** Step with a code by e-mail: the same sign-in goes on with new tokens. `wanted`: whether the prompt still waits. */
   async mailCodeReauth(person: string, code: string, wanted: () => boolean): Promise<{ done: true }> {
     continueSignIn(await verifyConfirmCode(person, code, wanted))
+    return { done: true }
+  },
+
+  /** Step with a passkey: the same sign-in goes on with new tokens. `wanted`: whether the prompt still waits. */
+  async passkeyReauth(wanted: () => boolean): Promise<{ done: true }> {
+    continueSignIn(await confirmWithPasskey(wanted))
     return { done: true }
   },
 

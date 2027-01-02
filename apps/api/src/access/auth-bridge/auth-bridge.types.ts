@@ -18,7 +18,8 @@ export type BridgeKind =
   | 'social_intent'
   | 'sign_in_code'
   | 'confirm_code'
-  | 'code_limit';
+  | 'code_limit'
+  | 'passkey_challenge';
 
 export const BRIDGE_KINDS: readonly BridgeKind[] = [
   'link_invite',
@@ -34,6 +35,7 @@ export const BRIDGE_KINDS: readonly BridgeKind[] = [
   'sign_in_code',
   'confirm_code',
   'code_limit',
+  'passkey_challenge',
 ];
 
 export const LINK_KINDS: readonly BridgeKind[] = ['link_invite', 'link_signup', 'link_recovery', 'link_access'];

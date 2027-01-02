@@ -24,6 +24,10 @@ vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/contexts/auth.context", () => ({ useAuth: () => auth.current }));
 vi.mock("@/contexts/sudo.context", () => ({ useSudo: () => sudo }));
 vi.mock("@/services/mfa.service", () => ({ mfaService: svc.mfa }));
+vi.mock("@/lib/api/passkeys", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/passkeys")>()),
+  passkeysEnabled: async () => false,
+}));
 vi.mock("@/services/oauth.service", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/oauth.service")>()),
   oauthService: svc.oauth,

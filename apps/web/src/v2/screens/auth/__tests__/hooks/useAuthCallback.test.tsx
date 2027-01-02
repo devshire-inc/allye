@@ -71,6 +71,22 @@ describe('useAuthCallback (API PKCE flow)', () => {
     expect(mocks.navigate).toHaveBeenCalledWith('/projects/x?y=1', { replace: true })
   })
 
+  it.each([
+    ['/projects/x', '/login?redirect=%2Fprojects%2Fx'],
+    ['/oauth/consent?interaction_uid=abc', '/oauth/consent?interaction_uid=abc'],
+    ['/', '/login'],
+  ])('who must use a passkey is told so, and goes back to a sign-in that still opens %s', async (wanted, back) => {
+    mocks.post.mockRejectedValue(axiosError(401, { error: { statusCode: 401, message: { code: 'PASSKEY_REQUIRED', message: 'server text' } } }))
+    storeVerifier(VERIFIER, wanted)
+    at(`/hq/auth/callback?code=${CODE}`)
+    const { result } = renderHook(() => useAuthCallback())
+    await waitFor(() => expect(result.current.status).toBe('error'))
+    expect(result.current.error?.title).toBe('Your organization requires two-step verification. Sign in with your passkey.')
+    expect(result.current.backTarget).toBe(back)
+    expect(getMfaTicket()).toBeNull()
+    expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
   it('never navigates to an unsafe stored return path', async () => {
     storeVerifier(VERIFIER, '//evil.example')
     at(`/hq/auth/callback?code=${CODE}`)

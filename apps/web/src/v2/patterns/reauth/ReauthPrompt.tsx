@@ -13,6 +13,8 @@ import {
   toUserError,
 } from "@v2/ui";
 
+import { PASSKEY_ELSEWHERE_TEXT } from "@/lib/passkeys";
+
 import { CodeInput } from "../code-input";
 import type { ReauthPromptProps, ReauthProvider, ReauthStep } from "./types";
 
@@ -31,6 +33,8 @@ const DESCRIPTIONS: Record<ReauthStep, string> = {
   code: "Enter the code from your authenticator app to continue.",
   "mail-code": "Confirm with a code by e-mail to continue.",
   provider: "Sign in again with your provider to continue.",
+  passkey: "Use your passkey to continue.",
+  elsewhere: PASSKEY_ELSEWHERE_TEXT,
 };
 
 function GithubMark() {
@@ -126,16 +130,20 @@ function ReauthForm({
   offerProviderRedirect,
   offerMailCode,
   offerPassword,
+  offerPasskey,
   email,
   askAgainAt,
   busy,
   error,
   mailCodeFailed,
+  passkeyFailed,
+  passkeyBusy,
   submitPassword,
   submitCode,
   signInWithProvider,
   askMailCode,
   submitMailCode,
+  submitPasskey,
   choosePassword,
   retry,
   onClose,
@@ -146,7 +154,8 @@ function ReauthForm({
   // A code by e-mail has the same texts here as at sign-in
   const operation = mailCodeFailed ? "enter-sign-in-code" : "account-reauth";
   const failure = error === undefined ? undefined : toUserError(error, { operation });
-  const message = failure?.title;
+  // Of the field or the buttons of this step; a failed passkey has its own place
+  const message = passkeyFailed ? undefined : failure?.title;
   // A code that was wrong is gone; after any other failure the same one can be sent again
   const wrongCode = failure?.code === "CODE_INVALID";
   useEffect(() => {
@@ -193,11 +202,27 @@ function ReauthForm({
         </Button>
       ))
     : null;
-  const alert = message ? (
-    <p role="alert" className="text-ay-sm text-ay-red">
-      {message}
-    </p>
-  ) : null;
+  const alertOf = (text: string | undefined) =>
+    text ? (
+      <p role="alert" className="text-ay-sm text-ay-red">
+        {text}
+      </p>
+    ) : null;
+  const alert = alertOf(message);
+  const passkeyAlert = passkeyFailed ? alertOf(failure?.title) : null;
+  // While the device asks it stays focusable, so the focus is still in the dialog after a cancelled passkey
+  const passkeyButton = (
+    <Button
+      type="button"
+      variant={step === "passkey" ? "primary" : "secondary"}
+      autoFocus={step === "passkey"}
+      disabled={busy && !passkeyBusy}
+      loading={passkeyBusy}
+      onClick={() => void submitPasskey?.()}
+    >
+      Use your passkey
+    </Button>
+  );
 
   return (
     <form
@@ -269,16 +294,25 @@ function ReauthForm({
           />
         </Field>
       ) : null}
+      {offerPasskey && step !== "passkey" && step !== "elsewhere" && step !== "loading" ? (
+        <div className="flex flex-col gap-ay-10">
+          {passkeyButton}
+          {passkeyAlert}
+        </div>
+      ) : null}
+      {step === "passkey" ? (passkeyAlert ?? alert) : null}
       <DialogFooter>
-        <Button type="button" variant="secondary" onClick={() => onClose(false)}>
-          Cancel
+        <Button type="button" variant="secondary" autoFocus={step === "elsewhere"} onClick={() => onClose(false)}>
+          {step === "elsewhere" ? "Close" : "Cancel"}
         </Button>
-        {step === "failed" ? (
+        {step === "passkey" ? (
+          passkeyButton
+        ) : step === "elsewhere" ? null : step === "failed" ? (
           <Button type="button" autoFocus onClick={() => retry?.()}>
             Try again
           </Button>
         ) : step === "provider" ? null : (
-          <Button type="submit" disabled={!ready} loading={busy}>
+          <Button type="submit" disabled={!ready || passkeyBusy} loading={busy && !passkeyBusy}>
             Confirm
           </Button>
         )}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/auth.context";
 import { getAuthBridgeCode } from "@/lib/api/auth-bridge";
 import { clearReauthReturn, storeReauthReturn, type ReauthIntent } from "@/lib/reauth-return";
+import type { MfaStatus } from "@/types/auth";
 
 // Headless fresh re-authentication (ALY-246.1, BR-03; shared by Settings and Live, ALY-291.6, D-38 as amended).
 // It keeps the step machine and the wiring and returns `promptProps` for the lazy `ReauthPrompt` of
@@ -11,8 +12,11 @@ import { clearReauthReturn, storeReauthReturn, type ReauthIntent } from "@/lib/r
 // `oauth-pkce` and `desktop` load through dynamic import only when the prompt opens, so a consumer's chunk gains
 // nothing until then. A password or code is only the argument of one call: never stored, logged or kept here.
 
-/** `code` is the second factor, `mail-code` a code by e-mail. */
-export type ReauthStep = "loading" | "failed" | "password" | "code" | "mail-code" | "provider";
+/**
+ * `code` is the second factor, `mail-code` a code by e-mail. `passkey`: nothing else confirms; `elsewhere`: nothing else does, and
+ * none can be used here.
+ */
+export type ReauthStep = "loading" | "failed" | "password" | "code" | "mail-code" | "provider" | "passkey" | "elsewhere";
 export type ReauthProvider = "google" | "github";
 
 /** Plain data and intents; structurally the props of the `ReauthPrompt` pattern. */
@@ -23,16 +27,23 @@ export interface ReauthPromptData {
   offerProviderRedirect: boolean;
   offerMailCode: boolean;
   offerPassword: boolean;
+  /** The person has a passkey, and this browser can use one. */
+  offerPasskey: boolean;
   email: string;
   askAgainAt: number;
   busy: boolean;
   error?: unknown;
   mailCodeFailed: boolean;
+  /** Whether `error` is about the passkey. */
+  passkeyFailed: boolean;
+  /** The call on its way is the one with the passkey. */
+  passkeyBusy: boolean;
   submitPassword: (password: string) => Promise<void>;
   submitCode: (code: string) => Promise<void>;
   signInWithProvider: (provider: ReauthProvider) => Promise<void>;
   askMailCode: () => Promise<void>;
   submitMailCode: (code: string) => Promise<void>;
+  submitPasskey: () => Promise<void>;
   choosePassword: () => void;
   retry: () => void;
   onClose: (confirmed: boolean) => void;
@@ -89,6 +100,9 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const [mailCodeFailed, setMailCodeFailed] = useState(false);
+  const [offerPasskey, setOfferPasskey] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyFailed, setPasskeyFailed] = useState(false);
 
   const pending = useRef<Promise<boolean> | null>(null);
   const settle = useRef<((confirmed: boolean) => void) | null>(null);
@@ -111,6 +125,7 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
     if (mounted.current) {
       setOpen(false);
       setBusy(false);
+      setPasskeyBusy(false);
       setError(undefined);
     }
     resolve?.(confirmed);
@@ -118,15 +133,16 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
 
   const begin = async (id: number) => {
     try {
-      const [{ isElectron }, { accountService }] = await Promise.all([
+      const [{ isElectron }, { canUsePasskeys }, { accountService }] = await Promise.all([
         import("@/lib/desktop"),
+        import("@/lib/passkeys"),
         import("@/services/account.service"),
       ]);
       const { mfaService } = await import("@/services/mfa.service");
-      let enrolled: boolean;
+      let status: MfaStatus;
       try {
-        enrolled = (await mfaService.getStatus()).enrolled;
-        if (typeof enrolled !== "boolean") throw new Error("Malformed second-factor status");
+        status = await mfaService.getStatus();
+        if (typeof status.enrolled !== "boolean") throw new Error("Malformed second-factor status");
       } catch (cause) {
         // Never taken for "no second factor"
         if (!alive(id)) return;
@@ -134,10 +150,12 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
         setStep("failed");
         return;
       }
-      if (enrolled) {
-        if (!alive(id)) return;
+      if (!alive(id)) return;
+      const usable = canUsePasskeys();
+      setOfferPasskey(usable && (status.passkeys ?? 0) > 0);
+      if (status.passkeyOnly === true || status.enrolled) {
         loaded.current = { accountService };
-        setStep("code");
+        setStep(status.enrolled ? "code" : usable ? "passkey" : "elsewhere");
         return;
       }
       const socialOnly = authRef.current.hasPassword === false;
@@ -163,6 +181,9 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
     setBusy(false);
     setError(undefined);
     setMailCodeFailed(false);
+    setOfferPasskey(false);
+    setPasskeyBusy(false);
+    setPasskeyFailed(false);
   };
 
   const retry = () => {
@@ -198,8 +219,24 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
   const fail = (id: number, cause: unknown) => {
     if (!alive(id)) return;
     setMailCodeFailed(false);
+    setPasskeyFailed(false);
     setError(scrubbed(cause));
     setBusy(false);
+  };
+
+  /**
+   * The person must prove the second step by now, so a password or a code by e-mail confirms nothing any more: the prompt goes on
+   * with the proof that they have.
+   */
+  const goOnWithSecondStep = async (id: number, passkeyOnly?: boolean) => {
+    const [{ canUsePasskeys }, { mfaService }] = await Promise.all([import("@/lib/passkeys"), import("@/services/mfa.service")]);
+    const usable = canUsePasskeys();
+    const status = passkeyOnly ? undefined : await mfaService.getStatus().catch(() => undefined);
+    if (!alive(id)) return;
+    setOffer(false);
+    setOfferMailCode(false);
+    if (passkeyOnly) setOfferPasskey(usable);
+    setStep(passkeyOnly || status?.passkeyOnly === true ? (usable ? "passkey" : "elsewhere") : "code");
   };
 
   const submitPassword = async (password: string) => {
@@ -219,7 +256,31 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
       }
       close(true);
     } catch (cause) {
+      if (isAxiosError(cause) && getAuthBridgeCode(cause) === "PASSKEY_REQUIRED") {
+        await goOnWithSecondStep(id, true);
+        if (alive(id)) setBusy(false);
+      } else {
+        fail(id, cause);
+      }
+    }
+  };
+
+  /** One press asks the device once. After a failure every other way still works. */
+  const submitPasskey = async () => {
+    const id = session.current;
+    const service = loaded.current?.accountService;
+    if (!service || busy) return;
+    setBusy(true);
+    setPasskeyBusy(true);
+    setError(undefined);
+    try {
+      await service.passkeyReauth(() => alive(id));
+      if (alive(id)) close(true);
+    } catch (cause) {
+      if (!alive(id)) return;
       fail(id, cause);
+      setPasskeyFailed(true);
+      setPasskeyBusy(false);
     }
   };
 
@@ -253,11 +314,10 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
     } catch (cause) {
       if (!alive(id)) return;
       if (isAxiosError(cause) && getAuthBridgeCode(cause) === "SECOND_FACTOR_REQUIRED") {
-        setOffer(false);
-        setOfferMailCode(false);
-        setStep("code");
+        await goOnWithSecondStep(id);
       } else {
         setMailCodeFailed(true);
+        setPasskeyFailed(false);
         setError(scrubbed(cause));
       }
     } finally {
@@ -325,16 +385,20 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
       offerProviderRedirect: offer,
       offerMailCode,
       offerPassword: auth.hasPassword !== false,
+      offerPasskey,
       email: auth.user?.email ?? "",
       askAgainAt,
       busy,
       error,
       mailCodeFailed,
+      passkeyFailed,
+      passkeyBusy,
       submitPassword,
       submitCode,
       signInWithProvider,
       askMailCode,
       submitMailCode,
+      submitPasskey,
       choosePassword,
       retry,
       onClose: close,

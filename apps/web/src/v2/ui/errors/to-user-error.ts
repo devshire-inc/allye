@@ -1,8 +1,10 @@
 import { isAxiosError, isCancel, type AxiosError } from "axios";
 
 import { getAuthBridgeCode, type AuthBridgeErrorCode } from "@/lib/api/auth-bridge";
+import { isElectron } from "@/lib/desktop";
 import { extractApiErrorMessage, getHttpErrorMessage } from "@/lib/http-errors";
 import { shellStrings } from "@/lib/kb-strings/shell";
+import { PASSKEY_DEVICE_TEXTS, PasskeyDeviceError } from "@/lib/passkeys";
 import {
   describeProjectsError,
   GENERIC_ERROR_DESCRIPTION,
@@ -117,6 +119,8 @@ interface BridgeCopy {
   action?: "new-link" | "back-to-login";
 }
 
+const PASSKEY_REQUIRED_COPY = "Your organization requires two-step verification. Sign in with your passkey";
+
 const BRIDGE_COPY: Partial<Record<AuthBridgeErrorCode, BridgeCopy>> = {
   LINK_EXPIRED: { title: LINK_EXPIRED_COPY, action: "new-link" },
   LINK_USED: { title: LINK_EXPIRED_COPY, action: "new-link" },
@@ -136,6 +140,11 @@ const BRIDGE_COPY: Partial<Record<AuthBridgeErrorCode, BridgeCopy>> = {
   CODE_INVALID: { title: "That code is not right or has expired" },
   INVITE_PENDING: { title: "Open the invitation in your e-mail first" },
   JOIN_PASS_INVALID: { title: "Your sign-in for this invitation has expired. Sign in again to join." },
+  PASSKEY_INVALID: { title: PASSKEY_DEVICE_TEXTS.failed },
+  PASSKEY_REQUIRED: { title: `${PASSKEY_REQUIRED_COPY}.` },
+  PASSKEY_LIMIT: { title: "You can have up to 10 passkeys. Remove one first." },
+  PASSKEY_LAST_FACTOR: { title: "Your organization requires two-step verification. Add another passkey or an authenticator app first." },
+  PASSKEY_ALREADY_REGISTERED: { title: PASSKEY_DEVICE_TEXTS.registered },
 };
 
 // Sign-in with a code by e-mail: the same status says something else when a code is asked for and when it is entered.
@@ -166,6 +175,9 @@ function bridgeUserError(code: AuthBridgeErrorCode, status: number, ctx: UserErr
       action: { label: "Back to login", path: "/login" },
       isUnexpected: false,
     };
+  }
+  if (code === "PASSKEY_REQUIRED" && isElectron()) {
+    return { title: `${PASSKEY_REQUIRED_COPY} in the browser, or add an authenticator app there first.`, code, status, isUnexpected: false };
   }
   const copy = BRIDGE_COPY[code];
   if (!copy) return null;
@@ -386,6 +398,8 @@ function convert(error: unknown, ctx: UserErrorContext, state: LogState): UserEr
   if (isClipboardFailure(error, ctx)) {
     return { title: COPY_BLOCKED_TITLE, message: COPY_BLOCKED_MESSAGE, isUnexpected: false };
   }
+
+  if (error instanceof PasskeyDeviceError) return { title: PASSKEY_DEVICE_TEXTS[error.reason], isUnexpected: false };
 
   if (error instanceof KbApiError) {
     const status = error.status || undefined;

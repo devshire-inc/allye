@@ -9,8 +9,9 @@ export const mfaService = {
     return response.data.data
   },
 
-  async disable(password: string): Promise<void> {
-    await api.delete('/api/auth/mfa/factor', { data: { password } })
+  /** Without a password the API wants a second step at most 5 minutes old, which a passkey gives. */
+  async disable(password?: string): Promise<void> {
+    await api.delete('/api/auth/mfa/factor', { data: password === undefined ? {} : { password } })
   },
 
   async adminReset(userId: string): Promise<void> {

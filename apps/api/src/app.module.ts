@@ -18,6 +18,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { I18nModule } from "nestjs-i18n";
 import { i18nOptions } from "./i18n/i18n.options.js";
 import { SignInCodeModule } from "./access/sign-in-code/sign-in-code.module.js";
+import { PasskeysModule } from "./access/passkeys/passkeys.module.js";
 import { AuthModule } from "./access/auth/auth.module.js";
 import { HealthController } from "./health.controller.js";
 
@@ -84,6 +85,7 @@ import { AccountModule } from "./modules/account/account.module.js";
     I18nModule.forRoot(i18nOptions),
     AuthModule,
     SignInCodeModule,
+    PasskeysModule,
     MemoriesModule,
     UsersModule,
     TenantsModule,

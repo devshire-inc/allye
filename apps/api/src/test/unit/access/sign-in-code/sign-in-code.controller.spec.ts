@@ -3,6 +3,7 @@ jest.mock('../../../../config/environments.js', () => ({ getFrontendUrl: () => '
 import { createHash, randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { FakeGoTrue, captureLogs, type LogCapture } from '../auth-bridge/fake-gotrue.js';
+import { turnPasskeysOn } from '../../../support/passkey-table.js';
 import { TOTP, buildCodeFlow, codeIn, held, type CodeFlow } from './code-flow.harness.js';
 
 const ANA = { id: '11111111-1111-4111-8111-111111111111', email: 'Ana@example.test' };
@@ -327,6 +328,29 @@ describe('sign in with a mailed code (ALY-373)', () => {
       await expect(flow.links.peek('signup', signup.linkToken)).rejects.toThrow();
     });
 
+    it('passkeys of whoever prepared the account go before it is replaced, of every host and also while passkeys are off (ALY-404)', async () => {
+      const account = prepared().account;
+      for (const rp_id of ['app.example.test', 'beta.example.test']) flow.prisma.passkey.add({ user_id: ANA.id, rp_id });
+      const ofBen = flow.prisma.passkey.add({ user_id: BEN.id });
+
+      flow.prisma.passkey.isDown = true;
+      const { requestId, code } = await mailed(ANA.email);
+      expect((await verify({ requestId, code })).status).toBe(503);
+      expect(flow.provider.accounts.get(ANA.id)).toBe(account);
+      expect(flow.jwt.sign).not.toHaveBeenCalled();
+
+      flow.prisma.passkey.isDown = false;
+      flow.store.rows.clear(); // a minute later
+      expect((await signIn(ANA.email)).status).toBe(200);
+      expect(flow.prisma.passkey.rows).toEqual([ofBen]);
+    });
+
+    it('a confirmed account keeps its passkeys', async () => {
+      flow.prisma.passkey.add({ user_id: ANA.id });
+      expect((await signIn(ANA.email)).status).toBe(200);
+      expect(flow.prisma.passkey.rows).toHaveLength(1);
+    });
+
     it('a confirmed account is never replaced', async () => {
       const account = flow.provider.accounts.get(ANA.id);
       await signIn(ANA.email);
@@ -447,6 +471,39 @@ describe('sign in with a mailed code (ALY-373)', () => {
       flow.users[0].email = 'moved@example.test';
       flow.users[1].email = ANA.email;
       await expect(flow.oauth.exchange(code, verifier)).rejects.toMatchObject({ status: 400 });
+    });
+  });
+
+  describe('with a passkey and no authenticator app (ALY-404 AC-10, AC-11)', () => {
+    const codeChallenge = createHash('sha256').update('v'.repeat(43)).digest('base64url');
+    let restore: () => void;
+    beforeEach(() => {
+      restore = turnPasskeysOn();
+      flow.prisma.passkey.add({ user_id: ANA.id });
+    });
+    afterEach(() => restore());
+
+    it('an organization that requires two steps: PASSKEY_REQUIRED, and no session, ticket or mark', async () => {
+      flow.users[0].alsoIn = { status: 'active', mfa_required: true };
+      const answer = await signIn(ANA.email);
+      expect([answer.status, answer.body.code]).toEqual([401, 'PASSKEY_REQUIRED']);
+      expect(cookieOf(answer)).toBeUndefined();
+      expect(flow.jwt.sign).not.toHaveBeenCalled();
+      expect([...flow.store.rows.values()].filter((row) => row.kind === 'mfa_ticket')).toEqual([]);
+    });
+
+    it('going on in another app: no mark while the passkey is still missing, and the app gets PASSKEY_REQUIRED', async () => {
+      flow.users[0].alsoIn = { status: 'active', mfa_required: true };
+      const answer = await signIn(ANA.email, { codeChallenge });
+      expect([answer.status, answer.body]).toEqual([200, { code: expect.any(String) }]);
+      expect(cookieOf(answer)).toBeUndefined();
+      await expect(flow.oauth.exchange(answer.body.code, 'v'.repeat(43))).rejects.toMatchObject({ status: 401, response: { code: 'PASSKEY_REQUIRED' } });
+    });
+
+    it('no organization requires two steps: signs in and marks the device, in both ways', async () => {
+      expect((await signIn(ANA.email)).body.accessToken).toBeDefined();
+      flow.store.rows.clear(); // a minute later
+      expect(cookieOf(await signIn(ANA.email, { codeChallenge }))).toContain(`known_device=${ANA.id}.`);
     });
   });
 

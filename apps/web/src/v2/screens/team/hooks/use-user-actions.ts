@@ -1,5 +1,6 @@
 import { notifyError, toast, useConfirm } from "@v2/ui";
 
+import { usePasskeysEnabled } from "@/hooks/use-passkey-support";
 import type { TUser, UserStatus } from "@/types/team";
 
 import type { useTeamMembers } from "./use-team-members";
@@ -12,6 +13,7 @@ type Members = ReturnType<typeof useTeamMembers>;
  */
 export function useUserActions(members: Pick<Members, "setStatus" | "resendInvite" | "removeUser" | "resetMfa">) {
   const confirm = useConfirm();
+  const hasPasskeys = usePasskeysEnabled();
 
   const changeStatus = async (user: TUser, status: UserStatus): Promise<void> => {
     try {
@@ -52,8 +54,7 @@ export function useUserActions(members: Pick<Members, "setStatus" | "resendInvit
   const resetMfa = async (user: TUser): Promise<void> => {
     const ok = await confirm({
       title: `Reset MFA for ${user.name}?`,
-      description:
-        "This will remove two-factor authentication for this user. They will need to set it up again on their next login if MFA is required.",
+      description: `This will remove two-factor authentication ${hasPasskeys ? "and every passkey of" : "for"} this user. They will need to set it up again on their next login if MFA is required.`,
       confirmLabel: "Reset MFA",
       tone: "danger",
     });
