@@ -10,6 +10,7 @@ import {
 import { EmbeddingsService } from '../../../../../modules/embeddings/embeddings.service.js';
 import { EmbeddingsRepository } from '../../../../../modules/embeddings/infrastructure/embeddings.repository.js';
 import { EMBEDDING_PORT } from '../../../../../modules/llm/ports/embedding.port.js';
+import { TenantEmbeddingCapHttpException } from '../../../../../modules/llm/infrastructure/ai-budget.js';
 import { LLM_CONFIG } from '../../../../../modules/llm/llm.config.js';
 import { Logger } from '@nestjs/common';
 import {
@@ -112,10 +113,10 @@ describe('ApiCatalogRepository endpoint embedding dual-write (ALY-38.10)', () =>
     expect(embeddings.batchGenerateEmbeddingsV2Preflip).toHaveBeenCalledTimes(1);
     const v1 = embeddings.batchGenerateEmbeddings.mock.calls[0];
     const v2 = embeddings.batchGenerateEmbeddingsV2Preflip.mock.calls[0];
-    expect(v1[2]).toEqual({ context: { tenantId: 't-1', userId: 'u-1' } });
+    expect(v1[2]).toEqual({ context: { tenantId: 't-1', userId: 'u-1', background: true } });
     expect(v2[0]).toEqual(v1[0]);
     expect(v2[1]).toBe(v1[1]);
-    expect(v2[2]).toEqual({ context: { tenantId: 't-1', userId: 'u-1' } });
+    expect(v2[2]).toEqual({ context: { tenantId: 't-1', userId: 'u-1', background: true } });
   });
 
   it('v2 leg unavailable/failed/timed out (service resolves null): v1 only, v2 NULL, no double count', async () => {
@@ -175,6 +176,30 @@ describe('ApiCatalogRepository endpoint embedding dual-write (ALY-38.10)', () =>
     } finally {
       err.mockRestore();
       delay.mockRestore();
+    }
+  });
+
+  it('ALY-377 BR-06: the daily AI budget refuses: the import stops at that batch, without a wait or a retry', async () => {
+    const many = Array.from({ length: 120 }, (_, i) => ({ path: `/r/${i}`, method: 'get', tags: [], deprecated: false }));
+    prisma.apiEndpointEmbedding.findMany.mockResolvedValue(many.map((e, i) => ({ id: `emb-${i}`, path: e.path, method: e.method })));
+    embeddings.batchGenerateEmbeddings
+      .mockImplementationOnce(async (texts: string[]) => texts.map(() => V1))
+      .mockRejectedValue(new TenantEmbeddingCapHttpException(new Date()));
+    const log = jest.spyOn(console, 'log').mockImplementation();
+    const err = jest.spyOn(console, 'error').mockImplementation();
+    const delay = jest
+      .spyOn(repository as unknown as { delay: (ms: number) => Promise<void> }, 'delay')
+      .mockResolvedValue(undefined);
+    try {
+      await repository.createEndpointEmbeddings(VERSION_ID, many, { tenantId: 't-1', userId: 'u-1' });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(embeddings.batchGenerateEmbeddings).toHaveBeenCalledTimes(2);
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(50);
+      expect(delay.mock.calls).toEqual([[2000]]); // the pause between two batches only
+      expect(err).not.toHaveBeenCalled();
+      expect(log.mock.calls.flat().join()).not.toContain('All embeddings generated');
+    } finally {
+      [log, err, delay].forEach((spy) => spy.mockRestore());
     }
   });
 

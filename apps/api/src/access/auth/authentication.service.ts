@@ -946,9 +946,7 @@ export class AuthenticationService {
 
       if (!user) {
         LoggerService.logWarn("Social login failed - user not found", { correlationId });
-        throw new UnauthorizedException(
-          "No account for this email. Join the waitlist at the sign-up page to request access.",
-        );
+        throw new UnauthorizedException("No account for this email.");
       }
 
       if (user.status !== "active") {

@@ -2,7 +2,7 @@ import { TenantEmbeddingCapHttpException } from '../../../../modules/llm/infrast
 import { RateLimitedHttpException } from '../../../../modules/llm/infrastructure/rate-limiter.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from '@nestjs/common';
-import { EmbeddingsService, MEMORY_QUERY_TASK_TYPE } from '../../../../modules/embeddings/embeddings.service';
+import { EmbeddingsService, MEMORY_QUERY_TASK_TYPE, isAiBudgetRefusal } from '../../../../modules/embeddings/embeddings.service';
 import { EmbeddingsRepository } from '../../../../modules/embeddings/infrastructure/embeddings.repository';
 import { GeminiRateLimitError } from '../../../../modules/gemini-rate-limiter/gemini-rate-limiter.service';
 import { EmbeddingTaskType } from '../../../../modules/embeddings/dto/generate-embedding.dto';
@@ -389,6 +389,10 @@ describe('EmbeddingsService', () => {
       const deferred = await service.generateEmbedding('x').then(() => null, (e: unknown) => e);
       expect(deferred).toBeInstanceOf(GeminiRateLimitError);
       expect(deferred).not.toBeInstanceOf(TenantEmbeddingCapHttpException);
+      // ALY-377: the catalog import tells this refusal from a provider 429.
+      port.embedDocument.mockRejectedValue(new EmbeddingError('RateLimited', { httpStatus: 429, retryAfterMs: 5000 }));
+      const provider = await service.generateEmbedding('x').then(() => null, (e: unknown) => e);
+      expect([cap, deferred, provider, new Error('x')].map(isAiBudgetRefusal)).toEqual([true, true, false, false]);
       spy.mockRestore();
     });
 

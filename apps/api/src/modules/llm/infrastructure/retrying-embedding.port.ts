@@ -37,6 +37,7 @@ export const EMBEDDING_LIMITER_KEY = "embedding";
 export const EMBEDDING_MAX_RETRIES = 2;
 const BACKOFF_BASE_MS = 250;
 const BACKOFF_CAP_MS = 2000;
+const BUDGET_UNREADABLE_RETRY_MS = 60_000;
 
 function toEmbeddingError(e: LimiterError): EmbeddingError {
   if (e.kind !== "RateLimited") return new EmbeddingError(e.kind);
@@ -95,9 +96,14 @@ export class LimitedEmbeddingPort implements EmbeddingPort {
       // The port reports no usage, so the estimate stays.
       await budget.reserve(o?.context?.tenantId, estimateTokens(texts));
     } catch (e) {
-      if (e instanceof AiBudgetUnavailableError) throw new EmbeddingError("Unavailable", { reason: "tenant_daily_cap" });
+      const background = o?.context?.background === true;
+      if (e instanceof AiBudgetUnavailableError) {
+        // Background work defers, so a database problem does not use up the attempts of a page.
+        if (background) throw new EmbeddingError("RateLimited", { retryAfterMs: BUDGET_UNREADABLE_RETRY_MS, reason: "tenant_daily_cap" });
+        throw new EmbeddingError("Unavailable", { reason: "tenant_daily_cap" });
+      }
       if (!(e instanceof AiBudgetReachedError)) throw e;
-      if (o?.context?.background !== true) throw new TenantEmbeddingCapHttpException(e.resetsAt);
+      if (!background) throw new TenantEmbeddingCapHttpException(e.resetsAt);
       throw new EmbeddingError("RateLimited", { retryAfterMs: Math.max(1, e.resetsAt.getTime() - Date.now()), reason: "tenant_daily_cap" });
     }
   }

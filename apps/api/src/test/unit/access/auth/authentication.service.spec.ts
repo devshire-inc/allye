@@ -913,13 +913,13 @@ describe('AuthenticationService', () => {
         await expect(service.socialLogin(socialDto)).resolves.toHaveProperty('accessToken');
       });
 
-      it('unknown email: 401 pointing to the waitlist, creates nothing, logs no email', async () => {
+      it('unknown email: 401 without naming the waitlist, creates nothing, logs no email', async () => {
         supabaseSays({ userId: 'id', email: 'unknown@test.com' });
         prisma.user.findUnique.mockResolvedValue(null);
         const warn = jest.spyOn(LoggerService, 'logWarn');
         const error = await service.socialLogin(socialDto).catch((e) => e);
         expect(error).toBeInstanceOf(UnauthorizedException);
-        expect(JSON.stringify(error.getResponse())).toMatch(/waitlist/i);
+        expect(error.message).toBe('No account for this email.');
         expect(JSON.stringify(warn.mock.calls)).not.toContain('unknown@test.com');
       });
     });

@@ -70,6 +70,14 @@ describe("LimitedEmbeddingPort AI budget", () => {
     expect([budget.reserve.mock.calls.length, inner.embedDocument.mock.calls.length]).toEqual([1, 0]);
   });
 
+  it("budget not readable, background work: deferred for a minute, so a page uses no attempt", async () => {
+    const { port, budget, inner, sleep } = build();
+    budget.reserve.mockRejectedValue(new AiBudgetUnavailableError());
+    const call = port.embedDocument("a", { context: { tenantId: "A", background: true } });
+    await expect(call).rejects.toMatchObject({ kind: "RateLimited", retryAfterMs: 60_000, opts: { reason: "tenant_daily_cap" } });
+    expect([budget.reserve.mock.calls.length, inner.embedDocument.mock.calls.length, sleep.mock.calls.length]).toEqual([1, 0, 0]);
+  });
+
   it("a call given up while it waited for a slot reserves nothing", async () => {
     const { port, budget } = build();
     const given = new AbortController();
