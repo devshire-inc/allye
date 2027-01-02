@@ -12,7 +12,7 @@ import type { TSkill } from "@/types/skills.types";
 vi.mock("@v2/patterns/editor/lazy", async (importOriginal) => (await import("./editor-stub")).mockLazyEditor(importOriginal as never));
 
 // Skills workspace (ALY-75.6). Real hooks over a mocked service.
-vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => true }));
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => true, useIsMobileBreakpoint: () => false }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 // The detail gates Edit and Move to trash through @v2/access (ALY-75.8), which reads the auth context.
 vi.mock("@/contexts/auth.context", () => ({

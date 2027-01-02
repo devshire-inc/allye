@@ -26,7 +26,8 @@ const DIRECTIVE = /^\s*(eslint-disable-next-line|eslint-disable-line|eslint-disa
 function lintEscapes(code: string, filePath: string): string[] {
   if (!code.includes("eslint")) return [];
   const guarded = filePath.startsWith("v2/") ? ["v2-boundary", "no-restricted-syntax"] : ["v2-boundary"];
-  const { comments = [] } = parse(code, { comment: true, loc: true, filePath, jsx: true });
+  // Named, because typescript-eslint cannot guess it once another test of the same worker loaded an ESLint config.
+  const { comments = [] } = parse(code, { comment: true, loc: true, filePath, jsx: true, tsconfigRootDir: path.dirname(SRC) });
   return comments.flatMap((comment) => {
     const match = DIRECTIVE.exec(comment.value);
     if (!match) return [];

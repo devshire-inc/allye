@@ -150,7 +150,8 @@ describe("SkillDetail sections (S15, S16)", () => {
     expect(within(group).getByText("Team")).toBeInTheDocument();
     expect(within(group).getByText("Bento")).toBeInTheDocument();
     for (const label of ["Scope:", "Category:", "Owner:", "Updated:"]) expect(within(group).getByText(label)).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Alpha body" })).toBeInTheDocument();
+    // The viewer replaces the stand-in when its chunk arrives: an element found before that can be gone after it.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Alpha body" })).toBeInTheDocument());
     expect(screen.queryByText(/name: alpha/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Back to skills" }));
     expect(p.onBack).toHaveBeenCalledTimes(1);

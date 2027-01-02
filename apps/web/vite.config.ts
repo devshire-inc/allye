@@ -57,7 +57,7 @@ const PWA_THEME_COLOR = "#0A0C0A";
  * the registration always agree. The desktop build ignores it (it has no worker); any other value is a normal build.
  */
 function pwaKillEnabled(mode: string): boolean {
-  return mode !== "desktop" && loadEnv(mode, __dirname, "VITE_").VITE_PWA_KILL === "1";
+  return mode !== "desktop" && loadEnv(mode, import.meta.dirname, "VITE_").VITE_PWA_KILL === "1";
 }
 
 // https://vitejs.dev/config/
@@ -69,8 +69,8 @@ export default defineConfig(({ mode }) => ({
     // scripts/check-bundle.mjs assertNoLiveDemo() enforces its absence from dist/.
     // dist/.vite/manifest.json: scripts/check-bundle.mjs measures the initial JS from it (D-09)
     manifest: true,
-    // Wrap only the CommonJS modules that need it. Vite 6 wraps all of them by default, which adds to the first load.
-    commonjsOptions: { strictRequires: "auto" },
+    // The licence and copyright comments of the bundled packages stay in the shipped files; Vite 8 drops them by default.
+    rolldownOptions: { output: { comments: { legal: true } } },
   },
   server: {
     // This computer only.
@@ -132,8 +132,8 @@ export default defineConfig(({ mode }) => ({
   ].filter(Boolean),
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
-      "@v2": path.resolve(__dirname, "./src/v2"),
+      "@": path.resolve(import.meta.dirname, "./src"),
+      "@v2": path.resolve(import.meta.dirname, "./src/v2"),
     },
     dedupe: ["react", "react-dom"],
   },

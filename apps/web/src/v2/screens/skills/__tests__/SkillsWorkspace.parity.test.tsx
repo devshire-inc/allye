@@ -13,7 +13,7 @@ vi.mock("@v2/patterns/editor/lazy", async (importOriginal) => (await import("./e
 
 // Skills rows that need their own scenario (ALY-75.10): real hooks over a mocked service.
 const mobile = vi.hoisted(() => ({ value: false }));
-vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => true }));
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => true, useIsMobileBreakpoint: () => false }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mobile.value }));
 vi.mock("@/contexts/auth.context", () => ({
   useAuth: () => ({ permissions: ["skills:select"], teams: [], currentTeamId: null, team: null, user: { id: "u1", name: "Test" } }),

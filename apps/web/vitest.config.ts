@@ -34,6 +34,9 @@ export default defineConfig({
   resolve: resolveConfig,
   test: {
     globals: true,
+    // The calls of a mock stay until a test clears them, as before Vitest 5: a "not called" also covers what ran
+    // before the test, such as the import of the module.
+    clearMocks: false,
     // One process for each file with a page or mocks (`isolate` in the projects below); the pure ones share one. At most
     // 3 workers; override with --maxWorkers=N.
     pool: "forks",

@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "strict": true,
+    // The default of TypeScript 5, which TypeScript 6 changed.
+    "noUncheckedSideEffectImports": false,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
