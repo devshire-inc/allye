@@ -686,6 +686,44 @@ describe('MfaBridgeService (ALY-225.8)', () => {
       await expect(service.sudoStart({ userId: USER })).rejects.toMatchObject({ response: { code: 'SUDO_SESSION_UNAVAILABLE' } });
     });
 
+    describe('where passkeys are on (ALY-404 AC-21)', () => {
+      let restore: () => void;
+      const made = { access_token: 'made-access', refresh_token: 'made-refresh' };
+      const createSessionFor = jest.fn();
+      beforeEach(() => {
+        restore = turnPasskeysOn();
+        createSessionFor.mockReset().mockResolvedValue(made);
+        Object.assign(sb, { createSessionFor });
+      });
+      afterEach(() => restore());
+
+      it('makes a session when none was kept, and the ticket still needs the code', async () => {
+        const { mfaTicket } = await service.sudoStart({ userId: USER, sessionStart: 7 });
+        expect(createSessionFor).toHaveBeenCalledWith(USER);
+        expect(await tickets.load(mfaTicket, { purposes: ['sudo'], userId: USER })).toMatchObject({ aal: 'aal1', sessionStart: 7, session: { accessToken: 'made-access', refreshToken: 'made-refresh' } });
+        await expect(tickets.consume(mfaTicket, { purposes: ['sudo'] })).rejects.toMatchObject(invalid);
+        expect(await tickets.recallSudoSession(USER)).toBe('made-refresh');
+      });
+
+      it('makes one when the kept one cannot be renewed, and none when it can', async () => {
+        await issue('login_mfa');
+        await service.sudoStart({ userId: USER });
+        expect(createSessionFor).not.toHaveBeenCalled();
+        sb.refreshSupabaseSession.mockRejectedValue(new Error('x'));
+        await service.sudoStart({ userId: USER });
+        expect(createSessionFor).toHaveBeenCalledTimes(1);
+      });
+
+      it('a provider that is down is a 503, and an unconfirmed address is refused before', async () => {
+        createSessionFor.mockRejectedValue(new Error('auth.session_create_failed'));
+        await expect(service.sudoStart({ userId: USER })).rejects.toMatchObject({ status: 503, response: { code: 'MFA_UNAVAILABLE' } });
+        createSessionFor.mockClear();
+        sb.isEmailConfirmed.mockResolvedValue(false);
+        await expect(service.sudoStart({ userId: USER })).rejects.toMatchObject({ response: { code: 'EMAIL_NOT_CONFIRMED' } });
+        expect(createSessionFor).not.toHaveBeenCalled();
+      });
+    });
+
     it('a sudo ticket of one user cannot be used by consume for another user', async () => {
       await issue('login_mfa');
       const { mfaTicket } = await service.sudoStart({ userId: USER });

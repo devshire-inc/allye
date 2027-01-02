@@ -30,6 +30,7 @@ import { JwtService } from '../../../../access/jwt/jwt.service.js';
 import { PatService } from '../../../../access/pat/pat.service.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { PermissionsService } from '../../../../access/permissions/permissions.service.js';
+import { PasskeyNoticeService } from '../../../../access/passkeys/passkey-notice.service.js';
 import { MfaTicketService } from '../../../../access/auth-bridge/mfa-ticket.service.js';
 import { AccountFailureLimiter } from '../../../../common/security/account-failure-limiter.js';
 import { SupabaseService } from '../../../../access/supabase/supabase.service.js';
@@ -250,6 +251,7 @@ describe('ALY-192 token typing, 30-day sessions and MFA assurance', () => {
         { provide: Reflector, useValue: reflector },
         { provide: PermissionsService, useValue: { getPermissionsAsStrings: jest.fn().mockResolvedValue([]) } },
         { provide: MfaTicketService, useValue: {} },
+        { provide: PasskeyNoticeService, useValue: { tell: jest.fn() } },
         { provide: TermsService, useValue: new TermsService({ insertMany: jest.fn().mockResolvedValue(undefined), findAccepted: jest.fn().mockResolvedValue([]) } as never) },
         { provide: AccountFailureLimiter, useValue: { isBlocked: () => false, recordFailure: jest.fn(), clear: jest.fn(), keyFor: () => 'acct:test' } },
         { provide: I18nService, useValue: createMockI18nService() },

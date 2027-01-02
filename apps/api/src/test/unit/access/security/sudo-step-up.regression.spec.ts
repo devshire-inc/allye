@@ -28,6 +28,7 @@ import { PermissionsGuard } from '../../../../access/permissions/guards/permissi
 import { McpDelegationService } from '../../../../access/permissions/mcp-delegation.service.js';
 import { HookCredentialAuthService } from '../../../../access/hook-credentials/hook-credential-auth.service.js';
 import { PermissionsService } from '../../../../access/permissions/permissions.service.js';
+import { PasskeyNoticeService } from '../../../../access/passkeys/passkey-notice.service.js';
 import { MfaTicketService } from '../../../../access/auth-bridge/mfa-ticket.service.js';
 import { AccountFailureLimiter } from '../../../../common/security/account-failure-limiter.js';
 import { SupabaseService } from '../../../../access/supabase/supabase.service.js';
@@ -211,6 +212,7 @@ beforeAll(async () => {
       { provide: SupabaseService, useValue: { validateSupabaseTokenAndGetAal, listMfaFactors } },
       { provide: PermissionsService, useValue: { getPermissionsAsStrings: jest.fn().mockResolvedValue([]) } },
       { provide: MfaTicketService, useValue: {} },
+      { provide: PasskeyNoticeService, useValue: { tell: jest.fn() } },
       { provide: AccountFailureLimiter, useValue: { isBlocked: () => false, recordFailure: jest.fn(), clear: jest.fn(), keyFor: () => 'acct:test' } },
       { provide: I18nService, useValue: createMockI18nService() },
     ],
@@ -265,6 +267,24 @@ const factorLookupFails = () => listMfaFactors.mockRejectedValue(new Error('supa
 
 const http = () => request(app.getHttpServer());
 const bearer = (token: string) => `Bearer ${token}`;
+
+describe('a passkey feeds step-up (ALY-404 BR-05)', () => {
+  const callSudoRoute = (token: string) => http().delete('/api/probe/sudo').set('Authorization', bearer(token));
+  const caller = { principal: 'jwt', userId: USER, email: 'user@example.test', name: 'User', tenantId: TENANT, authTime: NOW_SECONDS - TWO_HOURS - 1, sessionStart: NOW_SECONDS - TWO_HOURS - 1 };
+
+  it.each<[string, (provedAt: number) => Promise<unknown>]>([
+    ['a sign-in', (provedAt) => auth.signInWithPasskey(USER, provedAt)],
+    ['a confirmation', (provedAt) => auth.renewAfterPasskey(caller, provedAt)],
+  ])('%s with one opens a sudo route for 2 hours', async (_what, prove) => {
+    const { accessToken: fresh } = (await prove(NOW_SECONDS - TWO_HOURS)) as { accessToken: string };
+    expect((await callSudoRoute(fresh)).status).toBe(200);
+    clearAllUserContext();
+    const { accessToken: old } = (await prove(NOW_SECONDS - TWO_HOURS - 1)) as { accessToken: string };
+    const refused = await callSudoRoute(old);
+    expect([refused.status, refused.body.code]).toEqual([403, 'SUDO_REQUIRED']);
+    expect(probe.handled).toBe(1);
+  });
+});
 
 describe('MFA completion evidence feeds step-up (ALY-192.7)', () => {
   const supabaseSaysTotpAt = (timestamp: number) =>

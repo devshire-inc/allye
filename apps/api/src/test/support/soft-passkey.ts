@@ -44,6 +44,8 @@ export interface Behavior {
   rpId?: string;
   challenge?: string;
   type?: string;
+  /** The page that asked was inside a page of another address. */
+  crossOrigin?: boolean;
   /** False: the person touched the device, but it did not check who they are. */
   checkedPerson?: boolean;
   /** Null: the device does not name the person. */
@@ -104,7 +106,7 @@ export class SoftPasskey {
   }
 
   private clientData(type: string, challenge: string, behavior: Behavior): Buffer {
-    return Buffer.from(JSON.stringify({ type: behavior.type ?? type, challenge: behavior.challenge ?? challenge, origin: behavior.origin ?? this.origin, crossOrigin: false }));
+    return Buffer.from(JSON.stringify({ type: behavior.type ?? type, challenge: behavior.challenge ?? challenge, origin: behavior.origin ?? this.origin, crossOrigin: behavior.crossOrigin ?? false }));
   }
 
   private deviceData(rpId: string | undefined, { rpId: otherRpId, checkedPerson = true, synced = false }: Behavior, more = 0): Buffer {

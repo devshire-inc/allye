@@ -37,7 +37,7 @@ import { LogoutDto } from "./dto/logout.dto.js";
 import { LoggerService } from "../../common/logging/index.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { PermissionsService } from "../permissions/permissions.service.js";
-import { canProveSecondStep, hasPasskey, mustSignInWithPasskey, readPasskeyDuty, requiredSecondStep } from "../permissions/second-step.js";
+import { canProveSecondStep, hasPasskey, mustKeepSecondStep, mustSignInWithPasskey, readPasskeyDuty, requiredSecondStep } from "../permissions/second-step.js";
 import { hasVerifiedSecondFactor } from "../permissions/step-up.js";
 import { FRESH_REAUTH_WINDOW_SECONDS, freshReauthRefusal } from "../permissions/fresh-reauth.js";
 import {
@@ -54,8 +54,13 @@ import {
   SESSION_ENDED_BODY,
 } from "../identity/identity-context.js";
 import { OPEN_TEAM } from "../identity/open-team.js";
+import { PasskeyNoticeService } from "../passkeys/passkey-notice.service.js";
+import { logPasskeyDone } from "../passkeys/passkey-requests.service.js";
+import { passkeyAuditRow } from "../passkeys/passkeys.repository.js";
+import { invalidateUserContext } from "../../common/cache/user-context.cache.js";
+import { AuditAction } from "../../modules/audit/types/audit.types.js";
 import { findByAddress } from '../../modules/users/infrastructure/same-address.js';
-import { belongingElsewhere } from "../../modules/users/infrastructure/users.repository.js";
+import { belongingElsewhere, UsersRepository } from "../../modules/users/infrastructure/users.repository.js";
 
 /** The principal AuthGuard put on req.user; the flags are set only on non-JWT principals. */
 export interface SudoVerifyCaller {
@@ -152,6 +157,9 @@ function isEvidenceExpired(evidenceSeconds: number): boolean {
   return Math.floor(Date.now() / 1000) - Math.floor(evidenceSeconds) > SESSION_MAX_AGE_SECONDS;
 }
 
+/** The local user with their organizations and teams. */
+type LocalUser = NonNullable<Awaited<ReturnType<AuthenticationService['getUserWithTenant']>>>;
+
 /** A refresh refusal already logged as `auth.rejected`; the shared catch rethrows it unlogged (NFR-03). */
 class RefreshRefusedException extends UnauthorizedException {}
 
@@ -175,6 +183,8 @@ export class AuthenticationService {
     @Optional() @Inject(PUSH_SUBSCRIPTION_CLEANER) private readonly pushCleaner?: PushSubscriptionCleaner,
     /** ALY-332 D-08; without it nobody gets a pass, and the sign-in answers as without an invite link. */
     @Optional() private readonly joinPasses?: JoinPassService,
+    /** Not @Optional(): without it the owner of an account would never learn that their passkeys were removed. */
+    private readonly passkeyNotice?: PasskeyNoticeService,
   ) {}
 
   /**
@@ -501,8 +511,13 @@ export class AuthenticationService {
   /** The proof without which a password or a mailed code confirms nothing, if any; 503 when it cannot be read. */
   async requiredSecondStep(userId: string): Promise<"passkey" | "authenticator" | null> {
     return this.readSecondStep(() =>
-      requiredSecondStep(this.prisma, userId, async () => hasVerifiedSecondFactor(await this.readFactors(userId))),
+      requiredSecondStep(this.prisma, userId, () => this.hasAuthenticator(userId)),
     );
+  }
+
+  /** Whether the person has an authenticator app; 503 when it cannot be read. */
+  async hasAuthenticator(userId: string): Promise<boolean> {
+    return hasVerifiedSecondFactor(await this.readFactors(userId));
   }
 
   /** A passkey or a membership that cannot be read is a 503, never "no second step". */
@@ -562,6 +577,16 @@ export class AuthenticationService {
       authTime: codeAt,
       sessionStart: caller.sessionStart,
     });
+  }
+
+  /**
+   * New tokens after a confirmation by a passkey that was proved at `provedAt` (seconds): the time of the authentication and of the
+   * second step are new, the start of the session, the person and the organization stay. Who has been refused meanwhile gets the
+   * refusal of AuthGuard.
+   */
+  async renewAfterPasskey(caller: ConfirmingCaller, provedAt: number): Promise<{ accessToken: string; refreshToken: string }> {
+    await loadIdentityContext(this.prisma, caller.userId, { tenantId: caller.tenantId, sessionStart: caller.sessionStart });
+    return this.renewAfterCode({ ...caller, mfaVerifiedAt: new Date(provedAt * 1000).toISOString() }, provedAt);
   }
 
   private requireSession(supabaseSession: { access_token?: string; refresh_token?: string } | null | undefined) {
@@ -1258,62 +1283,18 @@ export class AuthenticationService {
       // 3. Get primary tenant
       const primaryTenantUser = this.requireSignInMembership(user);
 
-      // 4. Generate JWT tokens stamped with the TOTP verification time
-      const tokens = await this.generateTokens({
-        sub: user.id,
-        email: user.email,
-        tenantId: primaryTenantUser.tenant.id,
-        name: user.name,
+      // 4. Tokens stamped with the TOTP verification time, and the payload of the sign-in
+      const result = await this.signedInWithSecondStep(user, primaryTenantUser, {
         mfaVerifiedAt: new Date(totpAt * 1000).toISOString(),
         authTime: Math.floor(totpAt),
         sessionStart: began?.codeAt ?? firstFactorAt(amr) ?? began?.sessionStart,
       });
 
-      // 5. Get permissions
-      const permissions = await this.permissionsService.getPermissionsAsStrings(
-        user.id,
-        primaryTenantUser.tenant.id,
-      );
-
       LoggerService.logOperationEnd('auth-mfa-complete', {
         correlationId,
         data: { userId: user.id, tenantId: primaryTenantUser.tenant.id },
       });
-
-      return {
-        ...tokens,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          tenantId: primaryTenantUser.tenant.id,
-        },
-        tenant: {
-          id: primaryTenantUser.tenant.id,
-          name: primaryTenantUser.tenant.name,
-          type: primaryTenantUser.tenant.type,
-          plan: primaryTenantUser.tenant.plan
-            ? {
-                id: primaryTenantUser.tenant.plan.id,
-                name: primaryTenantUser.tenant.plan.name,
-                type: primaryTenantUser.tenant.plan.type,
-              }
-            : undefined,
-        },
-        teams: (user as any).team_members?.map((tm: any) => ({
-          id: tm.team.id,
-          name: tm.team.name,
-          prefix: tm.team.prefix,
-          role: tm.role,
-        })) || [],
-        team: (user as any).team_members?.[0]?.team
-          ? {
-              id: (user as any).team_members[0].team.id,
-              name: (user as any).team_members[0].team.name,
-            }
-          : undefined,
-        permissions,
-      };
+      return result;
     } catch (error) {
       if (error instanceof UnauthorizedException || (error instanceof HttpException && error.getStatus() === HttpStatus.UNAUTHORIZED)) {
         throw error;
@@ -1322,6 +1303,59 @@ export class AuthenticationService {
       if (error instanceof ServiceUnavailableException) throw error;
       throw new InternalServerErrorException('Error completing MFA. Please try again.');
     }
+  }
+
+  /**
+   * The sign-in of a person who proved a passkey at `provedAt` (seconds): both factors at once, in a new session. The account and
+   * its membership are judged as after a password.
+   */
+  async signInWithPasskey(userId: string, provedAt: number, correlationId?: string, inviteLinkToken?: string) {
+    const user = await this.getUserWithTenant(userId, correlationId);
+    if (!user) throw new UnauthorizedException('User not found or inactive');
+    this.assertActive(user.status, correlationId);
+    const joinsWith = await this.linkToJoinWith(user, inviteLinkToken);
+    if (joinsWith) return this.joinPassFor(user.id, joinsWith);
+    return this.signedInWithSecondStep(user, this.requireSignInMembership(user), { mfaVerifiedAt: new Date(provedAt * 1000).toISOString(), authTime: provedAt });
+  }
+
+  /** New tokens and the payload of a complete sign-in, for a person who proved the second step. */
+  private async signedInWithSecondStep(user: LocalUser, membership: LocalUser['tenant_users'][number], proved: { mfaVerifiedAt: string; authTime: number; sessionStart?: number }) {
+    const tokens = await this.generateTokens({ sub: user.id, email: user.email, tenantId: membership.tenant.id, name: user.name, ...proved });
+    const permissions = await this.permissionsService.getPermissionsAsStrings(user.id, membership.tenant.id);
+    return {
+      ...tokens,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        tenantId: membership.tenant.id,
+      },
+      tenant: {
+        id: membership.tenant.id,
+        name: membership.tenant.name,
+        type: membership.tenant.type,
+        plan: membership.tenant.plan
+          ? {
+              id: membership.tenant.plan.id,
+              name: membership.tenant.plan.name,
+              type: membership.tenant.plan.type,
+            }
+          : undefined,
+      },
+      teams: (user as any).team_members?.map((tm: any) => ({
+        id: tm.team.id,
+        name: tm.team.name,
+        prefix: tm.team.prefix,
+        role: tm.role,
+      })) || [],
+      team: (user as any).team_members?.[0]?.team
+        ? {
+            id: (user as any).team_members[0].team.id,
+            name: (user as any).team_members[0].team.name,
+          }
+        : undefined,
+      permissions,
+    };
   }
 
   /**
@@ -1448,7 +1482,8 @@ export class AuthenticationService {
   /**
    * Admin reset MFA for another user. Only a member of the acting tenant can be reset; anyone else, also a
    * person who was removed from it or has not accepted its invite, gets the same 404, so the endpoint reveals nothing
-   * about other tenants (ALY-191 BR-01, ALY-309 AC-05, ALY-332 AC-23).
+   * about other tenants (ALY-191 BR-01, ALY-309 AC-05, ALY-332 AC-23). The passkeys go too, and the person gets a mail. On the
+   * own account it is refused while an organization requires two steps. 503 when a part failed: it can be repeated.
    */
   async adminResetMfa(
     targetUserId: string,
@@ -1488,18 +1523,50 @@ export class AuthenticationService {
       throw new ForbiddenException({ code: 'MFA_RESET_NOT_ALLOWED', message: 'Only the person or Allye support can do this.' });
     }
 
+    if (targetUserId === actingUserId && (await this.readSecondStep(() => mustKeepSecondStep(this.prisma, targetUserId)))) {
+      LoggerService.logWarn('auth.rejected', {
+        service: 'AuthenticationService',
+        method: 'adminResetMfa',
+        user: { id: actingUserId },
+        data: { event: 'auth.rejected', reason: 'admin_reset_own_required', route: 'POST /api/auth/mfa/admin-reset' },
+      });
+      throw new ForbiddenException({
+        code: 'MFA_RESET_NOT_ALLOWED',
+        message: 'Your organization requires two-step verification. Another administrator can reset yours.',
+      });
+    }
+
     try {
-      const mfaFactors = await this.supabaseService.listMfaFactors(targetUserId);
-      for (const factor of (mfaFactors?.factors || [])) {
+      // First, so a provider that fails leaves no passkey; a repeat finishes what is left (ALY-404 BR-18)
+      const passkeys = await this.removeAllPasskeys(targetUserId, { userId: actingUserId, tenantId: actingTenantId! });
+      if (passkeys > 0) {
+        invalidateUserContext(targetUserId);
+        logPasskeyDone('admin_reset', targetUserId);
+        this.passkeyNotice?.tell(targetUserId, 'reset_by_admin_with_passkeys');
+      }
+      const factors = (await this.supabaseService.listMfaFactors(targetUserId))?.factors ?? [];
+      for (const factor of factors) {
         await this.supabaseService.deleteMfaFactor(targetUserId, factor.id);
       }
+      invalidateUserContext(targetUserId);
+      if (passkeys === 0 && factors.length > 0) this.passkeyNotice?.tell(targetUserId, 'reset_by_admin');
       // ALY-274 AC-14, D-13: the TARGET user's subscriptions (not the admin's); best effort
       await dropPushSubscriptions(this.pushCleaner, targetUserId);
       LoggerService.logInfo('Admin reset MFA for user', { user: { id: targetUserId }, data: { actingUserId } });
       return { message: 'MFA reset successfully' };
-    } catch (error) {
-      throw new InternalServerErrorException('Error resetting MFA');
+    } catch {
+      throw new AuthBoundaryError('AUTH_UNAVAILABLE');
     }
+  }
+
+  /** The passkeys of every host, also while passkeys are off, with one audit row each. Returns how many there were. */
+  private async removeAllPasskeys(userId: string, actor: { userId: string; tenantId: string }): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      await UsersRepository.lockUserRow(tx, userId);
+      const { count } = await tx.passkey.deleteMany({ where: { user_id: userId } });
+      if (count > 0) await tx.auditLog.createMany({ data: Array.from({ length: count }, () => passkeyAuditRow(AuditAction.PASSKEY_REMOVED, userId, actor)) });
+      return count;
+    });
   }
 
   /**

@@ -68,6 +68,7 @@ const createMockPrisma = () => ({
   livePushSubscription: {
     deleteMany: jest.fn(async () => ({ count: 0 })),
   },
+  passkey: { deleteMany: jest.fn(async () => ({ count: 0 })) },
   inviteToken: {
     create: jest.fn(),
     findFirst: jest.fn(),
@@ -576,6 +577,7 @@ describe('UsersRepository', () => {
       accessGroupPermission: { findFirst: jest.fn(async () => null) },
       userLlmProvider: { deleteMany: jest.fn(async () => ({})) },
       livePushSubscription: { deleteMany: jest.fn(async () => { order.push('livePushSubscription.deleteMany'); return { count: 2 }; }) },
+      passkey: { deleteMany: jest.fn(async () => ({ count: 2 })) },
       inviteToken: { deleteMany: jest.fn(async () => ({ count: 0 })) },
       $queryRaw: jest.fn(async (q: any) => { order.push(`$queryRaw:${/FOR UPDATE/.test(sqlText(q)) ? 'lock' : 'other'}`); return [{ id: TEST_USER_ID }]; }),
       $executeRaw: jest.fn(async () => { order.push('$executeRaw'); return 1; }),
@@ -632,6 +634,19 @@ describe('UsersRepository', () => {
       expect(tx.livePushSubscription.deleteMany).toHaveBeenCalledTimes(1);
       expect(tx.livePushSubscription.deleteMany).toHaveBeenCalledWith({ where: { user_id: TEST_USER_ID } });
       expect(order.indexOf('livePushSubscription.deleteMany')).toBeGreaterThan(order.indexOf('user.update'));
+    });
+
+    it('full removal deletes the passkeys of every host on the tx client, a partial one keeps them (ALY-404 BR-14, AC-15)', async () => {
+      const full = makeTx([], 0);
+      useTx(full);
+      await repository.deleteInTenant(TEST_TENANT_ID, TEST_USER_ID);
+      expect(full.passkey.deleteMany.mock.calls).toEqual([[{ where: { user_id: TEST_USER_ID } }]]);
+
+      const partial = makeTx([], 1);
+      useTx(partial);
+      await repository.deleteInTenant(TEST_TENANT_ID, TEST_USER_ID);
+      expect(partial.passkey.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.passkey.deleteMany).not.toHaveBeenCalled();
     });
 
     it('partial mode (another usable membership) keeps the push subscriptions (ALY-274.6)', async () => {
@@ -708,6 +723,7 @@ describe('UsersRepository', () => {
       accessGroupPermission: { findFirst: jest.fn(async () => null) },
       userLlmProvider: { deleteMany: jest.fn() },
       livePushSubscription: { deleteMany: jest.fn() },
+      passkey: { deleteMany: jest.fn(async () => ({ count: 0 })) },
       hookCredential: { updateManyAndReturn: jest.fn(async () => credsA), updateMany: jest.fn() },
       auditLog: { create: jest.fn(async () => ({})) },
       inviteToken: { deleteMany: jest.fn(async () => ({ count: 1 })) },
@@ -874,6 +890,7 @@ describe('UsersRepository', () => {
       accessGroupPermission: { findFirst: jest.fn(async () => null) },
       userLlmProvider: { deleteMany: jest.fn(async () => ({})) },
       livePushSubscription: { deleteMany: jest.fn(async () => ({ count: 0 })) },
+      passkey: { deleteMany: jest.fn(async () => ({ count: 0 })) },
       inviteToken: { deleteMany: jest.fn(async () => ({})) },
       $queryRaw: jest.fn(async () => [{ present: true }]),
       $executeRaw: jest.fn(async () => 1),
@@ -966,6 +983,7 @@ describe('UsersRepository', () => {
       accessGroupPermission: { findFirst: jest.fn(async () => null) },
       userLlmProvider: { deleteMany: jest.fn(async () => ({})) },
       livePushSubscription: { deleteMany: jest.fn(async () => ({ count: 0 })) },
+      passkey: { deleteMany: jest.fn(async () => ({ count: 0 })) },
       inviteToken: { deleteMany: jest.fn(async () => ({})) },
       $executeRaw: jest.fn(async (q: any) => { order.push(`$executeRaw:${/kb_spaces/.test(q.text) ? 'kb_spaces' : 'other'}`); return 1; }),
     });

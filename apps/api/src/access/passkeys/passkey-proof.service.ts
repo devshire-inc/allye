@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import type { Passkey, Prisma } from '@prisma/client';
 import { verifyAuthenticationResponse, verifyRegistrationResponse, type AuthenticationResponseJSON, type RegistrationResponseJSON } from '@simplewebauthn/server';
 import { decodeAttestationObject } from '@simplewebauthn/server/helpers';
@@ -9,8 +9,8 @@ import { PasskeysRepository } from './passkeys.repository.js';
 
 /** What the web app sends after the device answered: nothing of it is trusted. */
 export interface DeviceAnswer {
-  requestId: unknown;
-  response: unknown;
+  requestId?: unknown;
+  response?: unknown;
 }
 
 export interface ProvedPasskey {
@@ -31,6 +31,9 @@ const COUNTER_WENT_BACK = /^Response counter value /;
 const handleOf = (userId: string) => Buffer.from(userId, 'utf8').toString('base64url');
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const isPart = (value: unknown, max = MAX_PART_CHARS): value is string => typeof value === 'string' && value.length > 0 && value.length <= max && /^[A-Za-z0-9_-]+$/.test(value);
+
+/** Whether a page inside a page of another address asked. Call it only with client data that the library accepted. */
+const isFramed = (clientDataJSON: string) => (JSON.parse(Buffer.from(clientDataJSON, 'base64url').toString('utf8')) as { crossOrigin?: unknown }).crossOrigin === true;
 
 /** The identifier and the named parts of a device answer, or null when one is missing, too long or not base64url. */
 function partsOf<Name extends string>(answer: unknown, names: readonly Name[]): { id: string; parts: Record<Name, string>; rest: Record<string, unknown> } | null {
@@ -75,8 +78,7 @@ export class PasskeyProofService {
     const { credential, credentialDeviceType, credentialBackedUp } = proved;
     if (credential.id !== device.id) throw refuse('proof');
     const owner = await this.passkeys.ownerOf(credential.id);
-    if (owner === userId) throw bridgeError(HttpStatus.CONFLICT, 'PASSKEY_ALREADY_REGISTERED', 'This device already has a passkey for your account.');
-    if (owner !== null) throw refuse('owner');
+    if (owner !== null) throw this.takenBy(owner, userId);
     const { transports } = device.rest;
     return {
       rp_id: rpId,
@@ -87,6 +89,12 @@ export class PasskeyProofService {
       device_type: credentialDeviceType,
       backed_up: credentialBackedUp,
     };
+  }
+
+  /** For an identifier that is stored already. Only its own person learns that it is. */
+  takenBy(owner: string | null, userId: string): HttpException {
+    if (owner === userId) return bridgeError(HttpStatus.CONFLICT, 'PASSKEY_ALREADY_REGISTERED', 'This device already has a passkey for your account.');
+    return passkeyInvalid('register', 'owner');
   }
 
   private async prove(purpose: PasskeyPurpose, { response }: DeviceAnswer, challenge: string, callerId?: string): Promise<ProvedPasskey> {
@@ -119,7 +127,7 @@ export class PasskeyProofService {
         requireUserVerification: true,
         credential: { id: passkey.credential_id, publicKey: new Uint8Array(passkey.public_key), counter: Number(passkey.counter) },
       });
-      if (verified) return authenticationInfo.newCounter;
+      if (verified && !isFramed(response.response.clientDataJSON)) return authenticationInfo.newCounter;
     } catch (error) {
       // the text of the library may hold the challenge, so it goes nowhere
       if (error instanceof Error && COUNTER_WENT_BACK.test(error.message)) reason = 'counter';
@@ -142,7 +150,7 @@ export class PasskeyProofService {
         requireUserVerification: true,
         supportedAlgorithmIDs: PASSKEY_ALGORITHMS,
       });
-      return registrationInfo ?? null;
+      return registrationInfo && !isFramed(response.response.clientDataJSON) ? registrationInfo : null;
     } catch {
       return null;
     }

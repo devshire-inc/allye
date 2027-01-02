@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Passkey } from '@prisma/client';
+import { Prisma, type Passkey } from '@prisma/client';
 
 type Where = Partial<Record<keyof Passkey, unknown>>;
 
@@ -36,6 +36,15 @@ export class PasskeyTable {
   findFirst = async ({ where }: { where: Where }) => (await this.findMany({ where }))[0] ?? null;
   findUnique = this.findFirst;
   count = async ({ where }: { where: Where }) => this.matching(where).length;
+  create = async ({ data }: { data: Partial<Passkey> & Pick<Passkey, 'user_id'> }) => {
+    this.reads += 1;
+    if (this.isDown) throw new Error('the database is down');
+    if (this.rows.some((row) => row.credential_id === data.credential_id)) {
+      throw new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'test' });
+    }
+    return { ...this.add(data) };
+  };
+  updateManyAndReturn = async ({ where, data }: { where: Where; data: Partial<Passkey> }) => this.matching(where).map((row) => ({ ...Object.assign(row, data) }));
   updateMany = async ({ where, data }: { where: Where; data: Partial<Passkey> }) => {
     const found = this.matching(where);
     for (const row of found) Object.assign(row, data);

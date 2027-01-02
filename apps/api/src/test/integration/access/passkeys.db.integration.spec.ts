@@ -5,13 +5,18 @@ import { ConfigService } from '@nestjs/config';
 import { Client } from 'pg';
 import { AuthBridgeStore } from '../../../access/auth-bridge/auth-bridge.store.js';
 import { BRIDGE_KINDS } from '../../../access/auth-bridge/auth-bridge.types.js';
+import { AuthenticationService, type ConfirmingCaller } from '../../../access/auth/authentication.service.js';
 import { PasskeyProofService } from '../../../access/passkeys/passkey-proof.service.js';
 import { PasskeyRequestsService } from '../../../access/passkeys/passkey-requests.service.js';
 import { PasskeysRepository } from '../../../access/passkeys/passkeys.repository.js';
+import { PasskeysService } from '../../../access/passkeys/passkeys.service.js';
 import { EncryptionService } from '../../../common/security/encryption.service.js';
+import { LoggerService } from '../../../common/logging/logger.service.js';
 import { PrismaService } from '../../../database/prisma.service.js';
+import { UsersRepository } from '../../../modules/users/infrastructure/users.repository.js';
 import { SoftPasskey } from '../../support/soft-passkey.js';
 import { describeDb } from '../modules/projects/projects-db.harness.js';
+import { cleanupHookSeeds, createHookSeedTracker, seedUserTenantMembership } from './hook-credentials-db.harness.js';
 
 /**
  * ALY-404 on real PostgreSQL. Needs the disposable loopback *_oauth_test database (`node scripts/oauth-v2/database.cjs prepare`);
@@ -140,5 +145,151 @@ describeDb('passkeys on PostgreSQL (ALY-404)', () => {
     expect(await passkeys.find('elsewhere')).toBeNull();
     expect(await passkeys.listOf(owner.id)).toEqual([]);
     expect(await passkeys.ownerOf('elsewhere')).toBe(owner.id);
+  });
+
+  describe('changes at the same moment', () => {
+    const tracker = createHookSeedTracker();
+    const told: string[] = [];
+    let caller: ConfirmingCaller;
+    let service: PasskeysService;
+    let requests: PasskeyRequestsService;
+
+    beforeEach(async () => {
+      for (const level of ['logInfo', 'logWarn'] as const) jest.spyOn(LoggerService, level).mockImplementation(() => undefined);
+      const { userId, tenantId, email } = await seedUserTenantMembership(prisma, tracker);
+      const now = Math.floor(Date.now() / 1000);
+      caller = { principal: 'jwt', userId, tenantId, email, name: 'Person', authTime: now, sessionStart: now - 100, mfaVerifiedAt: new Date().toISOString() };
+      const provider = { listMfaFactors: async () => ({ factors: [] }), isEmailConfirmed: async () => true };
+      const none = {} as never;
+      const authentication = new AuthenticationService(none, none, provider as never, prisma, none, none, none, none);
+      const made = instance();
+      requests = made.requests;
+      told.length = 0;
+      service = new PasskeysService(requests, made.proofs, new PasskeysRepository(prisma), authentication, provider as never, { tell: (_user: string, change: string) => void told.push(change) } as never);
+    });
+    afterEach(async () => {
+      await prisma.auditLog.deleteMany({ where: { entity_id: caller.userId } });
+      await cleanupHookSeeds(prisma, tracker);
+    });
+
+    const names = async (userId = caller.userId) => (await prisma.passkey.findMany({ where: { user_id: userId }, orderBy: { name: 'asc' } })).map(({ name }) => name);
+    const audits = async () => (await prisma.auditLog.findMany({ where: { entity_id: caller.userId } })).map(({ action, user_id }) => [action, user_id]);
+    /** The answer of a device for a new request, ready to send. */
+    async function answerOf(device: SoftPasskey, name: string) {
+      const { requestId, options } = await service.openRegistration(caller);
+      return { requestId, name, response: device.register(options as never) };
+    }
+    /** Holds the row of the person until `release`; what `meanwhile` writes is there when the next one gets the row. */
+    async function holdPerson(meanwhile: (tx: Parameters<typeof UsersRepository.lockUserRow>[0]) => Promise<unknown> = async () => undefined) {
+      let release!: () => void;
+      let held!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const isHeld = new Promise<void>((resolve) => (held = resolve));
+      const done = prisma.$transaction(async (tx) => {
+        await UsersRepository.lockUserRow(tx, caller.userId);
+        held();
+        await gate;
+        await meanwhile(tx);
+      }, { timeout: 30_000 });
+      await isHeld;
+      return async () => (release(), await done);
+    }
+    async function waiting(count: number) {
+      for (let i = 0; i < 2000; i += 1) {
+        const { rows } = await client.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE '%FROM users WHERE id%FOR UPDATE%'`);
+        if (rows[0].n >= count) return;
+        await new Promise((resolve) => setTimeout(resolve, 2));
+      }
+      throw new Error('nobody waits for the row of the person');
+    }
+
+    it('stores a passkey with its audit row, and removes it with another', async () => {
+      const { id } = await service.register(caller, await answerOf(new SoftPasskey(ORIGIN), 'Phone'));
+      expect(await names()).toEqual(['Phone']);
+      await service.remove(caller, id);
+      expect(await names()).toEqual([]);
+      expect((await audits()).sort()).toEqual([['PASSKEY_ADDED', caller.userId], ['PASSKEY_REMOVED', caller.userId]]);
+      expect(told).toEqual(['added', 'removed']);
+    });
+
+    it.each<[string, string, (tx: Parameters<typeof UsersRepository.lockUserRow>[0]) => Promise<unknown>]>([
+      ['the sign-in ends', 'SESSION_ENDED', (tx) => tx.endedSession.create({ data: { user_id: caller.userId, auth_time: BigInt(caller.sessionStart) } })],
+      ['every sign-in ends', 'SESSION_ENDED', (tx) => tx.user.update({ where: { id: caller.userId }, data: { sessions_valid_from: new Date() } })],
+      ['the person is removed', 'USER_INACTIVE', (tx) => tx.user.update({ where: { id: caller.userId }, data: { status: 'deleted' } })],
+    ])('%s between the guard and the insert: nothing is stored and no mail is sent', async (_what, code, meanwhile) => {
+      const answer = await answerOf(new SoftPasskey(ORIGIN), 'Phone');
+      const release = await holdPerson(meanwhile);
+      const registration = service.register(caller, answer).then(() => 'stored', (error: { response?: unknown }) => error.response);
+      await waiting(1);
+      await release();
+      expect(await registration).toMatchObject({ code });
+      expect([await names(), await audits(), told]).toEqual([[], [], []]);
+    });
+
+    it('of three registrations with nine passkeys one is stored', async () => {
+      for (let i = 0; i < 9; i += 1) await stored(caller.userId, `old-${i}`);
+      const answers = [];
+      for (let i = 0; i < 3; i += 1) answers.push(await answerOf(new SoftPasskey(ORIGIN), `Phone ${i}`));
+      const results = await Promise.allSettled(answers.map((answer) => service.register(caller, answer)));
+      expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+      for (const result of results) if (result.status === 'rejected') expect(result.reason).toMatchObject({ status: 409, response: { code: 'PASSKEY_LIMIT' } });
+      expect(await names()).toHaveLength(10);
+      expect(told).toEqual(['added']);
+    });
+
+    it('the same device twice at once is stored once, and the other one is told so', async () => {
+      const device = new SoftPasskey(ORIGIN);
+      const answers = [await answerOf(device, 'One'), await answerOf(device, 'Two')];
+      const release = await holdPerson();
+      const registrations = Promise.allSettled(answers.map((answer) => service.register(caller, answer)));
+      await waiting(2);
+      await release();
+      const results = await registrations;
+      expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: { status: 409, response: { code: 'PASSKEY_ALREADY_REGISTERED' } } });
+      expect(await names()).toHaveLength(1);
+      expect(await audits()).toHaveLength(1);
+    });
+
+    it('a device whose passkey somebody else stores meanwhile gets the one refusal', async () => {
+      const device = new SoftPasskey(ORIGIN);
+      const answer = await answerOf(device, 'Phone');
+      const release = await holdPerson(() => stored(owner.id, device.credentialId));
+      const registration = service.register(caller, answer).then(() => 'stored', (error: unknown) => error);
+      await waiting(1);
+      await release();
+      expect(await registration).toMatchObject(INVALID);
+      expect([await names(), await audits(), told]).toEqual([[], [], []]);
+    });
+
+    it("an administrator's reset removes those of every host, with one audit row each in the organization, also when the provider then fails (AC-16)", async () => {
+      await stored(caller.userId, 'here');
+      await stored(caller.userId, 'there', 'beta.example.test');
+      await stored(owner.id, 'of somebody else');
+      const none = {} as never;
+      const provider = { listMfaFactors: async () => Promise.reject(new Error('down')) };
+      const admin = new AuthenticationService(none, none, provider as never, prisma, none, none, none, none, undefined, undefined, { tell: (_user: string, change: string) => void told.push(change) } as never);
+
+      await expect(admin.adminResetMfa(caller.userId, caller.tenantId, other.id)).rejects.toMatchObject({ status: 503 });
+      expect([await names(), await names(owner.id)]).toEqual([[], ['Laptop']]);
+      expect(await prisma.auditLog.findMany({ where: { entity_id: caller.userId } })).toEqual(
+        [1, 2].map(() => expect.objectContaining({ action: 'PASSKEY_REMOVED', user_id: other.id, tenant_id: caller.tenantId, resource: 'passkeys' })),
+      );
+      expect(told).toEqual(['reset_by_admin_with_passkeys']);
+    });
+
+    it('two removals of the last two, where an organization requires two steps: one works, the other is the last proof (AC-13)', async () => {
+      await prisma.tenant.update({ where: { id: caller.tenantId }, data: { mfa_required: true } });
+      const own = [await stored(caller.userId, 'one'), await stored(caller.userId, 'two')];
+      const release = await holdPerson();
+      const removals = Promise.allSettled(own.map(({ id }) => service.remove(caller, id)));
+      await waiting(2);
+      await release();
+      const results = await removals;
+      expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: { status: 409, response: { code: 'PASSKEY_LAST_FACTOR' } } });
+      expect(await names()).toHaveLength(1);
+      expect(told).toEqual(['removed']);
+    });
   });
 });

@@ -39,9 +39,20 @@ interface RequestPayload {
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;
 
+export type PasskeyAction = 'sign_in' | 'confirm' | 'register' | 'rename' | 'remove' | 'admin_reset';
+
+/** `userId` only after a right proof. Never an identifier of a request or a passkey. */
+export function logPasskeyRefusal(purpose: PasskeyPurpose, reason: PasskeyRefusal, userId?: string): void {
+  LoggerService.logWarn('auth.rejected', { service: 'Passkeys', ...(userId && { user: { id: userId } }), data: { event: 'auth.rejected', method: 'passkey', purpose, reason } });
+}
+
+export function logPasskeyDone(action: PasskeyAction, userId: string): void {
+  LoggerService.logInfo('auth.passkey', { service: 'Passkeys', user: { id: userId }, data: { event: 'auth.passkey', action, result: 'done' } });
+}
+
 /** One answer for every failure, 401 PASSKEY_INVALID: only the log tells which it was, without a person or an identifier. */
 export function passkeyInvalid(purpose: PasskeyPurpose, reason: PasskeyRefusal): HttpException {
-  LoggerService.logWarn('auth.rejected', { service: 'Passkeys', data: { event: 'auth.rejected', method: 'passkey', purpose, reason } });
+  logPasskeyRefusal(purpose, reason);
   return bridgeError(HttpStatus.UNAUTHORIZED, 'PASSKEY_INVALID', 'This passkey did not work. Try again or sign in another way.');
 }
 

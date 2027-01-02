@@ -21,6 +21,7 @@ import { TeamsService } from "../../../../modules/teams/teams.service.js";
 import { TenantsService } from "../../../../modules/tenants/tenants.service.js";
 import { UsersService } from "../../../../modules/users/users.service.js";
 import { PrismaService } from "../../../../database/prisma.service.js";
+import { PasskeyNoticeService } from "../../../../access/passkeys/passkey-notice.service.js";
 import { SessionEndService } from "../../../../access/auth/session-end.service.js";
 import { LivePushRepository } from "../../../../modules/live/infrastructure/live-push.repository.js";
 import { LiveModule } from "../../../../modules/live/live.module.js";
@@ -41,7 +42,7 @@ import { LivePushService } from "../../../../modules/live/push/push.service.js";
 class StubGlobalModule {}
 
 /** Everything else the three AuthModule services inject, as inert stubs (only the cleaner is real). */
-const AUTH_SERVICE_DEPS = [I18nService, ConfigService, LinkService, MailService, TenantsService, UsersService, TeamsService, AccessGroupsService, JwtService, PermissionsService, AccountFailureLimiter, SessionEndService];
+const AUTH_SERVICE_DEPS = [I18nService, ConfigService, LinkService, MailService, TenantsService, UsersService, TeamsService, AccessGroupsService, JwtService, PermissionsService, AccountFailureLimiter, SessionEndService, PasskeyNoticeService];
 @Global()
 @Module({
   providers: AUTH_SERVICE_DEPS.map((token) => ({ provide: token, useValue: {} })),

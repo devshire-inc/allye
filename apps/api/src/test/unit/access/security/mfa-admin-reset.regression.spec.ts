@@ -32,6 +32,8 @@ import { LoggerService } from '../../../../common/logging/logger.service.js';
 import { PUSH_SUBSCRIPTION_CLEANER } from '../../../../modules/live/push/push-subscription-cleaner.port.js';
 import { PrismaService } from '../../../../database/prisma.service.js';
 import { UsersService } from '../../../../modules/users/users.service.js';
+import { PasskeyNoticeService } from '../../../../access/passkeys/passkey-notice.service.js';
+import { PasskeyTable, turnPasskeysOn } from '../../../support/passkey-table.js';
 import { createMockI18nService } from '../../../mocks.js';
 
 const ROUTE = '/api/auth/mfa/admin-reset';
@@ -61,6 +63,18 @@ describe('ALY-191 POST /api/auth/mfa/admin-reset is scoped to the caller tenant'
   let count: jest.Mock;
   let cleaner: { deleteAllForUser: jest.Mock };
   let supabase: { listMfaFactors: jest.Mock; deleteMfaFactor: jest.Mock };
+  /** Organizations that require two steps. */
+  let requiring: string[];
+  const passkey = new PasskeyTable();
+  const tell = jest.fn();
+  const createMany = jest.fn();
+  const database = {
+    tenantUser: {} as { findFirst: jest.Mock; count: jest.Mock },
+    passkey,
+    auditLog: { createMany },
+    $queryRaw: jest.fn(async () => []),
+    $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(database),
+  };
 
   beforeAll(async () => {
     jest.spyOn(LoggerService, 'logInfo').mockImplementation();
@@ -72,12 +86,14 @@ describe('ALY-191 POST /api/auth/mfa/admin-reset is scoped to the caller tenant'
     cleaner = { deleteAllForUser: jest.fn() };
     supabase = { listMfaFactors: jest.fn(), deleteMfaFactor: jest.fn() };
 
+    database.tenantUser = { findFirst, count };
     const moduleRef = await Test.createTestingModule({
       controllers: [AuthController],
       providers: [
         AuthService,
         AuthenticationService,
-        { provide: PrismaService, useValue: { tenantUser: { findFirst, count } } },
+        { provide: PrismaService, useValue: database },
+        { provide: PasskeyNoticeService, useValue: { tell } },
         { provide: PUSH_SUBSCRIPTION_CLEANER, useValue: cleaner },
         { provide: SupabaseService, useValue: supabase },
         { provide: I18nService, useValue: createMockI18nService() },
@@ -118,6 +134,11 @@ describe('ALY-191 POST /api/auth/mfa/admin-reset is scoped to the caller tenant'
 
   beforeEach(() => {
     principal = { userId: ADMIN_A, tenantId: TENANT_A };
+    requiring = [];
+    passkey.rows.length = 0;
+    passkey.isDown = false;
+    tell.mockReset();
+    createMany.mockReset();
     memberships = [
       { id: 'tu-b', tenant_id: TENANT_B, user_id: USER_ONLY_IN_B, status: TenantUserStatus.active },
     ];
@@ -136,9 +157,9 @@ describe('ALY-191 POST /api/auth/mfa/admin-reset is scoped to the caller tenant'
       memberships.filter(
         (m) =>
           m.user_id === where.user_id &&
-          m.tenant_id !== where.tenant_id.not &&
-          where.status.in.includes(m.status) &&
-          (m.organization ?? 'active') !== where.tenant.status.not,
+          (where.tenant.mfa_required ? m.status === where.status && requiring.includes(m.tenant_id) : m.tenant_id !== where.tenant_id.not) &&
+          (where.status.in ?? [where.status]).includes(m.status) &&
+          (m.organization ?? 'active') !== where.tenant.status?.not,
       ).length,
     );
     supabase.listMfaFactors.mockReset();
@@ -258,16 +279,16 @@ describe('ALY-191 POST /api/auth/mfa/admin-reset is scoped to the caller tenant'
       expect(supabase.deleteMfaFactor).not.toHaveBeenCalled();
     });
 
-    it('keeps the 500 path when Supabase fails after the membership is found', async () => {
+    it('answers 503 when the provider fails after the membership is found, so it can be repeated (ALY-404 AC-16)', async () => {
       memberships.push({ id: 'tu-a', tenant_id: TENANT_A, user_id: MEMBER_A, status: TenantUserStatus.active });
       supabase.listMfaFactors.mockRejectedValue(new Error('supabase down'));
 
       const res = await reset({ userId: MEMBER_A });
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(503);
       expect(res.body.error).toEqual({
-        statusCode: 500,
-        message: { message: 'Internal Server Error', error: 'Internal Server Error', statusCode: 500 },
+        statusCode: 503,
+        message: { code: 'AUTH_UNAVAILABLE', message: 'Authentication is temporarily unavailable', retryable: true },
       });
       expect(supabase.deleteMfaFactor).not.toHaveBeenCalled();
     });
@@ -314,6 +335,95 @@ describe('ALY-191 POST /api/auth/mfa/admin-reset is scoped to the caller tenant'
 
       expectNotFoundWithoutSupabase(res);
       expect(count).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ALY-404 BR-18, AC-16: the passkeys of the member', () => {
+    let restore: () => void;
+    beforeEach(() => {
+      restore = turnPasskeysOn();
+      memberships.push({ id: 'tu-a', tenant_id: TENANT_A, user_id: MEMBER_A, status: TenantUserStatus.active });
+      passkey.add({ user_id: MEMBER_A });
+      passkey.add({ user_id: MEMBER_A, rp_id: 'beta.example.test' });
+      passkey.add({ user_id: ADMIN_A });
+    });
+    afterEach(() => restore());
+    const ofMember = () => passkey.rows.filter(({ user_id }) => user_id === MEMBER_A);
+    const row = { action: 'PASSKEY_REMOVED', entity: 'user', entity_id: MEMBER_A, resource: 'passkeys', user_id: ADMIN_A, tenant_id: TENANT_A };
+
+    it('go with the factors, of every host, each with an audit row of the administrator, and one mail goes to the member', async () => {
+      const res = await reset({ userId: MEMBER_A });
+      expect([res.status, res.body.data]).toEqual([200, { message: 'MFA reset successfully' }]);
+      expect(ofMember()).toEqual([]);
+      expect(passkey.rows).toHaveLength(1);
+      expect(createMany.mock.calls).toEqual([[{ data: [row, row] }]]);
+      expect(supabase.deleteMfaFactor).toHaveBeenCalledTimes(2);
+      expect(tell.mock.calls).toEqual([[MEMBER_A, 'reset_by_admin_with_passkeys']]);
+    });
+
+    it('go before the factors: when the provider fails it is a 503 with a mail, and a repeat removes what is left', async () => {
+      supabase.listMfaFactors.mockRejectedValueOnce(new Error('down'));
+      expect((await reset({ userId: MEMBER_A })).status).toBe(503);
+      expect(ofMember()).toEqual([]);
+      expect(tell.mock.calls).toEqual([[MEMBER_A, 'reset_by_admin_with_passkeys']]);
+      expect((await reset({ userId: MEMBER_A })).status).toBe(200);
+      expect(supabase.deleteMfaFactor).toHaveBeenCalledTimes(2);
+    });
+
+    it('when they cannot be removed nothing else is done: 503 and no mail', async () => {
+      passkey.isDown = true;
+      expect((await reset({ userId: MEMBER_A })).status).toBe(503);
+      expect(supabase.listMfaFactors).not.toHaveBeenCalled();
+      expect(tell).not.toHaveBeenCalled();
+    });
+
+    it('a member without passkeys gets the mail once the factors are gone, and none when nothing was there', async () => {
+      passkey.rows.length = 0;
+      supabase.deleteMfaFactor.mockRejectedValueOnce(new Error('down'));
+      expect((await reset({ userId: MEMBER_A })).status).toBe(503);
+      expect(tell).not.toHaveBeenCalled();
+      expect((await reset({ userId: MEMBER_A })).status).toBe(200);
+      expect(tell.mock.calls).toEqual([[MEMBER_A, 'reset_by_admin']]);
+      expect(createMany).not.toHaveBeenCalled();
+      supabase.listMfaFactors.mockResolvedValue({ factors: [] });
+      expect((await reset({ userId: MEMBER_A })).status).toBe(200);
+      expect(tell).toHaveBeenCalledTimes(1);
+    });
+
+    it('stay when the person is pending, removed, elsewhere or foreign', async () => {
+      const mine = memberships.at(-1)!;
+      for (const status of [TenantUserStatus.invited, TenantUserStatus.inactive]) {
+        mine.status = status;
+        expect((await reset({ userId: MEMBER_A })).status).toBe(404);
+      }
+      mine.status = TenantUserStatus.active;
+      memberships.push({ id: 'tu-b2', tenant_id: TENANT_B, user_id: MEMBER_A, status: TenantUserStatus.active });
+      expect((await reset({ userId: MEMBER_A })).status).toBe(403);
+      expect(ofMember()).toHaveLength(2);
+      expect(tell).not.toHaveBeenCalled();
+    });
+
+    describe('on the own account', () => {
+      beforeEach(() => void memberships.push({ id: 'tu-admin', tenant_id: TENANT_A, user_id: ADMIN_A, status: TenantUserStatus.active }));
+
+      it('is refused before anything is deleted while an organization requires two steps, also with an authenticator app', async () => {
+        requiring = [TENANT_A];
+        const res = await reset({ userId: ADMIN_A });
+        expect(res.status).toBe(403);
+        expect(res.body.error.message).toEqual({ code: 'MFA_RESET_NOT_ALLOWED', message: 'Your organization requires two-step verification. Another administrator can reset yours.' });
+        expect(passkey.rows).toHaveLength(3);
+        expect(supabase.listMfaFactors).not.toHaveBeenCalled();
+        expect(tell).not.toHaveBeenCalled();
+        // another member is reset there as before
+        expect((await reset({ userId: MEMBER_A })).status).toBe(200);
+      });
+
+      it('works where none requires them, and where passkeys are off', async () => {
+        expect((await reset({ userId: ADMIN_A })).status).toBe(200);
+        requiring = [TENANT_A];
+        process.env.PASSKEY_RP_ID = '';
+        expect((await reset({ userId: ADMIN_A })).status).toBe(200);
+      });
     });
   });
 });

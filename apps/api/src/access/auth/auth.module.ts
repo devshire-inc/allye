@@ -29,6 +29,7 @@ import { PasswordService } from './password.service.js';
 import { SessionEndService } from './session-end.service.js';
 import { ProfileService } from './profile.service.js';
 import { InviteService } from './invite.service.js';
+import { PasskeyNoticeService } from '../passkeys/passkey-notice.service.js';
 import { OAuthBridgeController } from './oauth-bridge/oauth-bridge.controller.js';
 import { OAuthBridgeService } from './oauth-bridge/oauth-bridge.service.js';
 
@@ -65,6 +66,7 @@ import { OAuthBridgeService } from './oauth-bridge/oauth-bridge.service.js';
     ProfileService,
     InviteService,
     OAuthBridgeService,
+    PasskeyNoticeService,
     McpDelegationService,
     McpDelegationGuard,
     McpServiceGuard,
@@ -80,6 +82,7 @@ import { OAuthBridgeService } from './oauth-bridge/oauth-bridge.service.js';
     PasswordService,
     ProfileService,
     InviteService,
+    PasskeyNoticeService,
     McpDelegationService,
     McpDelegationGuard,
     McpServiceGuard,

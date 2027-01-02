@@ -124,6 +124,9 @@ describe('AuthenticationService MFA factor removal (D-13)', () => {
     const prisma = {
       user: { findUnique: jest.fn(async () => ({ id: USER, email: 'a@example.test', tenant_users: [{ tenant: { mfa_required: false } }] })) },
       tenantUser: { findFirst: jest.fn(async () => (over.tenantUser === undefined ? { id: 'tu-1' } : over.tenantUser)), count: jest.fn(async () => 0) },
+      passkey: { deleteMany: jest.fn(async () => ({ count: 0 })) },
+      $queryRaw: jest.fn(async () => []),
+      $transaction: async (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work(prisma),
     };
     const service = new AuthenticationService({} as never, {} as never, supabase as never, prisma as never, {} as never, {} as never, {} as never, {} as never, cleaner as never);
     return { service, supabase };
@@ -160,7 +163,7 @@ describe('AuthenticationService MFA factor removal (D-13)', () => {
     it('does not delete for a foreign user (404) or when a removal fails', async () => {
       const c = cleanerMock();
       await expect(build(c, { tenantUser: null }).service.adminResetMfa(TARGET, 'tenant-1', 'admin-1')).rejects.toMatchObject({ status: 404 });
-      await expect(build(c, { deleteMfaFactor: jest.fn(async () => { throw new Error('boom'); }) }).service.adminResetMfa(TARGET, 'tenant-1', 'admin-1')).rejects.toMatchObject({ status: 500 });
+      await expect(build(c, { deleteMfaFactor: jest.fn(async () => { throw new Error('boom'); }) }).service.adminResetMfa(TARGET, 'tenant-1', 'admin-1')).rejects.toMatchObject({ status: 503 });
       expect(c.deleteAllForUser).not.toHaveBeenCalled();
     });
     it.each(['rejects', 'throws'] as const)('a cleaner that %s keeps the success', async (b) => {

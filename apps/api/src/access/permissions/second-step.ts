@@ -50,8 +50,18 @@ export async function mustSignInWithPasskey(db: Reader, user: { id: string; tena
   return requiresTwoSteps(user.tenant_users) && (await hasPasskey(db, user.id));
 }
 
+/** Whether an organization where the person is active requires two steps: then one proof must stay (BR-07). */
+export async function isSecondStepRequired(db: Pick<Reader, 'tenantUser'>, userId: string): Promise<boolean> {
+  return (await db.tenantUser.count({ where: { user_id: userId, status: 'active', tenant: { mfa_required: true } } })) > 0;
+}
+
+/** Whether the person may not give up their own second step at once, whatever proofs they have: on a server with passkeys only (BR-07). */
+export async function mustKeepSecondStep(db: Pick<Reader, 'tenantUser'>, userId: string): Promise<boolean> {
+  return readPasskeySettings() !== null && isSecondStepRequired(db, userId);
+}
+
 /** Whether the authenticator app is the last proof in an organization that requires two steps (BR-07). */
 export async function mustKeepAuthenticator(db: Reader, userId: string): Promise<boolean> {
   if (!readPasskeySettings() || (await hasPasskey(db, userId))) return false;
-  return (await db.tenantUser.count({ where: { user_id: userId, status: 'active', tenant: { mfa_required: true } } })) > 0;
+  return isSecondStepRequired(db, userId);
 }

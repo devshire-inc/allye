@@ -225,6 +225,33 @@ describeDb('member removal revokes OAuth grants on PostgreSQL (ALY-99.3, CI-only
     await expect(prisma.livePushSubscription.count({ where: { id: { in: keptIds } } })).resolves.toBe(2);
   });
 
+  /** Throwaway passkeys of two hosts (ALY-404): a copied database has those of another one. */
+  async function seedPasskeys(userId: string) {
+    for (const rp_id of ['app.example.test', 'beta.example.test']) {
+      await prisma.passkey.create({ data: { user_id: userId, rp_id, credential_id: randomUUID(), public_key: Buffer.from('key'), counter: 0n, transports: [], device_type: 'singleDevice', backed_up: false, name: 'Laptop' } });
+    }
+  }
+
+  it('full removal deletes the passkeys of every host, and a new invite of the same person starts without any (ALY-404 AC-15)', async () => {
+    const { inA } = await seedMember();
+    const bystander = await seedUserTenantMembership(prisma, tracker);
+    for (const userId of [inA.userId, bystander.userId]) await seedPasskeys(userId);
+
+    await expect(service.deleteInTenant(inA.tenantId, inA.userId)).resolves.toEqual({ mode: 'full' });
+    await expect(prisma.passkey.count({ where: { user_id: inA.userId } })).resolves.toBe(0);
+    await expect(prisma.passkey.count({ where: { user_id: bystander.userId } })).resolves.toBe(2);
+
+    await inviteAgain(inA.tenantId, inA.userId, 'deleted');
+    await expect(prisma.passkey.count({ where: { user_id: inA.userId } })).resolves.toBe(0);
+  });
+
+  it('removal from one of several organizations keeps the passkeys (ALY-404 AC-15)', async () => {
+    const { userId, inA } = await seedTwoTenantUser();
+    await seedPasskeys(userId);
+    await expect(service.deleteInTenant(inA.tenantId, userId)).resolves.toEqual({ mode: 'partial' });
+    await expect(prisma.passkey.count({ where: { user_id: userId } })).resolves.toBe(2);
+  });
+
   it('a retry after a failed revocation completes idempotently without a second audit row (AC-07)', async () => {
     const { inA, grantA, grantB, credential } = await seedMember();
     const revoke = jest.spyOn(grants, 'revoke');

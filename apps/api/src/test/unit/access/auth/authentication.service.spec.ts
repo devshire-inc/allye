@@ -16,6 +16,7 @@ import { AccountFailureLimiter } from '../../../../common/security/account-failu
 import { LoggerService } from '../../../../common/logging/logger.service';
 import { I18nService } from 'nestjs-i18n';
 import { ConfigService } from '@nestjs/config';
+import { PasskeyNoticeService } from '../../../../access/passkeys/passkey-notice.service';
 import { MfaTicketService } from '../../../../access/auth-bridge/mfa-ticket.service';
 import { JoinPassService } from '../../../../access/auth-bridge/join-pass.service';
 import { authBridgeUnavailable } from '../../../../access/auth-bridge/auth-bridge.types';
@@ -69,6 +70,9 @@ const createMockPrismaService = () => {
       update: jest.fn().mockResolvedValue({}),
     },
     passkey: new PasskeyTable(),
+    auditLog: { createMany: jest.fn() },
+    $queryRaw: jest.fn(async () => []),
+    $transaction: jest.fn(),
     $executeRaw: jest.fn(),
     endedSession: { deleteMany: jest.fn() },
     tenantUser: {
@@ -114,6 +118,7 @@ describe('AuthenticationService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: PermissionsService, useValue: permissionsService },
         { provide: MfaTicketService, useValue: tickets },
+        { provide: PasskeyNoticeService, useValue: { tell: jest.fn() } },
         { provide: JoinPassService, useValue: passes },
         { provide: ConfigService, useValue: { get: configGet } },
         { provide: AccountFailureLimiter, useValue: { isBlocked: () => false, recordFailure: jest.fn(), clear: jest.fn(), keyFor: () => 'acct:test' } },
@@ -1394,6 +1399,7 @@ describe('AuthenticationService', () => {
 
   describe('adminResetMfa', () => {
     const notFound = { status: 404, response: { code: 'USER_NOT_FOUND', message: 'User not found in this organization.' } };
+    beforeEach(() => void prisma.$transaction.mockImplementation(async (work: (tx: unknown) => Promise<unknown>) => work(prisma)));
 
     it('looks up the target by both ids, only as a member or a deactivated one, never a pending person (ALY-332 AC-23)', async () => {
       prisma.tenantUser.findFirst.mockResolvedValue({ id: TEST_TENANT_USER_ID });
@@ -1433,11 +1439,11 @@ describe('AuthenticationService', () => {
       expect(result).toEqual({ message: 'MFA reset successfully' });
     });
 
-    it('should throw InternalServerErrorException on a Supabase error after the membership is found', async () => {
+    it('answers 503 on a Supabase error after the membership is found, so it can be repeated (ALY-404 AC-16)', async () => {
       prisma.tenantUser.findFirst.mockResolvedValue({ id: TEST_TENANT_USER_ID });
       supabaseService.listMfaFactors.mockRejectedValue(new Error('fail'));
 
-      await expect(service.adminResetMfa('target-user-id', TEST_TENANT_ID, 'admin-user-id')).rejects.toThrow(InternalServerErrorException);
+      await expect(service.adminResetMfa('target-user-id', TEST_TENANT_ID, 'admin-user-id')).rejects.toMatchObject({ status: 503, response: { code: 'AUTH_UNAVAILABLE' } });
     });
 
     it('should throw 404 USER_NOT_FOUND and never call Supabase when the target is not in the acting tenant', async () => {
