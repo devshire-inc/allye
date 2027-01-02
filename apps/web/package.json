@@ -74,6 +74,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@typescript/native": "catalog:",
     "@eslint/js": "catalog:",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/dom": "^10.4.1",

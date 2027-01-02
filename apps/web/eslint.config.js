@@ -46,6 +46,8 @@ const DOCUMENT_WRITE = `[callee.property.name=/^(write|writeln)$/]:matches(${["n
 
 export default tseslint.config(
   { ignores: ["dist", "coverage"] },
+  // Named: with the config of the root imported above, typescript-eslint finds two folders and guesses none.
+  { languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
   {
     extends: typescript.extends,
     files: ["**/*.{ts,tsx}"],

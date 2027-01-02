@@ -16,6 +16,7 @@
   },
   "dependencies": {},
   "devDependencies": {
+    "@typescript/native": "catalog:",
     "@electron/fuses": "^2.1.0",
     "@types/node": "catalog:",
     "electron": "44.13.4",
