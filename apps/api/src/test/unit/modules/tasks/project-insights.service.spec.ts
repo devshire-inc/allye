@@ -36,8 +36,10 @@ describe('ProjectInsightsService', () => {
 
     const before = Date.now();
     const overview = await service.overview(projectsCtx(), 'ALY');
+    const after = Date.now();
     const since: Date = repository.specsDoneSince.mock.calls[0][2];
-    expect(before - since.getTime()).toBeGreaterThanOrEqual(28 * 86_400_000 - 1000);
+    expect(since.getTime()).toBeGreaterThanOrEqual(before - 28 * 86_400_000);
+    expect(since.getTime()).toBeLessThanOrEqual(after - 28 * 86_400_000);
     expect(overview).toEqual({
       specs_count: 6,
       specs_cancelled: 2,

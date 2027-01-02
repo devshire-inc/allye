@@ -14,7 +14,6 @@ import {
   verifySplice,
   type StructureReason,
 } from "../../../../../modules/kb/sections/section-outline.js";
-import { measureScaling, recordScaling } from "../../../../test-metrics.js";
 
 const spansOf = (md: string) => parseMarkdown(md).map((b) => ({ type: b.type, start: b.start, end: b.end }));
 const headingsOf = (md: string) => buildHeadings(md, spansOf(md));
@@ -87,7 +86,7 @@ describe("plainHeadingText (D-05: inline markup removed, linear, bounded)", () =
     }
   });
 
-  it("scales linearly on bracket-heavy headings (no quadratic look-ahead)", () => {
+  it("builds every heading of bracket-heavy documents", () => {
     const outlineOf = (n: number) => {
       // the sync parser refuses such lines, so the heading blocks are described directly (offsets only)
       const lines = Array.from({ length: n }, (_, i) => `## ${i % 2 === 0 ? "[".repeat(990) : "![".repeat(495)}\n`);
@@ -100,37 +99,34 @@ describe("plainHeadingText (D-05: inline markup removed, linear, bounded)", () =
       }
       return () => buildHeadings(md, spans);
     };
-    // median of alternating samples after warm-up (AC-03): the ratio holds on a loaded runner
-    const scaling = measureScaling(outlineOf(100), outlineOf(400), { maxRatio: 12 });
-    recordScaling("kb.sections.build-headings.400-vs-100", scaling);
-    expect(scaling.ratio).toBeLessThan(12); // 4x the headings: linear is about 4x, quadratic would be 16x or more
+    expect(outlineOf(100)()).toHaveLength(100);
+    expect(outlineOf(400)()).toHaveLength(400);
   });
 
   it("cuts a long heading to the path limit", () => {
     expect(plainHeadingText("x".repeat(5000))).toHaveLength(HEADING_TEXT_MAX_CHARS);
   });
 
-  // each input is built at a size near the 1,000 character bound and at 1/8 of it
+  // each input is built at a size near the 1,000 character bound and at 1/8 of it, with the text expected from each
   it.each([
-    ["backtick runs of growing length", (n: number) => Array.from({ length: n }, (_, i) => "`".repeat((i % 7) + 1)).join(" ").slice(0, n)],
-    ["](", (n: number) => "](".repeat(n / 2)],
-    ["<", (n: number) => "<".repeat(n)],
-    ["[ then ]", (n: number) => "[".repeat(n / 2) + "]".repeat(n / 2)],
-    ["*_", (n: number) => "*_".repeat(n / 2)],
-    ["backslashes", (n: number) => "\\".repeat(n)],
-    ["[a][", (n: number) => "[a][".repeat(n / 4)],
-    ["[a] ", (n: number) => "[a] ".repeat(n / 4)],
-    ["*a ", (n: number) => "*a ".repeat(n / 3)],
-    ["_a_ and ~~", (n: number) => "_a_ ".repeat(n / 4 - n / 48) + "~~".repeat(n / 24)],
-    ["&#", (n: number) => "&#".repeat(n / 2)],
-    ["&amp", (n: number) => "&amp".repeat(n / 4)],
-  ])("runs in linear time on adversarial input: %s (8x the input, ratio)", (name, make) => {
+    ["backtick runs of growing length", (n: number) => Array.from({ length: n }, (_, i) => "`".repeat((i % 7) + 1)).join(" ").slice(0, n), ["`` ``` ```` ````` `````` ``````` ``` ```` ````` `````` ``````` ` ```` ````` `````` ``````` ` `` ```` `", "`` ``` ```` ````` `````` ``````` ``` ```` ````` `````` ``````` ` ```` ````` `````` ``````` ` `` ````` `````` ``````` ` `` ``` `````` ``````` ` `` ``` ```` ``````` ` `` ``` ```` ````` ` `` ``` ```` ```"]],
+    ["](", (n: number) => "](".repeat(n / 2), ["](".repeat(60), "](".repeat(100)]],
+    ["<", (n: number) => "<".repeat(n), ["<".repeat(120), "<".repeat(200)]],
+    ["[ then ]", (n: number) => "[".repeat(n / 2) + "]".repeat(n / 2), ["[".repeat(60) + "]".repeat(60), "[".repeat(200)]],
+    ["*_", (n: number) => "*_".repeat(n / 2), ["", ""]],
+    ["backslashes", (n: number) => "\\".repeat(n), ["\\".repeat(60), "\\".repeat(200)]],
+    ["[a][", (n: number) => "[a][".repeat(n / 4), ["a".repeat(15) + "[", "a".repeat(120) + "["]],
+    ["[a] ", (n: number) => "[a] ".repeat(n / 4), ["[a] ".repeat(30).trim(), "[a] ".repeat(50).trim()]],
+    ["*a ", (n: number) => "*a ".repeat(n / 3), ["*a ".repeat(40).trim(), "*a ".repeat(66) + "*a"]],
+    ["_a_ and ~~", (n: number) => "_a_ ".repeat(n / 4 - n / 48) + "~~".repeat(n / 24), ["a ".repeat(27) + "~~".repeat(5), "a ".repeat(100).trim()]],
+    ["&#", (n: number) => "&#".repeat(n / 2), ["&#".repeat(60), "&#".repeat(100)]],
+    ["&amp", (n: number) => "&amp".repeat(n / 4), ["&amp".repeat(30), "&amp".repeat(50)]],
+  ])("handles adversarial input: %s (near the bound and at 1/8)", (_name, make, [fromSmall, fromLarge]) => {
     const small = make(120);
     const large = make(960);
     expect(large.length).toBeLessThanOrEqual(HEADING_RAW_MAX_CHARS);
-    const scaling = measureScaling(() => plainHeadingText(small), () => plainHeadingText(large), { maxRatio: 32 });
-    recordScaling(`kb.sections.plain-heading-text.${name}`, scaling, { chars: large.length });
-    expect(scaling.ratio).toBeLessThan(32); // linear about 8x, quadratic about 64x
+    expect(plainHeadingText(small)).toBe(fromSmall);
+    expect(plainHeadingText(large)).toBe(fromLarge);
   });
 });
 

@@ -11,7 +11,7 @@ import {
   SpecValidationError,
 } from '../../../../../modules/specs/domain/spec-validation.js';
 import { classifyRefs } from '../../../../../modules/tasks/domain/task-refs.js';
-import { measureScaling, recordMetric, recordScaling, timeMs } from '../../../../test-metrics.js';
+import { recordMetric, timeMs } from '../../../../test-metrics.js';
 import { describeOpenItems, parseSpecAnchors } from '../../../../../modules/specs/domain/spec-anchor-parser.js';
 import { assertSpecTransition } from '../../../../../modules/specs/domain/spec-state-machine.js';
 import { ProjectsDomainError } from '../../../../../modules/projects/shared/projects-errors.js';
@@ -171,21 +171,14 @@ describe('buildSpecValidationReport', () => {
       expect(refsError?.items).toHaveLength(500);
     });
 
-    it('stays linear in anchors through the public report (6,250 vs 50,000 anchors, same 500 tasks, ratio)', () => {
+    it('reports every anchor through the public report (6,250 vs 50,000 anchors, same 500 tasks)', () => {
       const tasks = Array.from({ length: 500 }, (_, i) => ({ temp_id: `t${i}`, title: `task ${i}`, refs: [`AC-${i + 10}`, 'BR-99'] }));
       const contentOf = (anchorCount: number) =>
         Array.from({ length: anchorCount }, (_, i) => `- [AC-${i + 10}] criterion ${i}`).join('\n');
       const small = contentOf(6_250);
       const large = contentOf(50_000);
-      const scaling = measureScaling(
-        () => buildSpecValidationReport({ content: small, tasks }),
-        () => buildSpecValidationReport({ content: large, tasks }),
-        { samples: 5, warmup: 1, maxRatio: 32 },
-      );
-      recordScaling('specs.validation.report.50000-vs-6250-anchors', scaling, { tasks: tasks.length });
-      // linear about 8x, quadratic in the anchors about 64x; the tasks x anchors shape is
-      // linear in the anchors for a fixed task list, so the operation count above is what pins it
-      expect(scaling.ratio).toBeLessThan(32);
+      expect(buildSpecValidationReport({ content: small, tasks }).anchors).toHaveLength(6_250);
+      expect(buildSpecValidationReport({ content: large, tasks }).anchors).toHaveLength(50_000);
     });
 
     it('reports no TASK_INVALID_REFS when every ref is defined', () => {

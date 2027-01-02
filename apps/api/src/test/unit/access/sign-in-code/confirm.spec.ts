@@ -60,11 +60,14 @@ describe('confirming a sensitive action (ALY-373 AC-07, AC-08, AC-17, BR-08, BR-
       const began = signedIn(ANA, { email: 'older@example.test' });
       const good = await mailed();
       expect(flow.mails[0]).toMatchObject({ to: ANA.email, subject: 'Your code to confirm an action in Allye' });
+      const before = now();
       const answer = await verify(good);
+      const after = now();
       expect([answer.status, Object.keys(answer.body)]).toEqual([200, ['accessToken', 'refreshToken']]);
       const claims = useNewTokens();
       expect(claims).toMatchObject({ sub: ANA.id, tenantId: TEST_TENANT_ID, session_start: began });
-      expect(now() - claims.auth_time).toBeLessThan(5);
+      expect(claims.auth_time).toBeGreaterThanOrEqual(before);
+      expect(claims.auth_time).toBeLessThanOrEqual(after);
       expect(claims.mfaVerifiedAt).toBeUndefined();
       expect((await verify(good)).status).toBe(401);
     });

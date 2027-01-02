@@ -156,12 +156,15 @@ describe('sign in with a mailed code (ALY-373)', () => {
         flow.users.push({ ...ANA, status: 'active' });
         flow.provider.add({ ...ANA, confirmed: true, enrolled: true });
 
+        const before = now();
         const first = await signIn(ANA.email);
+        const after = now();
         expect(first.body).toEqual({ mfaRequired: true, mfaEnrolled: true, mfaTicket: expect.any(String) });
         expect(cookieOf(first)).toBeUndefined();
         expect(flow.jwt.sign).not.toHaveBeenCalled();
         const codeAt = (await flow.tickets.load(first.body.mfaTicket, { purposes: ['login_mfa'] })).codeAt as number;
-        expect(now() - codeAt).toBeLessThan(5);
+        expect(codeAt).toBeGreaterThanOrEqual(before);
+        expect(codeAt).toBeLessThanOrEqual(after);
 
         // the second factor comes later than the code
         jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
