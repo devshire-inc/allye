@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   decide: vi.fn(),
   setupSession: vi.fn(),
   sudoStart: vi.fn(),
-  factors: vi.fn(),
+  getStatus: vi.fn(),
   loggerError: vi.fn(),
   assign: vi.fn(),
 }))
@@ -31,8 +31,8 @@ vi.mock('@/lib/api/auth-bridge', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   mfaSetupSession: mocks.setupSession,
   mfaSudoStart: mocks.sudoStart,
-  mfaFactors: mocks.factors,
 }))
+vi.mock('@/services/mfa.service', () => ({ mfaService: { getStatus: mocks.getStatus } }))
 vi.mock('@/services/oauth.service', async (original) => ({
   ...(await original<typeof OAuthModule>()),
   oauthService: { getConsentInteraction: mocks.details, decideConsent: mocks.decide },
@@ -81,7 +81,7 @@ describe('useOAuthConsent', () => {
     mocks.details.mockResolvedValue(view)
     mocks.decide.mockResolvedValue({ redirect_uri: REDIRECT })
     mocks.sudoStart.mockResolvedValue('sudo-1')
-    mocks.factors.mockResolvedValue([{ id: 'f1', type: 'totp', status: 'verified' }])
+    mocks.getStatus.mockResolvedValue({ enrolled: true })
   })
   afterEach(() => vi.unstubAllGlobals())
 
@@ -137,7 +137,6 @@ describe('useOAuthConsent', () => {
     await act(() => result.current.decide('approve'))
     expect(mocks.setupSession).not.toHaveBeenCalled()
     expect(mocks.sudoStart).toHaveBeenCalledTimes(1)
-    expect(mocks.factors).toHaveBeenCalledWith('sudo-1')
     expect(getMfaTicket()).toEqual({ ticket: 'sudo-1', purpose: 'sudo' })
     expect(sessionStorage.getItem('mfa_supabase_token')).toBeNull()
     expect(sessionStorage.getItem('mfa_supabase_refresh')).toBeNull()
@@ -146,7 +145,9 @@ describe('useOAuthConsent', () => {
   })
 
   it('opens the set-up at once after a recent sign-in when the user has no verified factor', async () => {
-    mocks.factors.mockResolvedValue([])
+    mocks.getStatus.mockResolvedValue({ enrolled: false })
+    // What the API answers after a sign-in without a second factor
+    mocks.sudoStart.mockRejectedValue(axiosError(401, { error: { message: { code: 'SUDO_SESSION_UNAVAILABLE', message: 'x' } } }))
     mocks.setupSession.mockResolvedValue('setup-1')
     const { result } = await loaded()
     mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
@@ -157,7 +158,7 @@ describe('useOAuthConsent', () => {
   })
 
   it('shows a message when two factor authentication cannot start, and the consent stays', async () => {
-    mocks.factors.mockResolvedValue([])
+    mocks.getStatus.mockResolvedValue({ enrolled: false })
     mocks.setupSession.mockRejectedValue(new Error('boom'))
     const { result } = await loaded()
     mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
@@ -169,8 +170,21 @@ describe('useOAuthConsent', () => {
     expect(mocks.navigate).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['cannot be read', () => Promise.reject(new Error('down'))],
+    ['is malformed', () => Promise.resolve({})],
+  ])('starts no set-up when the second-factor status %s', async (_case, answer) => {
+    mocks.getStatus.mockImplementation(answer)
+    const { result } = await loaded()
+    mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
+    await act(() => result.current.decide('approve'))
+    expect(result.current.error?.title).toBe('Two-factor authentication could not start. Try again.')
+    expect(mocks.setupSession).not.toHaveBeenCalled()
+    expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
   it('goes nowhere when the person left while the set-up was starting', async () => {
-    mocks.factors.mockResolvedValue([])
+    mocks.getStatus.mockResolvedValue({ enrolled: false })
     let answer!: (ticket: string) => void
     mocks.setupSession.mockReturnValue(new Promise((resolve) => (answer = resolve)))
     const { result, unmount } = await loaded()

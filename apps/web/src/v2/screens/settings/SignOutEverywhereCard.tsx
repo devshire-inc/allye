@@ -9,7 +9,7 @@ import { PanelLabel } from "./settings-ui";
 
 /** Ends every sign-in of the account at once, this one included. */
 export function SignOutEverywhereCard({ mobile }: { mobile: boolean }) {
-  const { pending, error, run, dialog } = useSignOutEverywhere();
+  const { pending, error, signInAgain, run, dialog } = useSignOutEverywhere();
   const confirm = useConfirm();
   const latest = useRef(run);
   latest.current = run;
@@ -37,8 +37,8 @@ export function SignOutEverywhereCard({ mobile }: { mobile: boolean }) {
         <p className="m-ay-0 min-w-ay-0 flex-1 text-ay-base text-ay-m">
           End every sign-in, personal token and AI-tool connection of your account, this one included.
         </p>
-        <Button variant="secondary" className={mobile ? "w-full" : undefined} loading={pending} onClick={() => void ask()}>
-          Sign out everywhere
+        <Button variant="secondary" className={mobile ? "w-full" : undefined} loading={pending} onClick={signInAgain ?? (() => void ask())}>
+          {signInAgain ? "Sign in again" : "Sign out everywhere"}
         </Button>
       </div>
       {error ? <ErrorState variant="inline" error={error} /> : null}

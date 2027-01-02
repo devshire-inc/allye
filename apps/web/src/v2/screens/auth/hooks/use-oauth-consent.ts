@@ -4,8 +4,9 @@ import { runWithReauthRetry, toUserError, type UserError } from '@v2/ui'
 
 import { useAuth } from '@/contexts/auth.context'
 import { useReauth, type ReauthPromptData } from '@/hooks/use-reauth'
-import { mfaFactors, mfaSetupSession, mfaSudoStart } from '@/lib/api/auth-bridge'
+import { mfaSetupSession, mfaSudoStart } from '@/lib/api/auth-bridge'
 import { setMfaTicket } from '@/lib/mfa-ticket-store'
+import { mfaService } from '@/services/mfa.service'
 import { oauthService, OAuthInteractionError } from '@/services/oauth.service'
 import type { ConsentInteractionView } from '@/services/oauth.service'
 
@@ -127,19 +128,18 @@ export function useOAuthConsent({
     setReload((value) => value + 1)
   }, [])
 
-  // MFA through the auth bridge (ALY-228.2): a signed-in user starts a step-up (sudo-start, bearer) and, with a
-  // verified factor, continues on /mfa/verify with that sudo ticket. Without a factor the set-up continues on
-  // /mfa/setup; the API asks for a fresh confirmation first when the sign-in is not recent. No Supabase session or
-  // token is involved.
+  // MFA through the auth bridge (ALY-228.2): with a second factor a signed-in user starts a step-up (sudo-start,
+  // bearer) and continues on /mfa/verify with that sudo ticket. Without one the set-up continues on /mfa/setup, and
+  // never through sudo-start, which the API refuses after a sign-in without a second factor; the API asks for a fresh
+  // confirmation first when the sign-in is not recent. No Supabase session or token is involved.
   const beginMfa = useCallback(async () => {
     try {
-      const sudoTicket = await mfaSudoStart()
-      const factors = await mfaFactors(sudoTicket)
-      const verified = factors.some((factor) => factor.type === 'totp' && factor.status === 'verified')
-      const ticket = verified ? sudoTicket : await runWithReauthRetry(() => mfaSetupSession(), requestReauth)
+      const { enrolled } = await mfaService.getStatus()
+      if (typeof enrolled !== 'boolean') throw new Error('Malformed second-factor status')
+      const ticket = enrolled ? await mfaSudoStart() : await runWithReauthRetry(() => mfaSetupSession(), requestReauth)
       if (!mounted.current) return
-      setMfaTicket(ticket, verified ? 'sudo' : 'setup')
-      const mfaPath = verified ? '/mfa/verify' : '/mfa/setup'
+      setMfaTicket(ticket, enrolled ? 'sudo' : 'setup')
+      const mfaPath = enrolled ? '/mfa/verify' : '/mfa/setup'
       navigate(`${mfaPath}?redirect=${encodeURIComponent(consentPath)}`)
     } catch (cause) {
       if (!mounted.current) return

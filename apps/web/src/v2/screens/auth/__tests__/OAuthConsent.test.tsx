@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   decide: vi.fn(),
   setupSession: vi.fn(),
   sudoStart: vi.fn(),
-  factors: vi.fn(),
   assign: vi.fn(),
 }))
 let authState = { isAuthenticated: true, isLoading: false }
@@ -41,7 +40,6 @@ vi.mock('@/lib/api/auth-bridge', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   mfaSetupSession: mocks.setupSession,
   mfaSudoStart: mocks.sudoStart,
-  mfaFactors: mocks.factors,
 }))
 vi.mock('@/services/oauth.service', async (original) => ({
   ...(await original<typeof OAuthModule>()),
@@ -105,8 +103,8 @@ describe('OAuthConsent', () => {
     vi.stubGlobal('location', { ...window.location, origin: 'https://app.allye.test', assign: mocks.assign })
     mocks.details.mockResolvedValue(view)
     mocks.decide.mockResolvedValue({ redirect_uri: REDIRECT })
-    mocks.sudoStart.mockResolvedValue('sudo-1')
-    mocks.factors.mockResolvedValue([])
+    // What the API answers after a sign-in without a second factor
+    mocks.sudoStart.mockRejectedValue(axiosError(401, { error: { message: { code: 'SUDO_SESSION_UNAVAILABLE', message: 'x' } } }))
   })
   afterEach(() => {
     vi.unstubAllGlobals()

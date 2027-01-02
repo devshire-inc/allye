@@ -1,11 +1,14 @@
 import { ConfirmProvider } from "@v2/ui";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The real prompt, hooks, services and request client: only the server is a fake, behind the axios adapter.
 const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/contexts/auth.context", () => ({ useAuth: () => auth.current }));
+
+const loadPageAgain = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/session-takeover", async (original) => ({ ...(await original<object>()), loadPageAgain }));
 
 import { forgetConfirmCodes } from "@/lib/api/confirm-code";
 import { storeReauthReturn } from "@/lib/reauth-return";
@@ -62,6 +65,7 @@ beforeEach(() => {
   setAuthRecoverySuspended(false);
   forgetConfirmCodes();
   logout.mockReset();
+  loadPageAgain.mockReset();
   auth.current = { ...makeAuth(), logout };
   localStorage.setItem("access_token", "old");
   localStorage.setItem("refresh_token", "old-r");
@@ -86,6 +90,7 @@ beforeEach(() => {
 afterEach(() => {
   api.defaults.adapter = ORIGINAL_ADAPTER;
   setAuthRecoverySuspended(false);
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -193,13 +198,50 @@ describe("Sign out everywhere", () => {
     expect(screen.queryByRole("button", { name: "Use password instead" })).toBeNull();
   });
 
-  it("stays and says that not everything ended on a 503", async () => {
+  /** The session is over on the server: every other request and the refresh are refused. */
+  async function otherRequest() {
+    answers["/api/other"] = () => ({ status: 401 });
+    vi.spyOn(axios, "post").mockRejectedValue(new AxiosError("x", "ERR_BAD_REQUEST", undefined, undefined, { status: 401, data: {} } as never));
+    await act(async () => void (await api.get("/api/other").catch(() => undefined)));
+    expect(axios.post).toHaveBeenCalledTimes(1);
+  }
+
+  it("after a 503 the message stays although this session is over, and the person signs in again from it", async () => {
     answers[END_ALL] = () => ({ status: 503, code: "AUTH_UNAVAILABLE" });
-    view();
+    const { unmount } = view();
     await agree();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Not everything was signed out");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not everything was signed outSign in again and repeat it.");
+    await otherRequest();
+    expect(loadPageAgain).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Not everything was signed out");
     expect(logout).not.toHaveBeenCalled();
-    expect(localStorage.getItem("access_token")).toBe("old");
+    press("Sign in again");
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(sentTo(END_ALL)).toHaveLength(1);
+    unmount();
+    vi.mocked(axios.post).mockClear();
+    await otherRequest();
+    expect(loadPageAgain).toHaveBeenCalledWith("/login");
+  });
+
+  it.each(["another failure", "leaving during the request"])("after %s an ended session opens sign-in as always", async (what) => {
+    let finish = () => {};
+    const waiting = new Promise<void>((resolve) => (finish = resolve));
+    const adapter = api.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<never>;
+    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      if (config.url === END_ALL) await waiting;
+      return adapter(config);
+    };
+    answers[END_ALL] = () => ({ status: what === "another failure" ? 500 : 503 });
+    const { unmount } = view();
+    await agree();
+    await pass(0);
+    if (what !== "another failure") unmount();
+    finish();
+    await waitFor(() => expect(sentTo(END_ALL)).toHaveLength(1));
+    await pass(0);
+    await otherRequest();
+    expect(loadPageAgain).toHaveBeenCalledWith("/login");
   });
 
   it("asks again after a provider sign-in and repeats nothing by itself", async () => {
