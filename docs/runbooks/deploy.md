@@ -7,7 +7,7 @@ its files changes:
 | --- | --- | --- |
 | API | `api-hml.yml`, `api-prod.yml` | Railway, from the image of `apps/api/Dockerfile` |
 | MCP server, staging | `mcp-hml.yml` | Railway, from the image of `apps/mcp/Dockerfile` |
-| MCP server, production | `mcp-prod.yml` | Railway, from `apps/mcp-py` (Python) |
+| MCP server, production | `mcp-prod.yml` | Railway, from the image of `apps/mcp/Dockerfile` |
 | Web app | `web.yml` | Cloudflare Pages |
 
 The API and the web app also deploy when a shared file of the root changes (`package.json`, `bun.lock`, `bunfig.toml`,
@@ -33,20 +33,20 @@ node scripts/start-image.mjs allye-api postgresql://postgres:test@127.0.0.1:5432
 
 ## The MCP server
 
-Staging runs `apps/mcp`. Production still runs `apps/mcp-py`; a later change moves it to `apps/mcp`, and the Python server is
-deleted after seven days of production on the new one.
+Staging and production run `apps/mcp`. The Python server in `apps/mcp-py` is deleted after seven days of production without a
+rollback.
 
-A deploy to staging sets the variables of the service ([what they mean](../../apps/mcp/docs/configuration.md)) and uploads the
+A deploy sets the variables of the service ([what they mean](../../apps/mcp/docs/configuration.md)) and uploads the
 root, limited by `.railwayignore`. The workflow also starts for the shared files of the root, `.dockerignore` and
 `.railwayignore`. Build the image from the root with `docker build -f apps/mcp/Dockerfile -t allye-mcp .`.
 
-### Once, before the first deploy of `apps/mcp` to staging
+### Once, before the first deploy of `apps/mcp` to an environment
 
-A person with access changes the settings of the staging service by hand, directly before the merge. No other MCP deploy may
-run in between. Do not apply this file to production now.
+A person with access changes the settings of the service of that environment by hand, directly before the merge. No other MCP
+deploy may run in between.
 
 1. Check out the commit that will be merged and run `bun install` in the root.
-2. In `apps/mcp`, choose the **staging** environment, and set `RAILWAY_PROJECT_NAME` to the name of the project.
+2. In `apps/mcp`, choose the environment, and set `RAILWAY_PROJECT_NAME` to the name of the project.
 3. `bunx railway config plan`. The only change expected is `dockerfilePath`. Stop when it shows anything else.
 4. `bunx railway config apply`, then merge directly.
 

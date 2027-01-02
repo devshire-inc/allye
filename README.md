@@ -15,7 +15,7 @@ A project management product for people and coding agents: projects, specs, task
 | `apps/mobile` | Placeholder, not configured yet. |
 | [`apps/api`](apps/api/README.md) | The API: NestJS, Prisma, PostgreSQL. |
 | [`apps/mcp`](apps/mcp/README.md) | The MCP server that connects coding agents to Allye: TypeScript, over HTTP or stdio. Runs on staging. |
-| [`apps/mcp-py`](apps/mcp-py/README.md) | The Python MCP server that production still runs. |
+| [`apps/mcp-py`](apps/mcp-py/README.md) | The former Python MCP server, to be deleted. |
 | `.github/workflows` | The checks of a pull request, the deploys and the desktop build. |
 
 ## Requirements
