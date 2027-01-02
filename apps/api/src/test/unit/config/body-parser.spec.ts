@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import express from 'express';
 import http from 'node:http';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -86,7 +87,7 @@ describe('ingest body limit (ALY-201 BR-15, D-14, AC-18)', () => {
       if (req.headers.authorization === 'Bearer invalid') return res.status(401).json({ code: 'INVALID' });
       next();
     });
-    app.all('*', (req, res) => {
+    app.all('/{*path}', (req, res) => {
       reachedHandler.push(req.path);
       res.status(202).json({ keys: Object.keys(req.body ?? {}) });
     });
@@ -194,6 +195,19 @@ describe('ingest body limit (ALY-201 BR-15, D-14, AC-18)', () => {
   });
 
   describe('the cap holds for every request target and content type', () => {
+    it.each([
+      ['gzip', gzipSync],
+      ['br', brotliCompressSync],
+    ] as const)('counts the decompressed bytes of a %s body', async (encoding, compress) => {
+      const post = (bytes: number) => {
+        const body = compress(Buffer.from(jsonOf(bytes)));
+        return rawPost('/api/agent-runs/events', body, { 'content-type': 'application/json', 'content-encoding': encoding, 'content-length': String(body.length) });
+      };
+      expect((await post(16384)).status).toBe(202);
+      expect((await post(16385)).status).toBe(413);
+      expect(reachedHandler).toHaveLength(1);
+    });
+
     it('applies the 16 KB cap to an absolute-form request target', async () => {
       const res = await rawPost('http://127.0.0.1/api/agent-runs/events', jsonOf(50 * 1024), { 'content-type': 'application/json', 'content-length': String(50 * 1024) });
       expect(res.status).toBe(413);

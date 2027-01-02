@@ -1,3 +1,4 @@
+import { applyRequestDefaults } from '../../../../config/request-defaults.js';
 import { PAT_SCOPES } from '../../../../access/pat/pat-scopes.js';
 import { createHash, generateKeyPairSync, randomBytes, randomUUID, type KeyObject } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -150,6 +151,7 @@ export function matrixGlobalProviders(): Provider[] {
 
 /** Minimal surface of the app that applyProductionGlobals touches (lets the parity test record the calls). */
 export interface GlobalsTarget {
+  set(name: string, value: unknown): unknown;
   use(...args: any[]): unknown;
   useGlobalPipes(...pipes: any[]): unknown;
   useGlobalInterceptors(...interceptors: any[]): unknown;
@@ -157,9 +159,10 @@ export interface GlobalsTarget {
   setGlobalPrefix(prefix: string, options?: any): unknown;
 }
 
-/** main.ts registrations: correlation middleware, validation pipe, envelope, filters, `/api` prefix. */
+/** main.ts registrations: correlation middleware, request defaults, validation pipe, envelope, filters, `/api` prefix. */
 export function applyProductionGlobals(app: GlobalsTarget): void {
   app.use(new CorrelationMiddleware().use);
+  applyRequestDefaults(app as NestExpressApplication);
   app.useGlobalPipes(createValidationPipe());
   app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
   app.useGlobalFilters(new GlobalExceptionsFilter(), new PrismaExceptionFilter());

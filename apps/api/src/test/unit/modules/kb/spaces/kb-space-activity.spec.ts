@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CanActivate, ExecutionContext, INestApplication, Injectable, RequestMethod, UnauthorizedException } from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable, RequestMethod, UnauthorizedException } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, MODULE_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { applyRequestDefaults } from "../../../../../config/request-defaults.js";
 import { SECURITY_METADATA_KEY } from "../../../../../access/permissions/decorators/security.decorator.js";
 import { AuthGuard } from "../../../../../access/permissions/guards/auth.guard.js";
 import { TeamRequiredInterceptor } from "../../../../../access/permissions/interceptors/team-required.interceptor.js";
@@ -526,7 +528,7 @@ class TokenGuard implements CanActivate {
 }
 
 describe("GET /api/kb/spaces/:space/activity (KbSpaceActivityController, global pipe, filter and envelope)", () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let f: ReturnType<typeof fakes>;
   let permissions: jest.Mock;
   const get = (path: string, headers: Record<string, string> = {}) => {
@@ -554,7 +556,8 @@ describe("GET /api/kb/spaces/:space/activity (KbSpaceActivityController, global 
       .overrideGuard(AuthGuard)
       .useClass(TokenGuard)
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    applyRequestDefaults(app);
     app.setGlobalPrefix("api");
     app.useGlobalPipes(createValidationPipe());
     app.useGlobalInterceptors(new TeamRequiredInterceptor(prisma as unknown as PrismaService), new ResponseEnvelopeInterceptor());
