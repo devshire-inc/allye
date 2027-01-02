@@ -4,7 +4,7 @@
  * REAL: the AccountController and its decorators, the AuthGuard (principal resolution, fresh re-authentication rule,
  * PAT branch, identity loader over a fake Prisma, team resolution), the global UserThrottlerGuard with the in-memory
  * throttler storage, the route-level ExportRateLimitFilter, the global TeamRequiredInterceptor, the global
- * ValidationPipe and the global exception filter, the /api prefix.
+ * ValidationPipe, the global response envelope and exception filter, the /api prefix.
  * FAKE (leaves only): token verification (JwtService.verifyBearer maps a fixed bearer to claims), PatService,
  * Prisma (identity rows and team names), SupabaseService, AccountService and AccountExportService (record calls).
  * No database, no network.
@@ -23,6 +23,7 @@ import { SupabaseService } from "../../access/supabase/supabase.service.js";
 import { clearAllUserContext } from "../../common/cache/user-context.cache.js";
 import { createValidationPipe } from "../../common/http/api-error.js";
 import { GlobalExceptionsFilter } from "../../common/http/exceptions.filter.js";
+import { ResponseEnvelopeInterceptor } from "../../common/http/response.interceptor.js";
 import { LoggerService } from "../../common/logging/logger.service.js";
 import { UserThrottlerGuard } from "../../common/security/user-throttler.guard.js";
 import { PrismaService } from "../../database/prisma.service.js";
@@ -103,6 +104,7 @@ describe("account routes over HTTP (ALY-245)", () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api");
     app.useGlobalPipes(createValidationPipe());
+    app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
     app.useGlobalFilters(new GlobalExceptionsFilter());
     await app.init();
   });
@@ -124,6 +126,17 @@ describe("account routes over HTTP (ALY-245)", () => {
     expect(res.body.retryAfterSeconds).toEqual(expect.any(Number));
     expect(res.body.retryAfterSeconds).toBeGreaterThan(0);
     expect(open).toHaveBeenCalledTimes(3);
+  });
+
+  it("ALY-405 AC-01: the export answers the document as the whole body, as an attachment", async () => {
+    const document = { exportedAt: "2027-01-02T00:00:00.000Z", profile: { email: "ana@example.com" } };
+    open.mockResolvedValue({ stream: Readable.from([JSON.stringify(document)]), filename: "export.json" });
+
+    const res = await exportCall("fresh").expect(200);
+
+    expect(res.body).toEqual(document);
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
+    expect(res.headers["content-disposition"]).toBe('attachment; filename="export.json"');
   });
 
   it("AC-01: a stale auth_time answers 403 REAUTH_REQUIRED and the service is not called", async () => {
