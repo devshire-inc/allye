@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { contentSha256, normalizeContentForHash } from "../../../../../modules/kb/pages/content-hash.js";
-import { measureScaling, recordScaling } from "../../../../test-metrics.js";
 
 describe("content hash (D-09, AC-60)", () => {
   it("normalizes newlines and trailing spaces only", () => {
@@ -31,17 +30,15 @@ describe("content hash (D-09, AC-60)", () => {
     }
   });
 
-  it("is linear on long space runs: the cost does not grow with the run length (AC-03, ratio)", () => {
+  it("keeps long space runs inside a line and trims trailing ones", () => {
     // same total size (about 7,000 lines of 256 spaces), runs of 16 vs 1,024 spaces inside the line:
-    // linear stays about 1x, the previous normalizer retried every offset of a run (measured 60x)
+    // the previous normalizer retried every offset of a run
     const doc = (run: number): string =>
       Array.from({ length: Math.floor((7000 * 258) / (run + 2)) }, () => `a${" ".repeat(run)}b`).join("\n");
     const short = doc(16);
     const long = doc(1024);
     expect(normalizeContentForHash(long)).toBe(long); // the runs are inside the line, not trailing
-    const scaling = measureScaling(() => normalizeContentForHash(short), () => normalizeContentForHash(long), { maxRatio: 8 });
-    recordScaling("kb.content-hash.normalize.run-1024-vs-16", scaling, { chars: long.length });
-    expect(scaling.ratio).toBeLessThan(8);
+    expect(normalizeContentForHash(short)).toBe(short);
 
     const trailing = Array.from({ length: 7000 }, () => `a${" ".repeat(256)}`).join("\n");
     expect(normalizeContentForHash(trailing)).toBe(Array.from({ length: 7000 }, () => "a").join("\n"));

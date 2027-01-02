@@ -59,10 +59,11 @@ describe('SpecsRepository.listWhere', () => {
   it('stale_days restricts to in_progress specs not updated in N days', () => {
     const before = Date.now();
     const result = where({ stale_days: 7, statuses: ['draft'] });
+    const after = Date.now();
     expect(result.status).toBe('in_progress');
     const cutoff = result.updated_at.lt.getTime();
-    expect(cutoff).toBeLessThanOrEqual(before - 7 * 86_400_000 + 1000);
-    expect(cutoff).toBeGreaterThan(before - 7 * 86_400_000 - 1000);
+    expect(cutoff).toBeGreaterThanOrEqual(before - 7 * 86_400_000);
+    expect(cutoff).toBeLessThanOrEqual(after - 7 * 86_400_000);
   });
 });
 

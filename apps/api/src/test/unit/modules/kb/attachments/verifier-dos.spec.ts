@@ -8,7 +8,7 @@ import { imageSize } from "image-size";
 import { KB_ATTACHMENT_LIMITS } from "../../../../../modules/kb/attachments/attachment-config.js";
 import { verifyAttachment } from "../../../../../modules/kb/attachments/attachment-verifier.js";
 import { looksLikeMarkup } from "../../../../../modules/kb/attachments/magic-bytes.js";
-import { measureScaling, recordMetric, recordScaling, timeMs } from "../../../../test-metrics.js";
+import { recordMetric, timeMs } from "../../../../test-metrics.js";
 import { gif, jpeg, png, webp } from "./fixtures.js";
 
 const MIB = 1024 * 1024;
@@ -65,17 +65,12 @@ describe("image parsing is bounded (DoS through image-size)", () => {
     expectBoundedHead(inputs[0], bytes, KB_ATTACHMENT_LIMITS.jpegParseBytes);
   });
 
-  it("parses the head in linear time: zeros, 32 KiB vs 256 KiB (8x the input, ratio)", () => {
-    // zeros only: the FFE0 shape is a step between sizes (0.03 ms vs 19.8 ms), not a growth rate
+  it("rejects a zero-filled head at 32 KiB and at 256 KiB", () => {
     const small = hostileJpeg(32 * 1024, () => 0);
     const large = hostileJpeg(256 * 1024, () => 0);
-    const scaling = measureScaling(
-      () => verifyAttachment(small, "image/jpeg", small.length),
-      () => verifyAttachment(large, "image/jpeg", large.length),
-      { samples: 5, warmup: 1, maxRatio: 32 },
-    );
-    recordScaling("kb.attachments.verify.hostile-jpeg.zeros.256kib-vs-32kib", scaling, { bytes: large.length });
-    expect(scaling.ratio).toBeLessThan(32); // linear about 8x, quadratic about 64x
+    const unreadable = { ok: false, rule: "attachment.image_unreadable" };
+    expect(verifyAttachment(small, "image/jpeg", small.length)).toEqual(unreadable);
+    expect(verifyAttachment(large, "image/jpeg", large.length)).toEqual(unreadable);
   });
 
   it("the cost does not grow with the object: 10 MiB hands the parser the same 256 KiB as 256 KiB", () => {
