@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isObject, type Json } from '../api/client.ts';
-import { AllyeApiError, McpHttpError } from '../api/errors.ts';
+import { AllyeApiError, isReadOnly, McpHttpError } from '../api/errors.ts';
 import { firstCharacters, quoted } from '../format/text.ts';
 import { DEFAULT_TEAM_RULE } from '../instructions.ts';
 import { getLogger } from '../logging.ts';
@@ -77,7 +77,7 @@ async function setDefaultTeam({ api }: RequestContext, teams: readonly Json[], q
   try {
     answer = await api.call('PUT /api/user-settings/default-team', { body: { team_id: String(wanted.id || '') } });
   } catch (error) {
-    if (!(error instanceof AllyeApiError)) throw error;
+    if (!(error instanceof AllyeApiError) || isReadOnly(error)) throw error;
     throw new Error(
       `Could not set the default team (${error.code || `HTTP ${error.status}`}): ${error.apiMessage || error.message}. Your ` +
         'default team was not changed. Next: run team_list to refresh your teams and retry, or pass `team_id` on each call instead.',

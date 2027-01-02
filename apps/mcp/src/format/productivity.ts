@@ -61,7 +61,11 @@ export const withHeader = (header: string, todo: Json, showContent = false): str
   `${header}\n\n${formatTodo(todo, showContent)}`;
 
 /** The answer for a todo that was created when not all of its checklist was. */
-export function formatPartialChecklist(todo: Json, failure: { index: number; message: string }, wanted: readonly string[]): string {
+export function formatPartialChecklist(
+  todo: Json,
+  failure: { index: number; message: string; final?: boolean },
+  wanted: readonly string[],
+): string {
   const added = wanted.slice(0, failure.index).map((item) => `- ${item}`);
   const remaining = wanted.slice(failure.index).map((item) => `- ${item}`);
   return [
@@ -73,9 +77,10 @@ export function formatPartialChecklist(todo: Json, failure: { index: number; mes
     ...(added.length > 0 ? added : ['- none']),
     `Checklist items NOT added (${remaining.length}):`,
     ...remaining,
-    `Error: ${failure.message}`,
+    // A final refusal is already a whole error text, and nothing is to be sent again.
+    failure.final ? failure.message : `Error: ${failure.message}`,
     '',
-    `todo created: ${shown(todo.id)}; do not recreate it, retry only the remaining items`,
+    `todo created: ${shown(todo.id)}; do not recreate it${failure.final ? '' : ', retry only the remaining items'}`,
   ].join('\n');
 }
 

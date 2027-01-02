@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isObject, type Json } from '../api/client.ts';
-import { AllyeApiError, explainPlanLimit, PLAN_LIMIT_CODE } from '../api/errors.ts';
+import { AllyeApiError, explainPlanLimit, explainReadOnly, isReadOnly, PLAN_LIMIT_CODE } from '../api/errors.ts';
 import { MERMAID_HINT, shown } from '../format/intelligence.ts';
 import {
   formatBuckets,
@@ -203,7 +203,7 @@ function invalidChoice({ priority, status }: { priority?: string | null; status:
 const filled = (values: Readonly<Record<string, unknown>>): Record<string, unknown> =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined && value !== ''));
 
-async function create(args: Args, context: RequestContext): Promise<string> {
+async function create(args: Args, context: RequestContext): Promise<string | ToolResult> {
   const { title, content, due_date: dueDate, scheduled_for: scheduledFor, checklist } = args;
   if (!title || !content) return '❌ Provide title and content to create a TODO.';
   const refused = invalidChoice(args);
@@ -239,6 +239,9 @@ async function create(args: Args, context: RequestContext): Promise<string> {
     try {
       added.push(await context.api.call('POST /api/todo-items/:item/checklist', { path: { item: String(id) }, body: { text } }));
     } catch (error) {
+      if (isReadOnly(error)) {
+        return errorResult(formatPartialChecklist(todo, { index, message: explainReadOnly(error), final: true }, items));
+      }
       const message = error instanceof Error ? error.message : String(error);
       return formatPartialChecklist(todo, { index, message }, items);
     }
@@ -306,7 +309,7 @@ async function update(args: Args, context: RequestContext, item: string): Promis
   return withHeader('✅ TODO updated', asTodo(todo));
 }
 
-async function run(args: Args, context: RequestContext): Promise<string> {
+async function run(args: Args, context: RequestContext): Promise<string | ToolResult> {
   // TODOs belong to the person: no team is resolved or sent, and `team_id` is ignored.
   const { api } = context;
   const { id, item_id: checklistItem, text, done } = args;

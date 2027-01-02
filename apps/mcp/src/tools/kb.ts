@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { isObject, type Json } from '../api/client.ts';
-import { AllyeApiError, McpHttpError } from '../api/errors.ts';
+import { AllyeApiError, isReadOnly, McpHttpError } from '../api/errors.ts';
 import {
   explainKbError,
   explainMcpForbidden,
@@ -114,6 +114,7 @@ const given = (fields: Readonly<Record<string, unknown>>): Record<string, unknow
 
 /** A refusal of the API is an answer of this tool. Failures of the sign-in and of reads stay HTTP errors. */
 function explain(error: unknown, name: string) {
+  if (isReadOnly(error)) throw error;
   if (error instanceof AllyeApiError) return errorResult(explainKbError(error, name));
   if (!(error instanceof McpHttpError)) throw error;
   if (error.code === 'MCP_FORBIDDEN') {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isObject } from '../api/client.ts';
-import { McpHttpError } from '../api/errors.ts';
+import { explainReadOnly, isReadOnly, McpHttpError } from '../api/errors.ts';
 import { firstCharacters, quoted } from '../format/text.ts';
 import type { RequestContext, Tool, ToolResult } from '../server.ts';
 
@@ -209,6 +209,8 @@ async function answer(work: () => Answer, explain: ((error: unknown) => ToolResu
     const result = await work();
     return typeof result === 'string' ? { text: result } : result;
   } catch (error) {
+    // One text for every tool, before its own explanations.
+    if (isReadOnly(error)) return { text: explainReadOnly(error), isError: true };
     // A failure of the sign-in, the grant or the availability is never a tool result.
     const explained = error instanceof McpHttpError ? undefined : explain?.(error);
     if (!explained) throw error;
