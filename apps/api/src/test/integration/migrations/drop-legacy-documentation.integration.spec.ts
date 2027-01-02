@@ -22,8 +22,8 @@ const { splitStatements } = require('../../../../scripts/db/lib/directives.cjs')
  *
  * The D-23 predicate P and the joiner pattern are read from 00_archive.post.sql and 10_drop.post.sql
  * (never copied; both files must hold identical literals) and run over the shared fixture table also
- * used by the TS locator spec (AC-10). Since ALY-54.13 (AC-12, D-05) the guard also rejects shapes the
- * immutable P does not match: those rows are marked `sqlMisses`. Fixture values are synthetic.
+ * used by the TS locator spec (AC-10). Since ALY-54.13 (AC-12, D-05) the cases
+ * covered by the TS guard and not by the immutable P are marked `tsOnly`. Fixture values are synthetic.
  */
 const MIGRATION_ID = '202610141300_drop_legacy_documentation';
 const FOLDER = join(__dirname, '../../../../db/migrations', MIGRATION_ID);
@@ -37,8 +37,8 @@ interface FixtureCase {
   text: string;
   credentialed: boolean;
   sqlConservative?: boolean;
-  /** AC-12 (D-05): the guard rejects it and P, written before AC-12, does not match it. */
-  sqlMisses?: boolean;
+  /** AC-12 (D-05): covered by the TS guard, not by P, which was written before AC-12. */
+  tsOnly?: boolean;
 }
 const FIXTURE = join(__dirname, '../../fixtures/secrets/credentialed-url-cases.json');
 const CASES: FixtureCase[] = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -405,7 +405,7 @@ describeDb('db/migrations 202610141300_drop_legacy_documentation', () => {
     });
   }, 60_000);
 
-  it('AC-10 / D-23 / AC-12: P from the migration agrees with the guard on the shared fixture table, is a superset on the sqlConservative rows and misses the sqlMisses rows', async () => {
+  it('AC-10 / D-23 / AC-12: P from the migration agrees with the guard on the shared fixture table, is a superset on the sqlConservative rows and leaves the tsOnly rows to the TS guard', async () => {
     const p = predicateFromMigration(ARCHIVE);
     const joiners = joinersFromMigration(ARCHIVE);
     const client = await pool.connect();
@@ -416,17 +416,17 @@ describeDb('db/migrations 202610141300_drop_legacy_documentation', () => {
           `SELECT ($1::text ~ $2::text OR regexp_replace($1::text, ${joiners}, '', 'g') ~ $2::text) AS hit`,
           [c.text, p],
         );
-        const expected = c.sqlConservative ? true : c.sqlMisses ? false : c.credentialed;
+        const expected = c.sqlConservative ? true : c.tsOnly ? false : c.credentialed;
         if (rows[0].hit !== expected) mismatches.push(`${c.id}: P=${rows[0].hit}, expected ${expected}`);
       }
       expect(mismatches).toEqual([]);
       const conservative = CASES.filter((c) => c.sqlConservative);
       expect(conservative.length).toBeGreaterThan(0);
       expect(conservative.every((c) => c.credentialed === false)).toBe(true);
-      const misses = CASES.filter((c) => c.sqlMisses);
-      expect(misses.length).toBeGreaterThan(0);
-      expect(misses.every((c) => c.credentialed === true && !c.sqlConservative)).toBe(true);
-      expect(CASES.some((c) => c.credentialed && !c.sqlMisses)).toBe(true);
+      const tsOnly = CASES.filter((c) => c.tsOnly);
+      expect(tsOnly.length).toBeGreaterThan(0);
+      expect(tsOnly.every((c) => c.credentialed === true && !c.sqlConservative)).toBe(true);
+      expect(CASES.some((c) => c.credentialed && !c.tsOnly)).toBe(true);
       expect(CASES.some((c) => !c.credentialed && !c.sqlConservative)).toBe(true);
     } finally {
       client.release();

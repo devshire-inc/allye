@@ -182,12 +182,17 @@ function isSchemeChar(code: number): boolean {
   return isAlnum(code) || code === 43 || code === 45 || code === 46;
 }
 
+/** `"`, `'`, a backtick and `<`: they end a URL, except in the D-05 window (see closesUrl). */
+function isDelimiter(code: number): boolean {
+  return code === 34 || code === 39 || code === 96 || code === 60;
+}
+
 /**
- * `?` and `#`: what only a password in the D-05 window may hold (as amended). A raw space or quote is
- * not valid in a URL (RFC 3986 percent-encodes it: `%20`, `%22`), so it ends the URL (isUrlTerminator).
+ * `?`, `#` and the delimiters: what only a password in the D-05 window may hold (as amended). Raw
+ * whitespace always ends the URL (isUrlTerminator; RFC 3986 percent-encodes it: `%20`).
  */
 function isWindowChar(code: number): boolean {
-  return code === 63 || code === 35;
+  return code === 63 || code === 35 || isDelimiter(code);
 }
 
 /**
@@ -200,11 +205,57 @@ function opensScheme(before: number, passwordPending: boolean): boolean {
   return (before >= 65 && before <= 90) || (before >= 97 && before <= 122) || before === 43 || before === 46;
 }
 
-/** D-05: the longest password (colon to `@`, both excluded) that may hold `?` or `#`. */
+/** D-05: the longest password (colon to `@`, both excluded) that may hold a window character. */
 const PASSWORD_WINDOW = 256;
 
 /** A letter or digit of any script, judged on one code point. */
 const HOST_LETTER = /^[\p{L}\p{N}]$/u;
+
+function isLetterOrDigit(text: string, at: number): boolean {
+  const code = text.codePointAt(at);
+  if (code === undefined) return false;
+  return code < 0x80 ? isAlnum(code) : HOST_LETTER.test(String.fromCodePoint(code));
+}
+
+/** Whether the code point that ends just before `end` is a letter or digit of any script. */
+function endsWithLetterOrDigit(text: string, end: number): boolean {
+  const low = text.charCodeAt(end - 1);
+  return isLetterOrDigit(text, low >= 0xdc00 && low <= 0xdfff ? end - 2 : end - 1);
+}
+
+/** A quote, punctuation of a list or an object, then the quote that opens the next string: `","`, `":"`, `"},{"`. */
+const BETWEEN_STRINGS = /["'`][\\,;:=|(){}[\]]{1,8}["'`]/y;
+
+/**
+ * Whether the delimiter at `at`, inside a password, closes the text around the URL instead: a quote
+ * between two strings, the quote written right before the scheme (`opener`) unless a letter, a digit or
+ * `@` follows it, that same quote right after the colon (`"https://host:"`), a quote right after the
+ * colon around a shell variable (`user:"$PASS"@host`), or the start of an HTML comment. Bounded work.
+ */
+function closesUrl(text: string, at: number, opener: number, startsPassword: boolean): boolean {
+  const code = text.charCodeAt(at);
+  if (code === 60) return text.startsWith("<!--", at);
+  if (startsPassword && text.charCodeAt(at + 1) === 36) return true;
+  BETWEEN_STRINGS.lastIndex = at;
+  if (BETWEEN_STRINGS.test(text)) return true;
+  return code === opener && (startsPassword || (text.charCodeAt(at + 1) !== 64 && !isLetterOrDigit(text, at + 1)));
+}
+
+const ADDRESS_HOST = /[A-Za-z0-9_.-]{1,253}/y;
+
+/**
+ * Whether the `@` at `at` belongs to an address enclosed on its own after a URL (`<me@host.example>`,
+ * `"me@host.example"`): the delimiter at `delimiterAt`, the last one before the `@`, does not open the
+ * URL itself, its counterpart comes right after the host, and a quote does not follow a letter or a
+ * digit (`p"w` is one password). Bounded work.
+ */
+function isEnclosedAddress(text: string, at: number, delimiterAt: number, opener: number): boolean {
+  if (delimiterAt < 0) return false;
+  const delimiter = text.charCodeAt(delimiterAt);
+  if (delimiter === opener || (delimiter !== 60 && endsWithLetterOrDigit(text, delimiterAt))) return false;
+  ADDRESS_HOST.lastIndex = at + 1;
+  return ADDRESS_HOST.test(text) && text.charCodeAt(ADDRESS_HOST.lastIndex) === (delimiter === 60 ? 62 : delimiter);
+}
 
 /**
  * D-05: what may follow the `@` that ends such a password: a letter or digit of any script (an IDN
@@ -212,22 +263,21 @@ const HOST_LETTER = /^[\p{L}\p{N}]$/u;
  * and spaces are no host: the redaction placeholder (U+2588) after an `@` never completes a password.
  */
 function isHostStart(text: string, at: number): boolean {
-  const code = text.codePointAt(at);
-  if (code === undefined) return false;
-  if (code < 0x80) return isAlnum(code) || code === 91 || code === 37;
-  return HOST_LETTER.test(String.fromCodePoint(code));
+  const code = text.charCodeAt(at);
+  return code === 91 || code === 37 || isLetterOrDigit(text, at);
 }
 
 /**
  * `scheme://user:password@`: any RFC 3986 scheme (a scheme character right before "://"; see
  * opensScheme while a password is pending), user may be empty, the password may contain `/`.
  * ALY-54.13 (AC-12, D-05 as amended): after a userinfo colon that is not a port, the password may also
- * hold `?` and `#` (the D-05 window). Whether it may is decided by its first character: a digit or `/`
- * reads as a port (`localhost:8080?user=a@b`, `host:/api?e=a@b`) and opens no window, a `?` or `#` may
- * start it. A later `/` (a path: `HOST:PORT/api?e=a@b`) closes the window. Outside the window `?` and
- * `#` end the authority, as before AC-12. A password in the window is at most PASSWORD_WINDOW
+ * hold `?`, `#` and the delimiters `"`, `'`, backtick and `<` (the D-05 window). Whether it may is decided by its first character: a digit or `/`
+ * reads as a port (`localhost:8080?user=a@b`, `host:/api?e=a@b`) and opens no window, a window
+ * character may start it. A later `/` (a path: `HOST:PORT/api?e=a@b`) closes the window. Outside the window
+ * they end the authority or the URL, as before AC-12, and so does a delimiter that closes the text around
+ * the URL (closesUrl); an address enclosed on its own ends no password (isEnclosedAddress). A password in the window is at most PASSWORD_WINDOW
  * characters and ends at an `@` followed by a host character (isHostStart). A password without them
- * keeps the AC-10 rule: any `@` ends it, no window. A raw whitespace or quote ends the URL everywhere
+ * keeps the AC-10 rule: any `@` ends it, no window. Raw whitespace ends the URL everywhere
  * (isUrlTerminator): it is not valid in a URL. One pass, constant state, so linear however many "://"
  * the text holds. Stops after `limit` spans; each span runs from the first scheme character to the end
  * of the URL (the next terminator or the end of the text), and scanning resumes there. A nested scheme
@@ -242,20 +292,23 @@ function scanCredentialedUrls(text: string, limit: number): KbTextSpan[] {
   let digitsOnly = false; // everything after the colon so far is a digit (a port, or nothing yet)
   let windowOk = false; // the D-05 characters may come (decided by the first password character, closed by "/")
   let windowed = false; // the password holds one of them (D-05 window and host rules)
+  let opener = -1; // the character right before the latest scheme (NaN at the start of the text)
+  let delimiterAt = -1; // index of the last delimiter the password holds
   let floor = 0; // end of the previous span: a span never reaches back into it
   for (let i = 0; i < text.length; i += 1) {
     const c = text.charCodeAt(i);
-    if (c === 58 && text.charCodeAt(i + 1) === 47 && text.charCodeAt(i + 2) === 47 && opensScheme(text.charCodeAt(i - 1), afterScheme >= 0 && colon >= 0)) {
-      if (afterScheme < 0) {
-        // the runs walked back over are disjoint (each ends at its own "://"): linear in total
-        chainStart = i;
-        while (chainStart > floor && isSchemeChar(text.charCodeAt(chainStart - 1))) chainStart -= 1;
-      }
+    if (c === 58 && text.charCodeAt(i + 1) === 47 && text.charCodeAt(i + 2) === 47 && opensScheme(text.charCodeAt(i - 1), afterScheme >= 0 && colon >= 0 && delimiterAt < 0)) {
+      // the runs walked back over are disjoint (each ends at its own "://"): linear in total
+      let schemeStart = i;
+      while (schemeStart > floor && isSchemeChar(text.charCodeAt(schemeStart - 1))) schemeStart -= 1;
+      opener = text.charCodeAt(schemeStart - 1);
+      if (afterScheme < 0) chainStart = schemeStart;
       afterScheme = i + 3;
       colon = -1;
       digitsOnly = false;
       windowOk = false;
       windowed = false;
+      delimiterAt = -1;
       i += 2;
       continue;
     }
@@ -263,8 +316,9 @@ function scanCredentialedUrls(text: string, limit: number): KbTextSpan[] {
     if (colon >= 0) {
       if (i === colon + 1) windowOk = !isDigit(c) && c !== 47;
       else if (c === 47) windowOk = false;
-      if (windowOk && isWindowChar(c) && i - colon <= PASSWORD_WINDOW) {
+      if (windowOk && isWindowChar(c) && i - colon <= PASSWORD_WINDOW && !(isDelimiter(c) && closesUrl(text, i, opener, i === colon + 1))) {
         windowed = true;
+        if (isDelimiter(c)) delimiterAt = i;
         digitsOnly = false;
         continue;
       }
@@ -282,7 +336,7 @@ function scanCredentialedUrls(text: string, limit: number): KbTextSpan[] {
       colon = i;
       digitsOnly = true;
     } else if (c === 64) {
-      const passwordEnds = !windowed || (i - colon - 1 <= PASSWORD_WINDOW && isHostStart(text, i + 1));
+      const passwordEnds = !windowed || (i - colon - 1 <= PASSWORD_WINDOW && isHostStart(text, i + 1) && !isEnclosedAddress(text, i, delimiterAt, opener));
       if (colon >= 0 && i > colon + 1 && passwordEnds) {
         let end = i + 1;
         while (end < text.length && !isUrlTerminator(text.charCodeAt(end))) end += 1;

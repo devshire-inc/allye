@@ -238,7 +238,7 @@ describe('storageService.getImageDimensions', () => {
 
     // Mock the Image constructor
     const mockImg: { naturalWidth?: number; naturalHeight?: number; src?: string; onload?: () => void; onerror?: () => void } = {}
-    vi.stubGlobal('Image', vi.fn(() => mockImg))
+    vi.stubGlobal('Image', vi.fn(function () { return mockImg }))
 
     const file = createMockFile('test.jpg', 1024, 'image/jpeg')
 
@@ -264,7 +264,7 @@ describe('storageService.getImageDimensions', () => {
     })
 
     const mockImg: { naturalWidth?: number; naturalHeight?: number; src?: string; onload?: () => void; onerror?: () => void } = {}
-    vi.stubGlobal('Image', vi.fn(() => mockImg))
+    vi.stubGlobal('Image', vi.fn(function () { return mockImg }))
 
     const file = createMockFile('bad.jpg', 1024, 'image/jpeg')
 
@@ -294,7 +294,7 @@ describe('storageService.uploadImage', () => {
     const revokeObjectURL = vi.fn()
     vi.stubGlobal('URL', { createObjectURL: vi.fn(() => mockObjectUrl), revokeObjectURL })
     const mockImg: { naturalWidth?: number; naturalHeight?: number; src?: string; onload?: () => void; onerror?: () => void } = {}
-    vi.stubGlobal('Image', vi.fn(() => mockImg))
+    vi.stubGlobal('Image', vi.fn(function () { return mockImg }))
 
     // getSignedUploadUrl
     mockApi.post.mockResolvedValueOnce(
@@ -351,7 +351,7 @@ describe('storageService.uploadImage', () => {
     // getImageDimensions mock
     const mockImg: { naturalWidth?: number; naturalHeight?: number; src?: string; onload?: () => void; onerror?: () => void } = {}
     vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() })
-    vi.stubGlobal('Image', vi.fn(() => mockImg))
+    vi.stubGlobal('Image', vi.fn(function () { return mockImg }))
 
     // getSignedUploadUrl
     mockApi.post.mockResolvedValueOnce(

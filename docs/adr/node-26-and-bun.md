@@ -20,8 +20,7 @@ kinds of lockfile. Installing failed because of these differences, not because o
 ## What follows
 
 - A new version is changed in one place, and `scripts/check-tools.mjs` refuses a copy that differs.
-- `scripts/patches/` holds a small correction of `fd-slicer`: without it, the install of Electron 33 ends on Node 26 before the
-  program is unpacked, and reports no error. Remove it when no package of the lockfile needs `fd-slicer`.
+- Electron has no install script: it downloads its program the first time it runs, as with `bun run dev:desktop`.
 - Bun reads the `.env` of a folder only for programs on its own runtime. `bunfig.toml` switches that off in the root, but Bun does
   not look at that file from the folder of an app. So no script may use the Bun runtime; `scripts/check-tools.test.mjs` checks it.
 

@@ -1,5 +1,4 @@
 import "@testing-library/jest-dom";
-import { focusManager, onlineManager } from "@tanstack/react-query";
 import { configure } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { teamScopeStore } from "@/lib/team-scope-store";
@@ -11,10 +10,6 @@ installFastWaitFor();
 
 // waitFor and findBy give up after 1 second by default, which a busy machine passes in correct tests.
 configure({ asyncUtilTimeout: 10_000 });
-
-// React Query stays loaded between files: an earlier test may have left it offline or without the focus.
-onlineManager.setOnline(true);
-focusManager.setFocused(undefined);
 
 // The team scope (ALY-156 D-15) is module state: every test starts unset (unscoped, as without a provider).
 afterEach(() => {

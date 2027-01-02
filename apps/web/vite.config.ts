@@ -69,6 +69,8 @@ export default defineConfig(({ mode }) => ({
     // scripts/check-bundle.mjs assertNoLiveDemo() enforces its absence from dist/.
     // dist/.vite/manifest.json: scripts/check-bundle.mjs measures the initial JS from it (D-09)
     manifest: true,
+    // Wrap only the CommonJS modules that need it. Vite 6 wraps all of them by default, which adds to the first load.
+    commonjsOptions: { strictRequires: "auto" },
   },
   server: {
     // This computer only.

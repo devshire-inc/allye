@@ -7,7 +7,6 @@
 !tsconfig.base.json
 !scripts/check-image.mjs
 !scripts/check-tools.mjs
-!scripts/patches
 !apps/*/package.json
 !apps/api/tsconfig.json
 !apps/api/certs

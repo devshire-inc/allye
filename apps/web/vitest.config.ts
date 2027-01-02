@@ -29,34 +29,22 @@ const logicTests = ["src", "e2e/support"].flatMap((dir) =>
 const pureTests = logicTests.filter(({ text }) => !CHANGES_SHARED_STATE.test(text)).map(({ file }) => file);
 const mockingTests = logicTests.map(({ file }) => file).filter((file) => !pureTests.includes(file));
 
-// The ES builds: they can be loaded again for each file. The CommonJS ones stay in Node's cache with the first page.
-const testingLibrary = (name: string) => path.resolve(__dirname, `../../node_modules/@testing-library/${name}/dist/@testing-library/${name}.esm.js`);
-
 export default defineConfig({
   plugins: [react()],
-  resolve: {
-    ...resolveConfig,
-    alias: { ...resolveConfig.alias, "@testing-library/dom": testingLibrary("dom"), "@testing-library/react": testingLibrary("react") },
-  },
+  resolve: resolveConfig,
   test: {
     globals: true,
-    // Forks used again for the next file, each file with a new page and its modules loaded again (`isolate` below: false
-    // here keeps the processes, true in a project loads the modules again). src/test/reused-process.ts cleans up between
-    // files. Threads and vmThreads/vmForks were slower, leaked memory or crashed workers. At most 3 workers;
-    // override with --maxWorkers=N.
+    // One process for each file with a page or mocks (`isolate` in the projects below); the pure ones share one. At most
+    // 3 workers; override with --maxWorkers=N.
     pool: "forks",
     // Never more workers than CPUs-1: oversubscribed workers push the heavy Tiptap/Radix tests past their per-test timeouts.
     maxWorkers: Math.max(1, Math.min(3, os.availableParallelism() - 1)),
-    // No minWorkers: it follows the maximum. With fewer, the pool closes idle processes while it recycles the others and
-    // the run stops half-way.
     // Real rendering (Tiptap, Radix) gets slow under CPU contention and v8 coverage; a generous
     // limit avoids false timeouts without changing any assertion.
     testTimeout: 20_000,
     hookTimeout: 20_000,
-    // vaul ships its own nested React 18; inlining it lets the alias/dedupe above apply to it. The others keep the page or
-    // the messages of the first file, so they are loaded again for each one.
-    server: { deps: { inline: ["vaul", /@testing-library\//, "css.escape", "sonner"] } },
-    poolOptions: { forks: { isolate: false } },
+    // vaul ships its own nested React 18; inlining it lets the alias/dedupe above apply to it.
+    server: { deps: { inline: ["vaul"] } },
     // `test:changed` and the check before a push run the whole suite when one of these changes. Named here because the
     // default pattern for the config file matches nothing, and the setup file of a project is not added by itself.
     forceRerunTriggers: ["**/package.json", "**/vitest.config.ts", "**/src/test/*.{ts,tsx}"],
@@ -69,14 +57,15 @@ export default defineConfig({
         extends: true,
         test: {
           name: "page",
-          poolOptions: { forks: { isolate: true } },
-          setupFiles: ["./src/test/reused-process.ts", "./src/test/setup.ts"],
+          isolate: true,
+          setupFiles: ["./src/test/clean-up.ts", "./src/test/setup.ts"],
           include: ["src/**/*.{test,spec}.{ts,tsx}", "e2e/support/**/*.test.ts"],
           exclude: [...configDefaults.exclude, ...pureTests, ...mockingTests],
         },
       },
-      { extends: true, test: { name: "logic", environment: "node", setupFiles: ["./src/test/reused-process.ts"], include: mockingTests, poolOptions: { forks: { isolate: true } } } },
-      { extends: true, test: { name: "pure", environment: "node", include: pureTests, poolOptions: { forks: { singleFork: true, isolate: false } } } },
+      { extends: true, test: { name: "logic", environment: "node", setupFiles: ["./src/test/clean-up.ts"], include: mockingTests, isolate: true } },
+      // One worker for all of them. Vitest needs another group for a project with its own number of workers.
+      { extends: true, test: { name: "pure", environment: "node", include: pureTests, isolate: false, maxWorkers: 1, sequence: { groupOrder: 1 } } },
     ],
     coverage: {
       provider: "v8",
