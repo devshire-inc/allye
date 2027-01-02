@@ -88,6 +88,101 @@ For the MCP server:
 
 Production comes only after staging passed these checks.
 
+## Sign-up, the human check and the daily AI budget
+
+### The settings of the API
+
+[env.example](../../apps/api/env.example) says what each one means. These four must exist in both GitHub environments, staging and
+production, before a deploy. A name without a value yet holds the word `unset`; a missing name stops the deploy.
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `SIGNUP_OPEN` | Variable | `true` or `false` |
+| `AI_BUDGET_MODE` | Variable | `count` or `enforce` |
+| `CHALLENGE_PAGE_URL` | Variable | The https address of the page that shows the human check |
+| `TURNSTILE_SECRET_KEY` | Secret | The secret key of the Turnstile widget on that page |
+
+`unset` does not remove a value that is already on the Railway service.
+
+These are numbers, set by hand on the Railway service only, never in GitHub or in this repository. A deploy does not touch them:
+
+- New accounts in 24 hours: `SIGNUP_DAILY_MAX_PER_ADDRESS`, `SIGNUP_DAILY_MAX_PER_NETWORK`, `SIGNUP_DAILY_MAX_PER_DOMAIN` and
+  `SIGNUP_DAILY_MAX_TOTAL`. All four are needed while sign-up is open.
+- Estimated AI tokens a day: `AI_BUDGET_DAILY_FREE`, `AI_BUDGET_DAILY_FREE_NEW`, `AI_BUDGET_DAILY_FREE_TOTAL` and
+  `AI_BUDGET_DAILY_PER_PERSON`. Set all four or none; `enforce` needs them.
+
+In the cloud, the API does not start when sign-up is open and one of these is not so:
+
+- `CHALLENGE_PAGE_URL` and `TURNSTILE_SECRET_KEY` are set.
+- `AUTH_OWN_MAIL_ENABLED` is on and `AUTH_LEGACY_SUPABASE_TOKENS_ENABLED` is off.
+- The four limits for new accounts are set.
+
+It also does not start with only one of the two settings of the human check, or with `AI_BUDGET_MODE=enforce` while
+`RERANK_ENABLED` is not `false`. The start log names the setting. A server with `ALLYE_DEPLOYMENT=self_hosted` has no human check, no
+limits for new accounts and no AI budget; `SIGNUP_OPEN` counts there too.
+
+### The settings of the sign-in provider
+
+Change them in Supabase only after the API that signs in with its secret key is live in that environment: before that, password
+sign-in would stop. Staging first, in this order:
+
+1. Keep sign-up allowed, e-mail confirmation on, and Google, GitHub and e-mail as the only ways in. Anonymous and phone sign-in are off.
+2. Add a send-email hook that sends nothing. The API sends all mail itself.
+3. Add a before-user-created hook that lets only Google and GitHub through. It refuses every other way with exactly this answer, which
+   the check script looks for:
+
+   ```json
+   { "error": { "http_code": 403, "message": "New accounts are made by the server only." } }
+   ```
+
+4. Turn on the CAPTCHA protection with Turnstile. Use the secret key of a second widget, not the one of `TURNSTILE_SECRET_KEY`.
+5. Run the check script, now and after every later change of these settings. In `apps/api`:
+
+   ```bash
+   SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... CONFIRM="<host of SUPABASE_URL>" \
+     node scripts/ops/check-sign-in-provider.cjs --mailbox <address you can read>
+   ```
+
+   It makes a test user and deletes it. No line may say `FAILED`, and the mailbox must stay empty: the script cannot see mail. When
+   it could not delete a test user, delete the users with `+check-` in the address by hand. Keep the keys out of the shell history.
+6. Try by hand: sign in with a code, with a password, with Google and with GitHub; accept an invitation; change and reset a password;
+   set up two-step sign-in; end all sessions.
+
+### Open sign-up
+
+1. Deploy the API and the web app with `SIGNUP_OPEN=false` and `AI_BUDGET_MODE=count`.
+2. When the web app shows the human check, set `CHALLENGE_PAGE_URL` and `TURNSTILE_SECRET_KEY` in GitHub and deploy. Then
+   `GET /api/auth/challenge` answers the address, and a code arrives after the check.
+3. Change the settings of the sign-in provider, as above. Go on only when the script passed in this environment.
+4. Set the numbers of the AI budget on Railway. Look at two weeks of use in the table `ai_usage_daily`, correct the numbers, then set
+   `AI_BUDGET_MODE=enforce` and deploy.
+5. Set the four limits for new accounts on Railway, run the script again, then set `SIGNUP_OPEN=true` and deploy.
+6. Make an account with a new address, with a code and with Google or GitHub.
+
+### Close sign-up
+
+Set `SIGNUP_OPEN` to `false` in GitHub, not to `unset`, and start the workflow of the API by hand. When it must be at once, set it on
+the Railway service as well; without the change in GitHub, the next deploy would open it again. People with an account sign in as always,
+and invitations to an organization still work.
+
+To turn the human check off, close sign-up first. Then store `unset` for both of its settings in GitHub and delete both on the Railway
+service in one change. To stop the AI budget from refusing, set `AI_BUDGET_MODE=count`.
+
+### Change a limit or a budget
+
+Change the number on the Railway service, which starts the API again. Use of the day stays counted.
+
+### What to search for in the logs of the API
+
+| Search | What it means |
+| --- | --- |
+| `"signup.created"`, `"signup.refused"` | A new account, with `way`; a refusal after the address was proved, with `reason` |
+| `"signup.daily_limit_reached"` | No more new accounts today |
+| `"signup.challenge_failed"` | A human check that did not pass, with `reason`; as an error, the check could not be done |
+| `"ai_budget.reached"` | A budget is used up, with `scope`. With `"mode":"count"` nothing was refused |
+| `"ai_budget.free_pool"` | The common budget of the free organizations is used up to `percent` |
+| `"ai_budget.unavailable"` | The budget could not be read: free organizations get no AI, paying ones go on |
+
 ## Search the logs of the MCP server
 
 These are the lines of `apps/mcp`, typed into the log search of Railway. A request line has the `route` (such as `/mcp`, or
@@ -110,5 +205,8 @@ A start that fails writes `Allye MCP server cannot start:` and the reason.
 
 1. In Railway, roll the service back to the deployment before. This is the fast way, and it uses the settings of that deployment.
 2. Revert the commit and deploy again. When the commit changed `railway.ts`, apply the file of the commit before as described above.
+
+Before the API goes back to a version that does not sign in with its secret key, close sign-up and turn off the CAPTCHA protection of
+the sign-in provider. Otherwise nobody can sign in with a password.
 
 A migration is never rolled back by a deploy: correct it with a new one ([apps/api/db/migrations](../../apps/api/db/migrations/README.md)).
