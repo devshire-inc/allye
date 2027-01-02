@@ -1,3 +1,5 @@
+import { StreamableFile } from '@nestjs/common';
+import { Readable } from 'node:stream';
 import { of, throwError } from 'rxjs';
 import { ResponseEnvelopeInterceptor } from '../../../../common/http/response.interceptor.js';
 
@@ -42,6 +44,15 @@ describe('ResponseEnvelopeInterceptor', () => {
           data: { name: 'test' },
         }),
       );
+      done();
+    });
+  });
+
+  it('sends a file stream as it is, outside the envelope (ALY-405 BR-01)', (done) => {
+    const file = new StreamableFile(Readable.from(['{}']));
+
+    interceptor.intercept(createMockContext(), { handle: () => of(file) }).subscribe((result) => {
+      expect(result).toBe(file);
       done();
     });
   });
