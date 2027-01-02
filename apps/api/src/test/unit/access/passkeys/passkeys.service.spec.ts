@@ -59,6 +59,14 @@ describe('the passkeys of a person (ALY-404 BR-07 to BR-09, BR-11, BR-12, AC-01,
     expect((await list()).body[0].lastUsedAt).toEqual(expect.any(String));
   });
 
+  it('stores only the known ways to reach the device', async () => {
+    const { requestId, options } = (await open().expect(200)).body;
+    const made = new SoftPasskey(ORIGIN).register(options);
+    const response = { ...made, response: { ...made.response, transports: ['internal', 'telepathy', 7, 'usb'] } };
+    expect((await send({ requestId, name: 'Phone', response })).status).toBe(201);
+    expect(rows()).toEqual([expect.objectContaining({ transports: ['internal', 'usb'] })]);
+  });
+
   it('asks the device for a passkey of this person, and not one it has already', async () => {
     const { device } = await flow.stored();
     const { options } = (await open().expect(200)).body;
@@ -161,6 +169,18 @@ describe('the passkeys of a person (ALY-404 BR-07 to BR-09, BR-11, BR-12, AC-01,
       const signIn = await flow.requests.openSignIn();
       expect((await send({ requestId: signIn.requestId, name: 'Phone', response: {} })).body).toEqual(INVALID);
       expect((await add('Phone', undefined, { checkedPerson: false })).body).toEqual(INVALID);
+      await nothing();
+    });
+
+    it('an answer of the device with 50 000 levels, like a wrong one; the name is still checked', async () => {
+      const { requestId } = (await open().expect(200)).body;
+      const levels = '['.repeat(50_000) + ']'.repeat(50_000);
+      const sendDeep = (body: object) => flow.http().post('/auth/passkeys/registration/verify').set('Content-Type', 'application/json').send(JSON.stringify(body).replace('"DEEP"', levels));
+      for (const body of [{ requestId, name: 'Phone', response: 'DEEP' }, { requestId: 'DEEP', name: 'Phone', response: {} }]) {
+        const answer = await sendDeep(body);
+        expect([answer.status, answer.body]).toEqual([401, INVALID]);
+      }
+      for (const name of ['', 'DEEP']) expect((await sendDeep({ requestId, name, response: 'DEEP' })).status).toBe(400);
       await nothing();
     });
 

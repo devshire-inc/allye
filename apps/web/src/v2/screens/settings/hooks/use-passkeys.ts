@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { useRef, type ReactNode } from "react";
 
 import { runWithReauthRetry } from "@v2/ui";
@@ -9,6 +10,7 @@ import { isElectron } from "@/lib/desktop";
 import { canUsePasskeys, makePasskey, prepareNewPasskey, type PasskeyRegistrationRequest } from "@/lib/passkeys";
 import { queryKeys } from "@/lib/query-keys";
 import type { ReauthAction } from "@/lib/reauth-return";
+import { readApiErrorCode } from "@/lib/team-header-rejected";
 
 import { useReauth } from "./use-reauth";
 
@@ -16,6 +18,13 @@ export const MAX_PASSKEYS = 10;
 export const MAX_PASSKEY_NAME = 60;
 /** A request lives 5 minutes on the server; an older one is opened again. */
 const REQUEST_MS = 4 * 60_000;
+
+/** The passkey was removed meanwhile, on another device or in another tab. */
+function isGone(error: unknown): boolean {
+  if (!isAxiosError<{ error?: unknown } | null>(error)) return false;
+  const data = error.response?.data;
+  return (readApiErrorCode(data?.error) ?? readApiErrorCode(data)) === "PASSKEY_NOT_FOUND";
+}
 
 export interface Passkeys {
   /** The server has passkeys, and this is not the desktop app. */
@@ -67,15 +76,19 @@ export function usePasskeys(action: ReauthAction): Passkeys {
     await reload();
   };
 
-  const rename = async (id: string, name: string) => {
-    await confirmed(() => renamePasskey(id, name));
+  /** Changes one of the list. The list is also old when that one is gone. */
+  const change = async (send: () => Promise<unknown>) => {
+    try {
+      await confirmed(send);
+    } catch (error) {
+      if (isGone(error)) await reload();
+      throw error;
+    }
     await reload();
   };
 
-  const remove = async (id: string) => {
-    await confirmed(() => removePasskey(id));
-    await reload();
-  };
+  const rename = (id: string, name: string) => change(() => renamePasskey(id, name));
+  const remove = (id: string) => change(() => removePasskey(id));
 
   return {
     available,

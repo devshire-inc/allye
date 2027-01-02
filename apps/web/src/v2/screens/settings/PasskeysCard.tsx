@@ -58,6 +58,8 @@ export function PasskeysCard({ mobile, onChanged }: PasskeysCardProps) {
     }
   };
 
+  // The passkey of a failed removal may have left the list; the reason still shows.
+  const failedGone = failed?.error && !passkeys.passkeys.some(({ id }) => id === failed.id) ? failed.error : null;
   const full = passkeys.passkeys.length >= MAX_PASSKEYS;
   let list;
   if (passkeys.isLoading) {
@@ -111,6 +113,7 @@ export function PasskeysCard({ mobile, onChanged }: PasskeysCardProps) {
         Sign in and confirm actions with your fingerprint, face or device PIN. Your fingerprint and face data stay on your device and never reach Allye.
       </p>
       {list}
+      {failedGone ? <ErrorState variant="inline" error={failedGone} /> : null}
       {passkeys.canAdd ? (
         <Button
           className={mobile ? "w-full" : "self-start"}

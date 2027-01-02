@@ -256,6 +256,33 @@ describe("adding one", () => {
     expect(localStorage.getItem("refresh_token")).toBe("old-r");
   });
 
+  it("a request older than 4 minutes is opened again before the device is asked", async () => {
+    localStorage.setItem("access_token", FRESH);
+    const options = `post ${ROUTE}/registration/options`;
+    answers[options] = () => ({ status: 200, data: { ...REGISTRATION_OPTIONS, requestId: `opened-${calls(options).length}` } });
+    const user = userEvent.setup();
+    view();
+    await start(user);
+    await screen.findByLabelText("Name");
+    expect(calls(options)).toHaveLength(1);
+    const later = Date.now() + 4 * 60_000 + 1;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
+    try {
+      const make = device.create.getMockImplementation()!;
+      let openedBefore = 0;
+      device.create.mockImplementationOnce((request) => {
+        openedBefore = calls(options).length;
+        return make(request);
+      });
+      await nameIt(user);
+      expect(await screen.findByTestId("passkey-p3")).toBeInTheDocument();
+      expect(openedBefore).toBe(2);
+      expect(calls(`post ${ROUTE}/registration/verify`).map(({ body }) => body.requestId)).toEqual(["opened-2"]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("an e-mail address that is not confirmed is said before the device is asked", async () => {
     answers[`post ${ROUTE}/registration/options`] = () => ({ status: 403, code: "EMAIL_NOT_CONFIRMED" });
     const user = userEvent.setup();
@@ -318,6 +345,25 @@ describe("renaming one", () => {
     await user.click(await screen.findByRole("button", { name: "Rename Phone" }));
     await user.type(await screen.findByLabelText("Name"), " 2{Enter}");
     expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("server text");
+  });
+});
+
+describe("one that was removed elsewhere meanwhile", () => {
+  const goneElsewhere = () => {
+    stored = [LAPTOP];
+    for (const method of ["patch", "delete"]) answers[`${method} ${ROUTE}/p1`] = () => ({ status: 404, code: "PASSKEY_NOT_FOUND" });
+  };
+
+  it.each(["Rename", "Remove"])("%s says so, and it leaves the list", async (action) => {
+    const user = userEvent.setup();
+    view();
+    await user.click(await screen.findByRole("button", { name: `${action} Phone` }));
+    goneElsewhere();
+    if (action === "Rename") await user.type(await screen.findByLabelText("Name"), " 2{Enter}");
+    else await user.click(await screen.findByRole("button", { name: "Remove passkey" }));
+    await waitFor(() => expect(screen.queryByTestId("passkey-p1")).not.toBeInTheDocument());
+    expect(screen.getByTestId("passkey-p2")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("server text");
   });
 });
 
