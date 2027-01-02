@@ -474,7 +474,7 @@ describe("Security", () => {
       expect(svc.bridge.setupSession.mock.calls).toEqual([[]]);
       await user.type(screen.getByLabelText("6-digit code"), "123456");
       await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("Two-factor authentication enabled!"));
-      expect(await screen.findByText(new RegExp(REMINDER.replace(/[.]/g, "\\.")))).toBeInTheDocument();
+      expect(await screen.findByText(REMINDER, { exact: false })).toBeInTheDocument();
       expect(document.body.textContent).not.toContain(SECRET);
       await user.click(screen.getByRole("button", { name: "Done" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
