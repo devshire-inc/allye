@@ -9,6 +9,7 @@ import { specs } from '../../src/tools/specs.ts';
 import { tasks } from '../../src/tools/tasks.ts';
 import { FakeApi, type Reply } from '../support/fake-api.ts';
 import { meaningOf } from '../support/schema.ts';
+import { explained, readOnlyReply } from '../support/read-only.ts';
 
 // What the recorded calls of the contract do not show.
 
@@ -98,5 +99,28 @@ describe('me', () => {
     await expect(run(tasks, { action: 'task_create', spec: 'ALY-7', title: 'x', assignee_id: 'me' })).rejects.toThrow(
       "could not resolve 'me' to your user id",
     );
+  });
+});
+
+describe('a read-only organization', () => {
+  it.each([
+    [projects, { action: 'project_create', name: 'Site', key: 'SITE' }],
+    [epics, { action: 'epic_cancel', epic: 'ALY-3' }],
+    [specs, { action: 'spec_submit', spec: 'ALY-7' }],
+    [tasks, { action: 'task_start', task: 'ALY-7.1' }],
+  ])('is explained by a write of $name', async (tool, args) => {
+    api.use(({ method }) => (method === 'GET' ? data({ teams: [{ id: '11111111-1111-1111-1111-111111111111' }] }) : readOnlyReply()));
+
+    expect(await run(tool, args)).toEqual(explained());
+    expect(api.calls.some(({ method }) => method !== 'GET')).toBe(true);
+  });
+
+  it('still answers a read', async () => {
+    api.use(({ method }) => (method === 'GET' ? data([{ key: 'ALY-7', title: 'Queue' }]) : readOnlyReply()));
+
+    const result = await run(specs, { action: 'spec_list' });
+
+    expect(result.isError).toBeUndefined();
+    expect(result.text).toContain('ALY-7');
   });
 });

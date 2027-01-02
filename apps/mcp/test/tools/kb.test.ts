@@ -8,6 +8,7 @@ import { configureLogging } from '../../src/logging.ts';
 import type { RequestContext } from '../../src/server.ts';
 import { kb } from '../../src/tools/kb.ts';
 import { closedAddress, FakeApi, type Reply } from '../support/fake-api.ts';
+import { explained, readOnlyReply } from '../support/read-only.ts';
 
 const contract: { responses: Record<string, Record<string, unknown>>; routes: { delegated: boolean; response_type: string | null }[] } =
   JSON.parse(readFileSync(new URL('../fixtures/kb/contract.json', import.meta.url), 'utf8'));
@@ -191,4 +192,10 @@ it('logs no page text, search text, title, address or token', async () => {
   await run({ ...update });
   expect(log).toContain('"levelname"');
   expect(log).not.toMatch(/SECRET|invented-token|Bearer /);
+});
+
+it('explains a read-only organization for a write of a page', async () => {
+  answer(readOnlyReply());
+
+  expect(await run(update)).toEqual(explained());
 });

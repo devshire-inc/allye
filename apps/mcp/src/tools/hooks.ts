@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isObject } from '../api/client.ts';
-import { AllyeApiError } from '../api/errors.ts';
+import { AllyeApiError, isReadOnly } from '../api/errors.ts';
 import type { Tool } from '../server.ts';
 import { defineTool } from './action-tool.ts';
 
@@ -72,7 +72,7 @@ export const hooks: Tool = defineTool({
       const body = { challenge, deviceName: device_name, clientKind: client_kind };
       answer = await api.call('POST /api/hook-pairings', { body });
     } catch (error) {
-      if (!(error instanceof AllyeApiError)) throw error;
+      if (!(error instanceof AllyeApiError) || isReadOnly(error)) throw error;
       throw new Error(refusal(error, client_kind));
     }
     // Only these five fields of the answer are ever shown.

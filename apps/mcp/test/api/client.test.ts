@@ -92,7 +92,7 @@ describe('an answer', () => {
     });
   });
 
-  it.each(['MISSING_PERMISSION', 'FORBIDDEN_TEAM', 'COMMENT_NOT_AUTHOR', 'TEAM_NOT_MEMBER', 'KB_FORBIDDEN', 'HOOK_PAIRING_MCP_ONLY', 'PLAN_LIMIT_REACHED'])(
+  it.each(['MISSING_PERMISSION', 'FORBIDDEN_TEAM', 'COMMENT_NOT_AUTHOR', 'TEAM_NOT_MEMBER', 'KB_FORBIDDEN', 'HOOK_PAIRING_MCP_ONLY', 'PLAN_LIMIT_REACHED', 'ORGANIZATION_READ_ONLY'])(
     'with the 403 %s is an error for the tool',
     async (code) => {
       expect(await failureOf(client([refusal(403, code)]).call('GET /api/projects'))).toMatchObject({ name: 'AllyeApiError', code });

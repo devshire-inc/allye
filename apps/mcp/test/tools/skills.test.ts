@@ -3,6 +3,7 @@ import { AllyeApi } from '../../src/api/client.ts';
 import type { RequestContext } from '../../src/server.ts';
 import { skills } from '../../src/tools/skills.ts';
 import { FakeApi } from '../support/fake-api.ts';
+import { explained, readOnlyReply } from '../support/read-only.ts';
 
 const SKILL = 'dddddddd-0000-4000-8000-000000000001';
 
@@ -38,4 +39,10 @@ describe('the skills tool', () => {
 
     expect(text).toBe('Skills (1 of 1)\n\n**One**\nID: N/A\nScope: unknown');
   });
+});
+
+it('explains a read-only organization for a write of a skill', async () => {
+  api.use(({ method }) => (method === 'GET' ? { body: { data: { teams: [{ id: SKILL }] } } } : readOnlyReply()));
+
+  expect(await run({ action: 'skill_delete', skill_id: SKILL, team_id: SKILL })).toEqual(explained());
 });

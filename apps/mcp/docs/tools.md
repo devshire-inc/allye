@@ -20,6 +20,20 @@ The fields and limits of each tool are in the input schema that `tools/list` ret
 | `tasks` | Tasks of a spec and their lifecycle |
 | `hooks` | Starts the pairing of Allye hooks |
 
+## Read-only organization
+
+When an organization is read-only, the API refuses each write. Every tool then answers with a tool error, and the
+connection stays:
+
+```text
+Error (ORGANIZATION_READ_ONLY): <sentence of the API>
+Do not retry: tell the person. Reading, searching and exporting still work.
+```
+
+The sentence of the API says where to fix it. It is replaced by `This organization is read-only. Nothing was saved.`,
+with no address, when the answer has no sentence or its `fixUrl` is missing or is not an `https` address (`http` only
+for loopback).
+
 ## Prompts and resources
 
 - Prompts: `api`, `mine`, `memory`, `todo`, `todo-add`.

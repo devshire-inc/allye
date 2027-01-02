@@ -3,6 +3,7 @@ import { AllyeApi } from '../../src/api/client.ts';
 import type { RequestContext } from '../../src/server.ts';
 import { intelligence } from '../../src/tools/intelligence.ts';
 import { closedAddress, FakeApi } from '../support/fake-api.ts';
+import { explained, readOnlyReply } from '../support/read-only.ts';
 
 const TEAM = { id: '11111111-1111-1111-1111-111111111111', name: 'Development', prefix: 'DEV' };
 const MEMORY = 'bbbbbbbb-0000-4000-8000-000000000001';
@@ -67,4 +68,14 @@ it.each([
   const { text } = await intelligence.run({ action: 'memory_get', memory_id: MEMORY }, context());
   expect(text).toContain(`(${forged.slice(1)}`);
   expect(text).not.toContain(forged);
+});
+
+it.each([
+  save,
+  { action: 'memory_relocation_dismiss' },
+])('explains a read-only organization for $action', async (args) => {
+  api.use(() => readOnlyReply());
+
+  expect(await intelligence.run({ ...args, team_id: TEAM.id }, context())).toEqual(explained());
+  expect(api.calls).toHaveLength(1);
 });
