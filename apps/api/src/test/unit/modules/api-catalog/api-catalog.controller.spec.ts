@@ -392,7 +392,7 @@ describe('ApiCatalogController', () => {
       const dto = { summary: 'Updated endpoint' };
       service.updateEndpoint.mockReturnValue({ success: true });
 
-      const result = controller.updateEndpoint(mockReq, 'spec-1', 'get', 'users/{id}', dto as any);
+      const result = controller.updateEndpoint(mockReq, 'spec-1', 'get', ['users', '{id}'], dto as any);
 
       expect(service.updateEndpoint).toHaveBeenCalledWith(
         'spec-1', '/users/{id}', 'get', expectedUserContext, dto,

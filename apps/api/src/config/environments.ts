@@ -5,7 +5,7 @@ import { parseEdgeProxySecrets } from "./edge-proxy.js";
 import { parseDcrLimits } from "../modules/oauth/oauth-dcr-limits.middleware.js";
 
 // Load environment variables
-config();
+config({ quiet: true });
 
 export interface EnvironmentConfig {
   // Server

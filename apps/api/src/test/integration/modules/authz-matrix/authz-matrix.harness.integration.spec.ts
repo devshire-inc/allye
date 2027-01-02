@@ -63,6 +63,7 @@ describe('authz matrix harness parity with production (D-04)', () => {
     const calls: string[] = [];
     const name = (value: object) => value.constructor.name;
     applyProductionGlobals({
+      set: () => calls.push('set'),
       use: () => calls.push('use'),
       useGlobalPipes: (...pipes: object[]) => calls.push(...pipes.map((p) => `pipe ${name(p)}`)),
       useGlobalInterceptors: (...items: object[]) => calls.push(...items.map((i) => `interceptor ${name(i)}`)),
@@ -78,8 +79,9 @@ describe('authz matrix harness parity with production (D-04)', () => {
       ),
       ...[...main.matchAll(/setGlobalPrefix\("(\w+)"/g)].map((m) => `prefix ${m[1]}`),
     ];
-    expect(calls.filter((c) => c !== 'use')).toEqual(fromMain);
-    expect(calls).toContain('use');
+    expect(calls.filter((c) => c !== 'use' && c !== 'set')).toEqual(fromMain);
+    expect(calls).toEqual(expect.arrayContaining(['use', 'set']));
+    expect(main).toContain('applyRequestDefaults(app);');
   });
 
   it('never replaces the auth, permission, tenant or team guards', () => {

@@ -44,7 +44,7 @@ bun run dev              # Run dev server → http://localhost:3001
 
 | Layer | Technology |
 |-------|------------|
-| Framework | NestJS 10 |
+| Framework | NestJS 11 on Express 5 |
 | ORM | Prisma 6 |
 | Database | PostgreSQL + pgvector |
 | Auth | Supabase Auth + JWT |

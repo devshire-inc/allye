@@ -1,7 +1,8 @@
-import { INestApplication } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { applyRequestDefaults } from "../../../../config/request-defaults.js";
 import { AuthGuard } from "../../../../access/permissions/guards/auth.guard.js";
 import { PermissionsGuard } from "../../../../access/permissions/guards/permissions.guard.js";
 import { TeamScopeGuard } from "../../../../access/permissions/guards/team-scope.guard.js";
@@ -52,7 +53,7 @@ const descriptor = {
 const space = { id: SPACE_ID, projectKey: null, projectName: null, descriptor };
 
 describe("kb versions over HTTP (guards, validation pipe, filter, envelope)", () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let repo: FakeVersionsRepo;
   let perms: string[];
   let trashed: Date | null;
@@ -128,7 +129,8 @@ describe("kb versions over HTTP (guards, validation pipe, filter, envelope)", ()
       .overrideGuard(AuthGuard)
       .useClass(FakeAuthGuard)
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    applyRequestDefaults(app);
     app.setGlobalPrefix("api");
     app.useGlobalPipes(createValidationPipe());
     app.useGlobalInterceptors(new TeamRequiredInterceptor(prisma as unknown as PrismaService), new ResponseEnvelopeInterceptor());

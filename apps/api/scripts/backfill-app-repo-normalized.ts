@@ -28,7 +28,7 @@ import {
 const BATCH_SIZE = 500;
 
 // Prisma would load a local .env file on its own, but only after the certificate check was built into the address.
-config();
+config({ quiet: true });
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
 

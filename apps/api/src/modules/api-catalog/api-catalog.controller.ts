@@ -629,7 +629,7 @@ export class ApiCatalogController {
     return this.service.update(id, user, dto);
   }
 
-  @Patch(":id/endpoints/:method/*")
+  @Patch(":id/endpoints/:method/{*path}")
   @RequireUpdate(ClientModule.API_CATALOG)
   @ApiOperation({ summary: "Update a specific endpoint in the OpenAPI spec" })
   @ApiResponse({ status: 200, description: "Endpoint updated successfully" })
@@ -642,11 +642,12 @@ export class ApiCatalogController {
     @Request() req: any,
     @Param("id") id: string,
     @Param("method") method: string,
-    @Param("0") path: string,
+    @Param("path") path: string[] | undefined,
     @Body() dto: UpdateEndpointDto,
   ) {
     const user = this.buildUserContext(req);
-    const fullPath = "/" + path;
+    // One item per segment, already decoded; absent for the endpoint "/"
+    const fullPath = "/" + (path ?? []).join("/");
     return this.service.updateEndpoint(id, fullPath, method, user, dto);
   }
 

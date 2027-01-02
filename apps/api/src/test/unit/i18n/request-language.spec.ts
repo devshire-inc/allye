@@ -1,10 +1,12 @@
-import { Controller, Get, INestApplication, Injectable } from '@nestjs/common';
+import { Controller, Get, Injectable } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { I18nModule, I18nService } from 'nestjs-i18n';
 import request from 'supertest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { applyRequestDefaults } from '../../../config/request-defaults.js';
 import { SupportedLanguage } from '../../../common/enums/supported-language.enum.js';
 import { CurrentLanguage } from '../../../i18n/decorators/language.decorator.js';
 import { i18nOptions } from '../../../i18n/i18n.options.js';
@@ -36,7 +38,7 @@ class ProbeController {
 }
 
 describe('language of the request (ALY-306)', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -44,7 +46,8 @@ describe('language of the request (ALY-306)', () => {
       controllers: [ProbeController],
       providers: [Greeting],
     }).compile();
-    app = module.createNestApplication({ logger: false });
+    app = module.createNestApplication<NestExpressApplication>({ logger: false });
+    applyRequestDefaults(app);
     await app.init();
   });
 

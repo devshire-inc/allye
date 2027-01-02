@@ -19,7 +19,7 @@ The apps are one **Bun** workspace with one lockfile, `bun.lock`. How to test: [
   the Dockerfiles of the API and of the MCP server repeat them, and `node scripts/check-tools.mjs --repository` compares.
 - **Shared versions** (TypeScript, Zod, Node types, ESLint) are in the `catalog` of the root `package.json`; an app writes `catalog:`
   (`apps/mcp` has its own `zod`: [why](docs/adr/mcp-typescript-sdk.md)).
-  Version overrides are there too, each under the package that needs it.
+  Version overrides are there too.
 - **Install scripts** run only for `trustedDependencies`. A new name there needs a reason and a change of `scripts/check-tools.test.mjs`.
 
 ## Commands

@@ -2786,7 +2786,7 @@
     "coverageId": "api-catalog:PATCH /api/api-catalog/:id"
   },
   {
-    "key": "PATCH /api/api-catalog/:id/endpoints/:method/*",
+    "key": "PATCH /api/api-catalog/:id/endpoints/:method/{*path}",
     "controller": "ApiCatalogController",
     "handler": "updateEndpoint",
     "guards": [
