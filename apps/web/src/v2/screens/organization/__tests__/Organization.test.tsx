@@ -14,6 +14,8 @@ const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const svc = vi.hoisted(() => ({ getTenant: vi.fn(), updateTenant: vi.fn(), updateMfa: vi.fn() }));
 
+const passkeys = vi.hoisted(() => ({ enabled: vi.fn() }));
+vi.mock("@/lib/api/passkeys", () => ({ passkeysEnabled: passkeys.enabled }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => env.mobile }));
 vi.mock("@/contexts/auth.context", () => ({ useAuth: () => auth.current }));
 vi.mock("@/contexts/sudo.context", () => ({ useSudo: () => ({ requestSudo: vi.fn().mockResolvedValue(true) }) }));
@@ -37,6 +39,7 @@ function renderOrg() {
 describe("Organization", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    passkeys.enabled.mockResolvedValue(false);
     env.mobile = false;
     auth.current = roleAuth("admin");
     svc.getTenant.mockResolvedValue(makeTenant());
@@ -173,6 +176,14 @@ describe("Organization", () => {
     await userEvent.click(toggle);
     await userEvent.click(await screen.findByRole("button", { name: "Stop requiring 2FA" }));
     await waitFor(() => expect(svc.updateMfa).toHaveBeenCalledWith({ mfa_required: false }));
+  });
+
+  it("says that a passkey is enough where the server has them", async () => {
+    passkeys.enabled.mockResolvedValue(true);
+    renderOrg();
+    expect(
+      await screen.findByText("When enabled, all users must set up MFA to access the workspace. An authenticator app or a passkey is enough."),
+    ).toBeInTheDocument();
   });
 
   it("shows the card descriptions", async () => {

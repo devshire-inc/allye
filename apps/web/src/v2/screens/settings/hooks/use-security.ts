@@ -44,11 +44,36 @@ export function useMfaStatus() {
   return { status, loading, reload };
 }
 
-/** Disable MFA (S19, SE8, SE9): the password is an argument only, never stored; sudo retry once. */
+/** Confirms with a passkey of the person, while the component that asked is there. */
+function usePasskeyConfirmation(): () => Promise<unknown> {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return useCallback(() => accountService.passkeyReauth(() => mounted.current), []);
+}
+
+/**
+ * Disable MFA (S19, SE8, SE9): the password is an argument only, never stored; sudo retry once. With a passkey the confirmation comes
+ * first and no password is sent.
+ */
 export function useMfaDisable() {
   const { requestSudo } = useSudo();
-  return (password: string): Promise<void> => runWithSudoRetry(() => mfaService.disable(password), requestSudo);
+  const confirmWithPasskey = usePasskeyConfirmation();
+  return {
+    disable: (password: string): Promise<void> => runWithSudoRetry(() => mfaService.disable(password), requestSudo),
+    disableWithPasskey: async (): Promise<void> => {
+      await confirmWithPasskey();
+      await runWithSudoRetry(() => mfaService.disable(), requestSudo);
+    },
+  };
 }
+
+/** The sign-in page then reminds of the passkeys, which stay. */
+const SIGN_IN_AFTER_END_ALL = "/login?reason=signed_out_everywhere";
 
 const NOT_EVERYTHING_ENDED: UserError = {
   title: "Not everything was signed out",
@@ -102,7 +127,7 @@ export function useSignOutEverywhere(): SignOutEverywhere {
       await runWithReauthRetry(() => accountService.endAllSessions(), requestReauth);
       // This session is over on the server: no refresh of it and no second redirect while the sign-out runs
       setAuthRecoverySuspended(true);
-      logout();
+      logout(SIGN_IN_AFTER_END_ALL);
     } catch (cause) {
       const partly = isAxiosError(cause) && cause.response?.status === 503;
       // Held while the message is on screen
@@ -115,7 +140,7 @@ export function useSignOutEverywhere(): SignOutEverywhere {
     }
   };
 
-  return { pending, error, signInAgain: unfinished ? () => logout() : null, run, dialog };
+  return { pending, error, signInAgain: unfinished ? () => logout(SIGN_IN_AFTER_END_ALL) : null, run, dialog };
 }
 
 export type EnrollStep = "password" | "scan" | "verify";
@@ -131,6 +156,10 @@ export interface MfaEnrollment {
   error: UserError | null;
   /** Exchanges the password for a setup session and enrolls a TOTP factor. Resolves true when the QR is shown. */
   start: (password: string) => Promise<boolean>;
+  /** The same after a confirmation with a passkey, without a password. */
+  startWithPasskey: () => Promise<boolean>;
+  /** The call on its way began with the passkey. */
+  passkeyPending: boolean;
   showVerify: () => void;
   backToScan: () => void;
   verify: (value?: string) => Promise<void>;
@@ -157,6 +186,8 @@ export function useMfaEnrollment({ onEnabled }: { onEnabled: () => void }): MfaE
   const mounted = useRef(true);
   const busy = useRef(false);
   const completed = useRef(false);
+  const [passkeyPending, setPasskeyPending] = useState(false);
+  const confirmWithPasskey = usePasskeyConfirmation();
 
   const cleanup = useCallback(() => {
     const id = factorId.current;
@@ -183,14 +214,14 @@ export function useMfaEnrollment({ onEnabled }: { onEnabled: () => void }): MfaE
     };
   }, [cleanup]);
 
-  const start = useCallback(
-    async (password: string): Promise<boolean> => {
-      if (!password || busy.current) return false;
+  const begin = useCallback(
+    async (openSession: () => Promise<string>): Promise<boolean> => {
+      if (busy.current) return false;
       busy.current = true;
       setPending(true);
       setError(null);
       try {
-        const setupTicket = await runWithSudoRetry(() => mfaSetupSession(password), requestSudo);
+        const setupTicket = await openSession();
         ticket.current = setupTicket;
         const enrolled = await mfaEnroll(setupTicket);
         factorId.current = enrolled.factorId;
@@ -211,8 +242,25 @@ export function useMfaEnrollment({ onEnabled }: { onEnabled: () => void }): MfaE
         if (mounted.current) setPending(false);
       }
     },
-    [requestSudo, cleanup],
+    [cleanup],
   );
+
+  const start = useCallback(
+    async (password: string) => Boolean(password) && begin(() => runWithSudoRetry(() => mfaSetupSession(password), requestSudo)),
+    [begin, requestSudo],
+  );
+
+  const startWithPasskey = useCallback(async () => {
+    setPasskeyPending(true);
+    try {
+      return await begin(async () => {
+        await confirmWithPasskey();
+        return runWithSudoRetry(() => mfaSetupSession(), requestSudo);
+      });
+    } finally {
+      if (mounted.current) setPasskeyPending(false);
+    }
+  }, [begin, confirmWithPasskey, requestSudo]);
 
   const verify = useCallback(
     async (value?: string) => {
@@ -256,5 +304,5 @@ export function useMfaEnrollment({ onEnabled }: { onEnabled: () => void }): MfaE
     setStep((current) => (current === "verify" ? "scan" : current));
   }, []);
 
-  return { step, qrUri, secret, code, setCode, pending, error, start, showVerify, backToScan, verify, cleanup };
+  return { step, qrUri, secret, code, setCode, pending, error, start, startWithPasskey, passkeyPending, showVerify, backToScan, verify, cleanup };
 }

@@ -107,6 +107,10 @@ window.addEventListener('online', () => {
 /** Sign-in by code: public, like the password sign-in. The routes that confirm an action need the session. */
 const SIGN_IN_CODE_URL = /\/auth\/code(\/verify)?$/
 const CONFIRM_CODE_URL = '/auth/code/confirm/verify'
+/** Sign-in with a passkey: public too. */
+const SIGN_IN_PASSKEY_URL = /\/auth\/passkeys\/sign-in\/(options|verify)$/
+/** Refusals of a passkey, or of a sign-in without one: they say nothing about the open session. */
+const PASSKEY_REFUSALS: ReadonlySet<string | undefined> = new Set(['PASSKEY_INVALID', 'PASSKEY_REQUIRED'])
 
 type ApiErrorBody = {
   code?: string
@@ -182,7 +186,7 @@ api.interceptors.request.use(
     config.headers['X-Request-Id'] = config.headers['X-Request-Id'] || requestId('app-request')
 
     const requestUrl = config.url || ''
-    if (requestUrl.includes('/auth/login') || requestUrl.includes('/auth/oauth/exchange') || requestUrl.endsWith('/auth/code/verify')) {
+    if (requestUrl.includes('/auth/login') || requestUrl.includes('/auth/oauth/exchange') || requestUrl.endsWith('/auth/code/verify') || SIGN_IN_PASSKEY_URL.test(requestUrl)) {
       authRecoverySuspended = false
     }
 
@@ -248,7 +252,7 @@ async function recoverOrReject(error: AxiosError) {
 
   // Skip auth endpoints to avoid infinite loops
   const url = originalRequest?.url || ''
-  if (url.includes('/auth/login') || url.includes('/auth/refresh-token') || url.includes('/auth/oauth/exchange') || SIGN_IN_CODE_URL.test(url)) {
+  if (url.includes('/auth/login') || url.includes('/auth/refresh-token') || url.includes('/auth/oauth/exchange') || SIGN_IN_CODE_URL.test(url) || SIGN_IN_PASSKEY_URL.test(url)) {
     return Promise.reject(error)
   }
 
@@ -261,10 +265,11 @@ async function recoverOrReject(error: AxiosError) {
     }
   }
 
-  // A wrong code says nothing about the session. An uncoded 401 (expired bearer) still refreshes.
-  if (url.endsWith(CONFIRM_CODE_URL) && error.response?.status === 401) {
+  // A wrong code or passkey says nothing about the session. An uncoded 401 (expired bearer) still refreshes.
+  if (error.response?.status === 401) {
     const body = error.response.data as { error?: unknown } | undefined
-    if ((readApiErrorCode(body?.error) ?? readApiErrorCode(body)) === 'CODE_INVALID') return Promise.reject(error)
+    const refusal = readApiErrorCode(body?.error) ?? readApiErrorCode(body)
+    if (PASSKEY_REFUSALS.has(refusal) || (refusal === 'CODE_INVALID' && url.endsWith(CONFIRM_CODE_URL))) return Promise.reject(error)
   }
 
   // From here on the stored tokens are renewed or removed: not when they are another person's by now (ALY-317)

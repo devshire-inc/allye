@@ -1,5 +1,8 @@
-/** `code` is the second factor, `mail-code` a code by e-mail; `failed`: nobody knows yet how this account confirms. */
-export type ReauthStep = "loading" | "failed" | "password" | "code" | "mail-code" | "provider";
+/**
+ * `code` is the second factor, `mail-code` a code by e-mail; `failed`: nobody knows yet how this account confirms. `passkey`: nothing
+ * else confirms; `elsewhere`: nothing else does, and none can be used here.
+ */
+export type ReauthStep = "loading" | "failed" | "password" | "code" | "mail-code" | "provider" | "passkey" | "elsewhere";
 export type ReauthProvider = "google" | "github";
 
 /** Props in, intents out (D-03): the wiring that answers the intents is `useReauth` in `@/hooks`. */
@@ -14,6 +17,8 @@ export interface ReauthPromptProps {
   offerMailCode?: boolean;
   /** Whether "Use password instead" leads somewhere. */
   offerPassword?: boolean;
+  /** The person has a passkey, and this browser can use one. */
+  offerPasskey?: boolean;
   /** Where the code by e-mail goes, for the text only. */
   email?: string;
   /** Time in ms from which another code can be asked for; 0 is now. */
@@ -23,12 +28,17 @@ export interface ReauthPromptProps {
   error?: unknown;
   /** Whether `error` is about a code by e-mail. */
   mailCodeFailed?: boolean;
+  /** Whether `error` is about the passkey. */
+  passkeyFailed?: boolean;
+  /** The call on its way is the one with the passkey. */
+  passkeyBusy?: boolean;
   submitPassword: (password: string) => Promise<void> | void;
   submitCode: (code: string) => Promise<void> | void;
   signInWithProvider: (provider: ReauthProvider) => Promise<void> | void;
   /** Opens the code by e-mail, and asks for one unless the last request is younger than a minute. */
   askMailCode?: () => Promise<void> | void;
   submitMailCode?: (code: string) => Promise<void> | void;
+  submitPasskey?: () => Promise<void> | void;
   choosePassword?: () => void;
   /** Step `failed`: looks again. */
   retry?: () => void;

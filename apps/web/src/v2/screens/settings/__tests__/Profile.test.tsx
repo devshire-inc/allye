@@ -14,6 +14,7 @@ const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const svc = vi.hoisted(() => ({
   pats: { list: vi.fn() },
   profile: { updateProfile: vi.fn(), updateLanguage: vi.fn(), changePassword: vi.fn() },
+  mfa: { getStatus: vi.fn() },
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
@@ -21,6 +22,7 @@ vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("../leave-after-password-change", () => ({ leaveAfterPasswordChange: async () => undefined }));
 vi.mock("@/contexts/auth.context", () => ({ useAuth: () => auth.current }));
 vi.mock("@/contexts/sudo.context", () => ({ useSudo: () => ({ requestSudo: vi.fn().mockResolvedValue(true) }) }));
+vi.mock("@/services/mfa.service", () => ({ mfaService: svc.mfa }));
 vi.mock("@/services/pat.service", () => ({ patService: svc.pats }));
 vi.mock("@/services/profile.service", () => ({ profileService: svc.profile }));
 vi.mock("sonner", async (importOriginal) => ({
@@ -42,6 +44,7 @@ describe("Profile", () => {
     vi.clearAllMocks();
     auth.current = makeAuth();
     svc.pats.list.mockResolvedValue([]);
+    svc.mfa.getStatus.mockResolvedValue({ enrolled: false, passkeys: 0 });
     svc.profile.updateProfile.mockResolvedValue({ message: "ok", user: {} });
     svc.profile.updateLanguage.mockResolvedValue({ message: "ok", user: {} });
     svc.profile.changePassword.mockResolvedValue({ message: "ok" });
@@ -59,6 +62,21 @@ describe("Profile", () => {
     expect(screen.getByText("Default team")).toBeInTheDocument();
     expect(screen.getByText("August 30, 2025")).toBeInTheDocument();
     expect(screen.getByText("August 17, 2026")).toBeInTheDocument();
+  });
+
+  it("the password dialog reminds a person with passkeys that they stay, and nobody else", async () => {
+    const user = userEvent.setup();
+    renderProfile();
+    await user.click(await screen.findByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change Password" });
+    await waitFor(() => expect(svc.mfa.getStatus).toHaveBeenCalledTimes(1));
+    expect(dialog).not.toHaveTextContent(/passkey/);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    svc.mfa.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1 });
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(
+      await screen.findByText("Your passkeys still work. Check them in Settings > Security and remove those of lost devices and any you did not add."),
+    ).toBeInTheDocument();
   });
 
   it("edits the name inline with an optimistic update", async () => {

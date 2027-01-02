@@ -1,13 +1,13 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, type AxiosResponse } from "axios";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const FAKE_PASSWORD = "fake-password-for-tests";
 const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const svc = vi.hoisted(() => ({
   mfa: { getStatus: vi.fn() },
-  account: { passwordReauth: vi.fn(), totpReauth: vi.fn() },
+  account: { passwordReauth: vi.fn(), totpReauth: vi.fn(), passkeyReauth: vi.fn() },
 }));
 const failLoad = vi.hoisted(() => ({ on: false }));
 const pkce = vi.hoisted(() => ({
@@ -26,7 +26,10 @@ vi.mock("@/services/account.service", () => ({
   },
 }));
 
+import { PasskeyDeviceError } from "@/lib/passkeys";
 import type { ReauthIntent } from "@/lib/reauth-return";
+
+import { installPasskeyDevice, type FakePasskeyDevice } from "@/test/passkey-device";
 
 import { useReauth, type UseReauthResult } from "../use-reauth";
 
@@ -303,5 +306,114 @@ describe("useReauth and the second factor", () => {
     await start(user);
     await waitFor(() => expect(state()).toContain("password"));
     expect(latest.promptProps.offerMailCode).toBe(false);
+  });
+});
+
+describe("useReauth with a passkey", () => {
+  const PASSKEY_ONLY = { enrolled: false, passkeys: 1, passkeyOnly: true };
+  const coded = (status: number, code: string) => {
+    const error = rejection("{}");
+    Object.assign(error.response as AxiosResponse, { status, data: { error: { statusCode: status, message: { code, message: "x" } } } });
+    return error;
+  };
+  let device: FakePasskeyDevice;
+  beforeEach(() => {
+    device = installPasskeyDevice();
+    auth.current = { user: { id: "u1", email: "bento@example.com" }, hasPassword: true };
+    svc.account.passkeyReauth.mockResolvedValue({ done: true });
+  });
+  afterEach(() => device.remove());
+
+  async function opened(status: object, step: string) {
+    svc.mfa.getStatus.mockResolvedValue(status);
+    const user = userEvent.setup();
+    render(<Harness />);
+    await start(user);
+    await waitFor(() => expect(state()).toBe(`true:${step}:false:false`));
+    return user;
+  }
+
+  it.each([
+    ["the password", { enrolled: false, passkeys: 1, passkeyOnly: false }, "password"],
+    ["the code of the authenticator app", { enrolled: true, passkeys: 2, passkeyOnly: false }, "code"],
+  ])("is offered beside %s and confirms", async (_what, status, step) => {
+    await opened(status, step);
+    expect(latest.promptProps.offerPasskey).toBe(true);
+    await act(() => latest.promptProps.submitPasskey());
+    expect(settled).toEqual([true]);
+    expect(svc.account.passkeyReauth).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a person without one", { enrolled: false, passkeys: 0, passkeyOnly: false }],
+    ["an API that does not know passkeys", { enrolled: false }],
+  ])("is not offered to %s", async (_who, status) => {
+    await opened(status, "password");
+    expect(latest.promptProps.offerPasskey).toBe(false);
+  });
+
+  it("is not offered in a browser that cannot use one; the other ways stay", async () => {
+    device.remove();
+    await opened({ enrolled: false, passkeys: 1, passkeyOnly: false }, "password");
+    expect(latest.promptProps).toMatchObject({ offerPasskey: false, offerMailCode: true });
+  });
+
+  it("is the only way when it is the only proof", async () => {
+    await opened(PASSKEY_ONLY, "passkey");
+    expect(latest.promptProps).toMatchObject({ offerMailCode: false, offerProviderRedirect: false });
+  });
+
+  it.each(["the desktop app", "a browser without passkeys"])("there is no way in %s when it is the only proof", async (where) => {
+    if (where === "the desktop app") Object.assign(window, { electronAPI: {} });
+    else device.remove();
+    const user = await opened(PASSKEY_ONLY, "elsewhere");
+    expect(latest.promptProps).toMatchObject({ offerPasskey: false, offerMailCode: false });
+    await user.click(screen.getByRole("button", { name: "cancel" }));
+    await waitFor(() => expect(settled).toEqual([false]));
+    expect(svc.account.passkeyReauth).not.toHaveBeenCalled();
+  });
+
+  it("a cancelled one keeps the step, and the password still confirms", async () => {
+    svc.account.passkeyReauth.mockRejectedValueOnce(new PasskeyDeviceError("cancelled"));
+    svc.account.passwordReauth.mockResolvedValueOnce({ done: true });
+    const user = await opened({ enrolled: false, passkeys: 1, passkeyOnly: false }, "password");
+    await act(() => latest.promptProps.submitPasskey());
+    expect(latest.promptProps).toMatchObject({ passkeyFailed: true, passkeyBusy: false, busy: false, step: "password" });
+    expect(settled).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "password" }));
+    await waitFor(() => expect(settled).toEqual([true]));
+  });
+
+  it("one press asks the device once, and a prompt that was closed wants no answer any more", async () => {
+    const answer = Promise.withResolvers<{ done: true }>();
+    svc.account.passkeyReauth.mockReturnValue(answer.promise);
+    const user = await opened({ enrolled: false, passkeys: 1, passkeyOnly: false }, "password");
+    act(() => void latest.promptProps.submitPasskey());
+    await waitFor(() => expect(latest.promptProps.passkeyBusy).toBe(true));
+    await act(() => latest.promptProps.submitPasskey());
+    expect(svc.account.passkeyReauth).toHaveBeenCalledTimes(1);
+    const wanted = svc.account.passkeyReauth.mock.calls[0][0] as () => boolean;
+    expect(wanted()).toBe(true);
+    await user.click(screen.getByRole("button", { name: "cancel" }));
+    expect(wanted()).toBe(false);
+  });
+
+  it("a password that is not enough any more goes on with the passkey", async () => {
+    svc.account.passwordReauth.mockRejectedValueOnce(coded(401, "PASSKEY_REQUIRED"));
+    const user = await opened({ enrolled: false, passkeys: 1, passkeyOnly: false }, "password");
+    await user.click(screen.getByRole("button", { name: "password" }));
+    await waitFor(() => expect(state()).toBe("true:passkey:false:false"));
+    expect(latest.promptProps.offerMailCode).toBe(false);
+  });
+
+  it.each([
+    [PASSKEY_ONLY, "passkey"],
+    [{ enrolled: true, passkeys: 1, passkeyOnly: false }, "code"],
+  ])("a refused code by e-mail goes on with the second step that the person has: %j", async (now, step) => {
+    vi.spyOn(await import("@/lib/api/confirm-code"), "askConfirmCode").mockRejectedValueOnce(coded(409, "SECOND_FACTOR_REQUIRED"));
+    await opened({ enrolled: false, passkeys: 1, passkeyOnly: false }, "password");
+    svc.mfa.getStatus.mockResolvedValue(now);
+    await act(() => latest.promptProps.askMailCode());
+    await waitFor(() => expect(state()).toBe(`true:${step}:false:false`));
   });
 });

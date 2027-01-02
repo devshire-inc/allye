@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -18,4 +19,48 @@ describe('deploy security settings', () => {
   it.each(['api-prod.yml', 'api-hml.yml'])('AC-16: %s enforces the permissions for memories', (file) => {
     expect(settings(workflow(file), 'MEMORY_SCOPE_ENFORCEMENT')).toEqual(['set_variable MEMORY_SCOPE_ENFORCEMENT "on"']);
   });
+});
+
+/** ALY-404 D-14: passkeys belong to one exact host, the one of the web app; the word "unset" keeps them off. */
+describe.each([
+  ['api-prod.yml', 'allye.app', {}],
+  ['api-hml.yml', 'web.staging.example', { WEB_ORIGIN: 'https://web.staging.example' }],
+])('%s: the host of the passkeys', (file, host, env) => {
+  const yml = workflow(file);
+  const start = yml.indexOf('- name: Check the passkey host setting');
+  const step = start < 0 ? '' : yml.slice(start, yml.indexOf('\n      - name:', start));
+  const check = (value?: string) => {
+    const script = step.slice(step.indexOf('run: |\n') + 'run: |\n'.length).replace(/^ {10}/gm, '');
+    const own = value === undefined ? {} : { PASSKEY_RP_ID: value };
+    const { status, stdout, stderr } = spawnSync('bash', ['-ec', script], { encoding: 'utf8', env: { PATH: process.env.PATH, ...env, ...own } });
+    return { status, output: stdout + stderr };
+  };
+
+  it('comes from the GitHub environment and is sent to the API only when it has a value', () => {
+    const lines = settings(yml, 'PASSKEY_RP_ID');
+    expect(lines.filter((line) => line.startsWith('PASSKEY_RP_ID:'))).toEqual(Array(2).fill('PASSKEY_RP_ID: ${{ vars.PASSKEY_RP_ID }}'));
+    expect(lines.filter((line) => line.includes('set_'))).toEqual(['if [ -n "$PASSKEY_RP_ID" ]; then set_variable PASSKEY_RP_ID "$PASSKEY_RP_ID"; fi']);
+    // In the list of the settings that must be there, where "unset" becomes empty.
+    expect(yml).toMatch(/for setting in \\\n[^;]*\bPASSKEY_RP_ID\b[^;]*; do/);
+  });
+
+  it('is checked before the first migration', () => {
+    expect(start).toBeGreaterThan(0);
+    expect(start).toBeLessThan(yml.indexOf('- name: "DB migrations: status"'));
+  });
+
+  it.each([host, 'unset'])('goes on with %s', (value) => {
+    expect(check(value)).toEqual({ status: 0, output: '' });
+  });
+
+  it.each([undefined, '', 'example', `login.${host}`, host.slice(host.indexOf('.') + 1), `https://${host}`, `${host}/`, host.toUpperCase(), `${host} `, '*'])(
+    'stops the deploy with %j and names only the setting',
+    (value) => {
+      const { status, output } = check(value);
+      expect(status).toBe(1);
+      expect(output).toMatch(/^::error::PASSKEY_RP_ID must be [^\n]*\n$/);
+      if (file === 'api-hml.yml') expect(output).not.toContain(host);
+      if (value === 'example') expect(output).not.toContain(value);
+    },
+  );
 });

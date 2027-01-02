@@ -20,8 +20,9 @@ import {
 } from "@v2/ui";
 
 import { useAuth } from "@/contexts/auth.context";
+import { canUsePasskeys } from "@/lib/passkeys";
 
-import { useMfaDisable, useMfaStatus } from "./hooks/use-security";
+import { useMfaDisable, type useMfaStatus } from "./hooks/use-security";
 import { ICON_INLINE } from "./icon-sizes";
 import { MfaSetupDialog } from "./MfaSetupDialog";
 import { PanelLabel, SectionSkeleton } from "./settings-ui";
@@ -29,9 +30,9 @@ import { PanelLabel, SectionSkeleton } from "./settings-ui";
 const ICON_STATUS = 20 as const;
 
 /** Two-Factor Authentication card (S18, S19, BR-05): status, enable and disable. */
-export function MfaCard({ mobile }: { mobile: boolean }) {
+export function MfaCard({ mobile, mfa }: { mobile: boolean; mfa: ReturnType<typeof useMfaStatus> }) {
   const { tenant, refreshUser } = useAuth();
-  const { status, loading, reload } = useMfaStatus();
+  const { status, loading, reload } = mfa;
   const [enableOpen, setEnableOpen] = useState(false);
   const [disableOpen, setDisableOpen] = useState(false);
 
@@ -39,6 +40,10 @@ export function MfaCard({ mobile }: { mobile: boolean }) {
 
   const enrolled = Boolean(status?.enrolled);
   const required = Boolean(tenant?.mfaRequired);
+  const hasPasskeys = (status?.passkeys ?? 0) > 0;
+  const offerPasskey = hasPasskeys && canUsePasskeys();
+  // One proof must stay; a passkey is one
+  const mustStay = required && !hasPasskeys;
 
   const refresh = async () => {
     await reload();
@@ -72,8 +77,8 @@ export function MfaCard({ mobile }: { mobile: boolean }) {
           <Button
             variant="secondary"
             className={mobile ? "w-full" : undefined}
-            disabled={required}
-            disabledReason={required ? "Required by your organization" : undefined}
+            disabled={mustStay}
+            disabledReason={mustStay ? "Required by your organization" : undefined}
             leadingIcon={<PixelIcon name="shieldoff" size={ICON_INLINE} />}
             onClick={() => setDisableOpen(true)}
           >
@@ -99,15 +104,20 @@ export function MfaCard({ mobile }: { mobile: boolean }) {
       <MfaSetupDialog
         open={enableOpen}
         onOpenChange={setEnableOpen}
+        hasPasskeys={hasPasskeys}
+        offerPasskey={offerPasskey}
+        passkeyOnly={status?.passkeyOnly === true}
         onEnabled={() => {
           toast.success("Two-factor authentication enabled!");
-          setEnableOpen(false);
+          // With passkeys the dialog ends with their reminder
+          if (!hasPasskeys) setEnableOpen(false);
           void refresh();
         }}
       />
       <DisableDialog
         open={disableOpen}
         onOpenChange={setDisableOpen}
+        offerPasskey={offerPasskey}
         onDisabled={() => {
           toast.success("Two-factor authentication disabled");
           setDisableOpen(false);
@@ -121,36 +131,37 @@ export function MfaCard({ mobile }: { mobile: boolean }) {
 interface DisableDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  offerPasskey: boolean;
   onDisabled: () => void;
 }
 
-function DisableDialog({ open, onOpenChange, onDisabled }: DisableDialogProps) {
+function DisableDialog({ open, onOpenChange, offerPasskey, onDisabled }: DisableDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DisableForm onClose={() => onOpenChange(false)} onDisabled={onDisabled} />
+        <DisableForm offerPasskey={offerPasskey} onClose={() => onOpenChange(false)} onDisabled={onDisabled} />
       </DialogContent>
     </Dialog>
   );
 }
 
 /** The password is state of this form, which unmounts with the dialog; a failure keeps the dialog open (SE8). */
-function DisableForm({ onClose, onDisabled }: { onClose: () => void; onDisabled: () => void }) {
-  const disable = useMfaDisable();
+function DisableForm({ offerPasskey, onClose, onDisabled }: { offerPasskey: boolean; onClose: () => void; onDisabled: () => void }) {
+  const { disable, disableWithPasskey } = useMfaDisable();
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"password" | "passkey" | null>(null);
   const [error, setError] = useState<UserError | null>(null);
 
-  const submit = async () => {
-    if (!password || busy) return;
-    setBusy(true);
+  const submit = async (how: "password" | "passkey") => {
+    if (busy || (how === "password" && !password)) return;
+    setBusy(how);
     setError(null);
     try {
-      await disable(password);
+      await (how === "password" ? disable(password) : disableWithPasskey());
       onDisabled();
     } catch (cause) {
       setError(toUserError(cause, { operation: "settings.mfa.disable" }));
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -160,25 +171,30 @@ function DisableForm({ onClose, onDisabled }: { onClose: () => void; onDisabled:
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        void submit();
+        void submit("password");
       }}
     >
       <DialogHeader>
         <DialogTitle>Disable Two-Factor Authentication?</DialogTitle>
         <DialogDescription>
-          This will remove the extra security layer from your account. Enter your password to confirm.
+          This will remove the extra security layer from your account. Enter your password{offerPasskey ? " or use your passkey" : ""} to confirm.
         </DialogDescription>
       </DialogHeader>
       <Field label="Password">
         <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
+      {offerPasskey ? (
+        <Button type="button" variant="secondary" disabled={busy === "password"} loading={busy === "passkey"} onClick={() => void submit("passkey")}>
+          Use your passkey
+        </Button>
+      ) : null}
       {error ? <ErrorState variant="inline" error={error} /> : null}
       <DialogFooter>
-        <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+        <Button type="button" variant="secondary" disabled={busy !== null} onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" variant="danger" loading={busy} disabled={!password || busy}>
-          {busy ? "Disabling..." : "Disable"}
+        <Button type="submit" variant="danger" loading={busy === "password"} disabled={!password || busy !== null}>
+          {busy === "password" ? "Disabling..." : "Disable"}
         </Button>
       </DialogFooter>
     </form>

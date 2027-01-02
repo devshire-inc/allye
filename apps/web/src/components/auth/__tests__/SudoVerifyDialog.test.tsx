@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
 import { SudoVerifyDialog } from '../SudoVerifyDialog'
 import { resetSessionTakeoverForTests, workFor } from '@/lib/session-takeover'
+import { cancelled, installPasskeyDevice, SIGN_IN_OPTIONS, type FakePasskeyDevice } from '@/test/passkey-device'
 import { createMockAccessToken } from '@/test/mocks/factories'
 
 // InputOTP uses ResizeObserver which is not available in jsdom
@@ -17,7 +18,9 @@ if (!document.elementFromPoint) {
   document.elementFromPoint = () => null
 }
 
-const mocks = vi.hoisted(() => ({ sudoStart: vi.fn(), verify: vi.fn(), sudoVerify: vi.fn() }))
+const mocks = vi.hoisted(() => ({ getStatus: vi.fn(), get: vi.fn(), post: vi.fn(), sudoStart: vi.fn(), verify: vi.fn(), sudoVerify: vi.fn() }))
+vi.mock('@/services/mfa.service', () => ({ mfaService: { getStatus: mocks.getStatus } }))
+vi.mock('@/services/api', () => ({ default: { get: mocks.get, post: mocks.post }, api: { get: mocks.get, post: mocks.post } }))
 vi.mock('@/lib/api/auth-bridge', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   mfaSudoStart: mocks.sudoStart,
@@ -44,6 +47,7 @@ describe('SudoVerifyDialog', () => {
     vi.clearAllMocks()
     localStorage.clear()
     sessionStorage.clear()
+    mocks.getStatus.mockResolvedValue({ enrolled: true })
     mocks.sudoStart.mockResolvedValue('sudo-1')
     mocks.verify.mockResolvedValue(undefined)
     mocks.sudoVerify.mockResolvedValue({ accessToken: 'new-token', refreshToken: 'new-refresh' })
@@ -142,5 +146,102 @@ describe('SudoVerifyDialog', () => {
     mocks.sudoStart.mockRejectedValue(apiError(401, { statusCode: 401, code: 'SUDO_SESSION_UNAVAILABLE', message: 'x' }))
     render(<SudoVerifyDialog {...props} />)
     expect(await screen.findByText('Sign in again to verify with your authenticator.')).toBeInTheDocument()
+  })
+
+  it('asks for the code as before when the second steps cannot be read', async () => {
+    mocks.getStatus.mockRejectedValue(new Error('down'))
+    render(<SudoVerifyDialog {...props} />)
+    await typeCode()
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+  })
+
+  it('announces an error', async () => {
+    mocks.verify.mockRejectedValueOnce(apiError(401, { statusCode: 401, code: 'MFA_CODE_INVALID', message: 'x' }))
+    render(<SudoVerifyDialog {...props} />)
+    await typeCode('000000')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid code. Please try again.')
+  })
+
+  describe('with a passkey', () => {
+    const ELSEWHERE =
+      'Your organization requires two-step verification. Do this in a browser where you can use your passkey, or add an authenticator app there first.'
+    const passkey = () => screen.findByRole('button', { name: 'Use your passkey' })
+    let device: FakePasskeyDevice
+    beforeEach(() => {
+      device = installPasskeyDevice()
+      mocks.post.mockImplementation(async (url: string) => ({
+        data: { data: url.endsWith('/options') ? SIGN_IN_OPTIONS : { accessToken: 'passkey-token', refreshToken: 'passkey-refresh' } },
+      }))
+    })
+    afterEach(() => {
+      device.remove()
+      Reflect.deleteProperty(window, 'electronAPI')
+    })
+
+    it('confirms with it, in the same sign-in, and starts no ticket for a code without an authenticator app', async () => {
+      mocks.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1, passkeyOnly: true })
+      render(<SudoVerifyDialog {...props} />)
+      const button = await passkey()
+      expect(button).toHaveFocus()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      await userEvent.click(button)
+      await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+      expect(mocks.post.mock.calls.map(([url]) => url)).toEqual(['/api/auth/passkeys/confirm/options', '/api/auth/passkeys/confirm/verify'])
+      expect(localStorage.getItem('access_token')).toBe('passkey-token')
+      expect(localStorage.getItem('refresh_token')).toBe('passkey-refresh')
+      expect(mocks.sudoStart).not.toHaveBeenCalled()
+    })
+
+    it('is beside the code, which still works after a cancelled passkey', async () => {
+      mocks.getStatus.mockResolvedValue({ enrolled: true, passkeys: 1, passkeyOnly: false })
+      device.get.mockRejectedValueOnce(cancelled())
+      render(<SudoVerifyDialog {...props} />)
+      const button = await passkey()
+      await userEvent.click(button)
+      expect(await screen.findByRole('alert')).toHaveTextContent('No passkey was used. Try again or sign in another way.')
+      expect(button).toHaveFocus()
+      expect(onSuccess).not.toHaveBeenCalled()
+      await typeCode()
+      await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+      expect(localStorage.getItem('access_token')).toBe('new-token')
+    })
+
+    it('a refused one is announced and can be tried again', async () => {
+      mocks.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1, passkeyOnly: true })
+      mocks.post.mockResolvedValueOnce({ data: { data: SIGN_IN_OPTIONS } }).mockRejectedValueOnce(apiError(401, { error: { message: { code: 'PASSKEY_INVALID', message: 'x' } } }))
+      render(<SudoVerifyDialog {...props} />)
+      await userEvent.click(await passkey())
+      expect(await screen.findByRole('alert')).toHaveTextContent('This passkey did not work. Try again or sign in another way.')
+      await userEvent.click(await passkey())
+      await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    })
+
+    it('an answer of the device after the dialog was closed confirms nothing', async () => {
+      mocks.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1, passkeyOnly: true })
+      const used = Promise.withResolvers<object>()
+      device.get.mockReturnValueOnce(used.promise)
+      const { rerender } = render(<SudoVerifyDialog {...props} />)
+      await userEvent.click(await passkey())
+      await waitFor(() => expect(device.get).toHaveBeenCalled())
+      rerender(<SudoVerifyDialog {...props} open={false} />)
+      used.resolve(await device.get({}))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(mocks.post).toHaveBeenCalledTimes(1)
+      expect(onSuccess).not.toHaveBeenCalled()
+      expect(localStorage.getItem('access_token')).toBeNull()
+    })
+
+    it.each(['the desktop app', 'a browser without passkeys'])('says in %s where to do it when the passkey is the only proof', async (where) => {
+      if (where === 'the desktop app') Object.assign(window, { electronAPI: {} })
+      else device.remove()
+      mocks.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1, passkeyOnly: true })
+      render(<SudoVerifyDialog {...props} />)
+      expect(await screen.findByText(ELSEWHERE)).toBeInTheDocument()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Verify|Cancel|passkey/ })).not.toBeInTheDocument()
+      await userEvent.click(screen.getAllByRole('button', { name: 'Close' })[0])
+      expect(onCancel).toHaveBeenCalled()
+      expect(mocks.sudoStart).not.toHaveBeenCalled()
+    })
   })
 })

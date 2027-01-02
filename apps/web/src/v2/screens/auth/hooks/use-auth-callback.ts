@@ -47,6 +47,12 @@ function failure(code: AuthBridgeErrorCode): CallbackState {
   return { status: 'error', error: oauthFailure(code) }
 }
 
+/** Where a person goes who must sign in with a passkey: a sign-in that still opens the page they wanted. */
+function passkeySignInPath(safeTarget: string): string {
+  if (safeTarget.startsWith('/oauth/consent?')) return safeTarget
+  return safeTarget === '/' ? signInPathFor(safeTarget) : `/login?redirect=${encodeURIComponent(safeTarget)}`
+}
+
 /** Reads `code` and `error` once and removes them (and any hash) from the URL, before any await. */
 function readAndStrip(): { code: string | null; error: string | null } {
   const query = new URLSearchParams(window.location.search)
@@ -142,6 +148,7 @@ export function useAuthCallback(): AuthCallback {
           setState({ status: 'error', error: { title: accessErrorMessage(access.code), isUnexpected: false } })
           return
         }
+        if (getAuthBridgeCode(caught) === 'PASSKEY_REQUIRED') setBackTarget(passkeySignInPath(safeTarget))
         // Never hand a raw non-API error (its message may carry the code or verifier) to the mapper or the logger.
         const safe = isAxiosError(caught)
           ? caught

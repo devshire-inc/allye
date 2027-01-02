@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   setupSession: vi.fn(),
   sudoStart: vi.fn(),
   getStatus: vi.fn(),
+  requestSudo: vi.fn(),
   loggerError: vi.fn(),
   assign: vi.fn(),
 }))
@@ -27,6 +28,7 @@ vi.mock('@/contexts/auth.context', () => ({
     logout: mocks.logout,
   }),
 }))
+vi.mock('@/contexts/sudo.context', () => ({ useSudo: () => ({ requestSudo: mocks.requestSudo }) }))
 vi.mock('@/lib/api/auth-bridge', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   mfaSetupSession: mocks.setupSession,
@@ -40,6 +42,7 @@ vi.mock('@/services/oauth.service', async (original) => ({
 vi.mock('@/services/logger.service', () => ({ Logger: { error: mocks.loggerError, warn: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
 
 import { OAuthInteractionError } from '@/services/oauth.service'
+import { installPasskeyDevice } from '@/test/passkey-device'
 import { useOAuthConsent } from '../../hooks/use-oauth-consent'
 
 const CSRF = 'c'.repeat(43)
@@ -195,6 +198,62 @@ describe('useOAuthConsent', () => {
     await act(async () => answer('setup-1'))
     expect(mocks.navigate).not.toHaveBeenCalled()
     expect(getMfaTicket()).toBeNull()
+  })
+
+  describe('with a passkey', () => {
+    const refused = () => new OAuthInteractionError(403, 'mfa_required')
+
+    it.each([{ enrolled: true, passkeys: 1 }, { enrolled: false, passkeys: 1, passkeyOnly: true }])(
+      'confirms in the step-up dialog, loads the request again and then accepts the approval: %j',
+      async (status) => {
+        const device = installPasskeyDevice()
+        mocks.getStatus.mockResolvedValue(status)
+        mocks.requestSudo.mockResolvedValue(true)
+        const { result } = await loaded()
+        mocks.decide.mockRejectedValueOnce(refused())
+        await act(() => result.current.decide('approve'))
+        await waitFor(() => expect(mocks.details).toHaveBeenCalledTimes(2))
+        await waitFor(() => expect(result.current.canApprove).toBe(true))
+        expect(mocks.requestSudo).toHaveBeenCalledTimes(1)
+        expect(mocks.navigate).not.toHaveBeenCalled()
+        expect(mocks.setupSession).not.toHaveBeenCalled()
+        expect(mocks.sudoStart).not.toHaveBeenCalled()
+        await act(() => result.current.decide('approve'))
+        expect(mocks.assign).toHaveBeenCalledWith(REDIRECT)
+        device.remove()
+      },
+    )
+
+    it('keeps the request when the person closes the dialog', async () => {
+      const device = installPasskeyDevice()
+      mocks.getStatus.mockResolvedValue({ enrolled: true, passkeys: 1 })
+      mocks.requestSudo.mockResolvedValue(false)
+      const { result } = await loaded()
+      mocks.decide.mockRejectedValueOnce(refused())
+      await act(() => result.current.decide('approve'))
+      expect(result.current).toMatchObject({ step: 'consent', canApprove: true, error: null })
+      expect(mocks.details).toHaveBeenCalledTimes(1)
+      device.remove()
+    })
+
+    it('goes on with the code page as before where the passkey cannot be used', async () => {
+      mocks.getStatus.mockResolvedValue({ enrolled: true, passkeys: 1 })
+      const { result } = await loaded()
+      mocks.decide.mockRejectedValueOnce(refused())
+      await act(() => result.current.decide('approve'))
+      expect(mocks.requestSudo).not.toHaveBeenCalled()
+      expect(mocks.navigate).toHaveBeenCalledWith(`/mfa/verify?redirect=${encodeURIComponent(CONSENT)}`)
+    })
+
+    it('opens no set-up of an authenticator app when the passkey is the only proof but cannot be used here', async () => {
+      mocks.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1, passkeyOnly: true })
+      mocks.requestSudo.mockResolvedValue(false)
+      const { result } = await loaded()
+      mocks.decide.mockRejectedValueOnce(refused())
+      await act(() => result.current.decide('approve'))
+      expect(mocks.requestSudo).toHaveBeenCalledTimes(1)
+      expect(mocks.setupSession).not.toHaveBeenCalled()
+    })
   })
 
   it('drops the view and refetches after a decision error', async () => {

@@ -6,8 +6,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ORIGINAL_TOP = Object.getOwnPropertyDescriptor(window, 'top') as PropertyDescriptor
-const mocks = vi.hoisted(() => ({ post: vi.fn() }))
-vi.mock('@/services/api', () => ({ api: { post: mocks.post }, default: { post: mocks.post } }))
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
+vi.mock('@/services/api', () => ({ api: { post: mocks.post }, default: { get: mocks.get, post: mocks.post } }))
+
+import { forgetPasskeysEnabled } from '@/lib/api/passkeys'
 
 import ResetPassword from '../ResetPassword'
 
@@ -52,6 +54,17 @@ describe('ResetPassword', () => {
     renderScreen()
     expect(screen.getByRole('heading', { level: 1, name: 'Reset your password' })).toBeInTheDocument()
     expect(screen.getByText('Enter your new password below.')).toBeInTheDocument()
+  })
+
+  it.each([true, false])('says that passkeys stay when the server has them: %s', async (enabled) => {
+    forgetPasskeysEnabled()
+    mocks.get.mockResolvedValue({ data: { data: { enabled } } })
+    renderScreen()
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/api/auth/passkeys/availability'))
+    const reminder = 'If you have passkeys, they still work. Check them in Settings > Security and remove those of lost devices and any you did not add.'
+    if (enabled) expect(await screen.findByText(reminder)).toBeInTheDocument()
+    else expect(screen.queryByText(reminder)).toBeNull()
+    forgetPasskeysEnabled()
   })
 
   it('renders password fields and submit button with a token', () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { fireEvent, render, renderHook, screen, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { AxiosError, CanceledError, type AxiosResponse } from 'axios'
@@ -10,6 +10,7 @@ import {
   createMockTeamMembership,
   createMockTeam, createMockAccessToken } from '@/test/mocks/factories'
 import { mockApiResponse } from '@/test/mocks/api'
+import { installPasskeyDevice, SIGN_IN_OPTIONS, type FakePasskeyDevice } from '@/test/passkey-device'
 import { clearMfaTicket, getMfaTicket, setMfaTicket } from '@/lib/mfa-ticket-store'
 
 // --- Mocks (hoisted so vi.mock factories can reference them) ---
@@ -434,6 +435,32 @@ describe('AuthContext', () => {
         else await result.current.login({ email: 'a@b.co', password: 'x' })
       })
       expect(sessionStorage.getItem('allye_sign_in_code')).toBeNull()
+    })
+  })
+
+  describe('loginWithPasskey', () => {
+    let device: FakePasskeyDevice
+    beforeEach(() => {
+      device = installPasskeyDevice()
+      mockApi.post.mockReset() // answers that earlier tests left waiting
+    })
+    afterEach(() => device.remove())
+
+    it('a sign-in with a passkey that the person left for a newer one sends no proof and stores nothing', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() })
+      await waitFor(() => expect(result.current.isLoading).toBe(false))
+      const used = Promise.withResolvers<object>()
+      device.get.mockReturnValueOnce(used.promise)
+      mockApi.post.mockResolvedValueOnce(mockApiResponse(SIGN_IN_OPTIONS))
+      const late = result.current.loginWithPasskey({})
+      late.catch(() => {})
+      await waitFor(() => expect(device.get).toHaveBeenCalled())
+      mockApi.post.mockResolvedValueOnce(mockApiResponse({ joinPass: 'jp' }))
+      await act(async () => void (await result.current.login({ email: 'a@b.co', password: 'x', inviteLinkToken: 'lt' })))
+      used.resolve(await device.get({}))
+      await expect(late).rejects.toBeInstanceOf(CanceledError)
+      expect(mockApi.post).not.toHaveBeenCalledWith('/api/auth/passkeys/sign-in/verify', expect.anything())
+      expect(localStorage.getItem('access_token')).toBeNull()
     })
   })
 

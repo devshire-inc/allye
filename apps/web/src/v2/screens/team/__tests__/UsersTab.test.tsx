@@ -31,6 +31,8 @@ const svc = vi.hoisted(() => ({
 }));
 const mfa = vi.hoisted(() => ({ adminReset: vi.fn() }));
 
+const passkeys = vi.hoisted(() => ({ enabled: vi.fn() }));
+vi.mock("@/lib/api/passkeys", () => ({ passkeysEnabled: passkeys.enabled }));
 vi.mock("@/hooks/use-mobile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/use-mobile")>()),
   useIsMobile: () => env.mobile,
@@ -59,6 +61,7 @@ async function openMenu(name: string) {
 describe("UsersTab", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    passkeys.enabled.mockResolvedValue(false);
     localStorage.clear();
     env.mobile = false;
     auth.current = { ...roleAuth("admin"), refreshUser };
@@ -240,10 +243,21 @@ describe("UsersTab", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Reset MFA" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Reset MFA for Jane Doe?");
+    expect(dialog).not.toHaveTextContent(/passkey/);
     expect(mfa.adminReset).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Reset MFA" }));
     await waitFor(() => expect(mfa.adminReset).toHaveBeenCalledWith("u1"));
     await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("MFA reset for Jane Doe"));
+  });
+
+  it("the question before a reset names the passkeys where the server has them", async () => {
+    passkeys.enabled.mockResolvedValue(true);
+    renderTeam();
+    await openMenu("Jane Doe");
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Reset MFA" }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "This will remove two-factor authentication and every passkey of this user.",
+    );
   });
 
   it("removes a user after confirming", async () => {

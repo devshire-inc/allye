@@ -5,6 +5,8 @@ import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PasskeyDeviceError } from "@/lib/passkeys";
+import { installPasskeyDevice, type FakePasskeyDevice } from "@/test/passkey-device";
 import { createTestQueryClient } from "@/test/query-client";
 import { renderWithProviders } from "@/test/render";
 
@@ -21,12 +23,18 @@ const svc = vi.hoisted(() => ({
   oauth: { listGrants: vi.fn(), revokeGrant: vi.fn() },
   bridge: { setupSession: vi.fn(), enroll: vi.fn(), verifyEnrollment: vi.fn(), unenroll: vi.fn() },
   pats: { list: vi.fn() },
+  account: { passkeyReauth: vi.fn() },
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/contexts/auth.context", () => ({ useAuth: () => auth.current }));
 vi.mock("@/contexts/sudo.context", () => ({ useSudo: () => sudo }));
 vi.mock("@/services/mfa.service", () => ({ mfaService: svc.mfa }));
+vi.mock("@/services/account.service", () => ({ accountService: svc.account }));
+vi.mock("@/lib/api/passkeys", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/passkeys")>()),
+  passkeysEnabled: async () => false,
+}));
 vi.mock("@/services/oauth.service", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/oauth.service")>()),
   oauthService: svc.oauth,
@@ -73,6 +81,7 @@ describe("Security", () => {
     svc.oauth.listGrants.mockResolvedValue({ items: [], nextCursor: null });
     svc.oauth.revokeGrant.mockResolvedValue(undefined);
     svc.pats.list.mockResolvedValue([]);
+    svc.account.passkeyReauth.mockResolvedValue({ done: true });
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -401,5 +410,111 @@ describe("Security", () => {
     await openEnable(user);
     await screen.findByTestId("mfa-secret");
     expect(dump([Object.entries(sessionStorage), Object.entries(localStorage)])).not.toMatch(/supabase|setup-ticket/);
+  });
+
+  describe("with a passkey", () => {
+    const REMINDER = "Your passkeys still work. Check them in Settings > Security and remove those of lost devices and any you did not add.";
+    const passkey = (dialog: HTMLElement) => within(dialog).findByRole("button", { name: "Use your passkey" });
+    let device: FakePasskeyDevice;
+    beforeEach(() => {
+      device = installPasskeyDevice();
+    });
+    afterEach(() => {
+      device.remove();
+      Reflect.deleteProperty(window, "electronAPI");
+    });
+    const required = () => ({ ...makeAuth(), tenant: { ...makeAuth().tenant, mfaRequired: true } });
+
+    it("turns the authenticator off after a confirmation with it, without a password", async () => {
+      const user = userEvent.setup();
+      svc.mfa.getStatus.mockResolvedValue({ enrolled: true, passkeys: 1 });
+      renderSecurity();
+      await user.click(await screen.findByRole("button", { name: "Disable" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByLabelText("Password")).toBeInTheDocument();
+      await user.click(await passkey(dialog));
+      await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("Two-factor authentication disabled"));
+      expect(svc.mfa.disable.mock.calls).toEqual([[]]);
+      expect(svc.account.passkeyReauth.mock.invocationCallOrder[0]).toBeLessThan(svc.mfa.disable.mock.invocationCallOrder[0]);
+    });
+
+    it("a cancelled one turns nothing off, and the password still does", async () => {
+      const user = userEvent.setup();
+      svc.mfa.getStatus.mockResolvedValue({ enrolled: true, passkeys: 1 });
+      svc.account.passkeyReauth.mockRejectedValueOnce(new PasskeyDeviceError("cancelled"));
+      renderSecurity();
+      await user.click(await screen.findByRole("button", { name: "Disable" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(await passkey(dialog));
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("No passkey was used.");
+      expect(await passkey(dialog)).toHaveFocus();
+      expect(svc.mfa.disable).not.toHaveBeenCalled();
+      await user.type(within(dialog).getByLabelText("Password"), PASSWORD);
+      await user.click(within(dialog).getByRole("button", { name: "Disable" }));
+      await waitFor(() => expect(svc.mfa.disable).toHaveBeenCalledWith(PASSWORD));
+    });
+
+    it("in an organization that requires two steps the authenticator can be turned off while a passkey stays", async () => {
+      auth.current = required();
+      svc.mfa.getStatus.mockResolvedValue({ enrolled: true, passkeys: 1 });
+      renderSecurity();
+      const disable = await screen.findByRole("button", { name: "Disable" });
+      expect(disable).not.toHaveAttribute("aria-disabled", "true");
+      expect(disable).toBeEnabled();
+    });
+
+    it("starts the set-up of an authenticator after a confirmation with it, and reminds of the passkeys at the end", async () => {
+      const user = userEvent.setup();
+      svc.mfa.getStatus.mockResolvedValue({ enrolled: false, passkeys: 2 });
+      renderSecurity();
+      await user.click(await screen.findByRole("button", { name: "Enable" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(await passkey(dialog));
+      await user.click(await screen.findByRole("button", { name: "I've scanned the QR code" }));
+      expect(svc.bridge.setupSession.mock.calls).toEqual([[]]);
+      await user.type(screen.getByLabelText("6-digit code"), "123456");
+      await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("Two-factor authentication enabled!"));
+      expect(await screen.findByText(new RegExp(REMINDER.replace(/[.]/g, "\\.")))).toBeInTheDocument();
+      expect(document.body.textContent).not.toContain(SECRET);
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(svc.bridge.unenroll).not.toHaveBeenCalled();
+    });
+
+    it("the set-up asks for nothing else when the passkey is the only proof", async () => {
+      const user = userEvent.setup();
+      auth.current = required();
+      svc.mfa.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1, passkeyOnly: true });
+      renderSecurity();
+      await user.click(await screen.findByRole("button", { name: "Enable" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(await passkey(dialog)).toBeInTheDocument();
+      expect(within(dialog).queryByLabelText("Password")).not.toBeInTheDocument();
+    });
+
+    it.each(["the desktop app", "a browser without passkeys"])("in %s the set-up says where to do it when the passkey is the only proof", async (where) => {
+      if (where === "the desktop app") Object.assign(window, { electronAPI: {} });
+      else device.remove();
+      const user = userEvent.setup();
+      svc.mfa.getStatus.mockResolvedValue({ enrolled: false, passkeys: 1, passkeyOnly: true });
+      renderSecurity();
+      await user.click(await screen.findByRole("button", { name: "Enable" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveAccessibleDescription(
+        "Your organization requires two-step verification. Do this in a browser where you can use your passkey, or add an authenticator app there first.",
+      );
+      expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+      expect(within(dialog).queryByLabelText("Password")).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("button", { name: /Continue|Cancel|passkey/ })).not.toBeInTheDocument();
+    });
+
+    it("the desktop app keeps the password only", async () => {
+      Object.assign(window, { electronAPI: {} });
+      const user = userEvent.setup();
+      svc.mfa.getStatus.mockResolvedValue({ enrolled: true, passkeys: 1 });
+      renderSecurity();
+      await user.click(await screen.findByRole("button", { name: "Disable" }));
+      expect(within(await screen.findByRole("dialog")).queryByRole("button", { name: "Use your passkey" })).not.toBeInTheDocument();
+    });
   });
 });

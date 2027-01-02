@@ -15,6 +15,8 @@ import {
   Input,
 } from "@v2/ui";
 
+import { PASSKEY_ELSEWHERE_TEXT, passkeysStayText } from "@/lib/passkeys";
+
 import { useMfaEnrollment } from "./hooks/use-security";
 import { ICON_INLINE } from "./icon-sizes";
 
@@ -30,8 +32,14 @@ const DESCRIPTION = {
 interface MfaSetupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Called once the code is verified (the card toasts, reloads the status and closes). */
+  /** Called once the code is verified (the card toasts, reloads the status and, without passkeys, closes). */
   onEnabled: () => void;
+  /** The account has passkeys: the dialog ends with their reminder, because a passkey signs in without the code. */
+  hasPasskeys: boolean;
+  /** One of them can confirm in this browser. */
+  offerPasskey: boolean;
+  /** A passkey is the only proof that the person must give: a password starts nothing. */
+  passkeyOnly: boolean;
 }
 
 /**
@@ -39,7 +47,7 @@ interface MfaSetupDialogProps {
  * only in `SetupFlow`, which mounts with the dialog content and drops them on close. The dialog is locked
  * (Esc and outside click ignored) while a request is pending and while the secret is shown; Cancel closes it.
  */
-export function MfaSetupDialog({ open, onOpenChange, onEnabled }: MfaSetupDialogProps) {
+export function MfaSetupDialog({ open, onOpenChange, ...flow }: MfaSetupDialogProps) {
   const [locked, setLocked] = useState(false);
   const close = () => {
     setLocked(false);
@@ -48,7 +56,7 @@ export function MfaSetupDialog({ open, onOpenChange, onEnabled }: MfaSetupDialog
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : !locked && close())}>
       <DialogContent size="md" modalRequired={locked}>
-        <SetupFlow onClose={close} onEnabled={onEnabled} onLockedChange={setLocked} />
+        <SetupFlow onClose={close} onLockedChange={setLocked} {...flow} />
       </DialogContent>
     </Dialog>
   );
@@ -58,12 +66,20 @@ function SetupFlow({
   onClose,
   onEnabled,
   onLockedChange,
-}: {
+  hasPasskeys,
+  offerPasskey,
+  passkeyOnly,
+}: Omit<MfaSetupDialogProps, "open" | "onOpenChange"> & {
   onClose: () => void;
-  onEnabled: () => void;
   onLockedChange: (locked: boolean) => void;
 }) {
-  const flow = useMfaEnrollment({ onEnabled });
+  const [reminding, setReminding] = useState(false);
+  const flow = useMfaEnrollment({
+    onEnabled: () => {
+      setReminding(hasPasskeys);
+      onEnabled();
+    },
+  });
   const [password, setPassword] = useState("");
   const { step, pending } = flow;
   const cancel = () => {
@@ -71,7 +87,7 @@ function SetupFlow({
     onClose();
   };
 
-  const locked = pending || step !== "password";
+  const locked = !reminding && (pending || step !== "password");
   useEffect(() => {
     onLockedChange(locked);
   }, [locked, onLockedChange]);
@@ -80,11 +96,43 @@ function SetupFlow({
     if (await flow.start(password)) setPassword("");
   };
 
+  if (reminding) {
+    return (
+      <div className="flex flex-col gap-ay-14">
+        <DialogHeader>
+          <DialogTitle>Two-Factor Authentication is on</DialogTitle>
+          <DialogDescription>A passkey signs in without the code of this app. {passkeysStayText()}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" autoFocus onClick={onClose}>
+            Done
+          </Button>
+        </DialogFooter>
+      </div>
+    );
+  }
+
+  if (passkeyOnly && !offerPasskey) {
+    return (
+      <div className="flex flex-col gap-ay-14">
+        <DialogHeader>
+          <DialogTitle>Enable Two-Factor Authentication</DialogTitle>
+          <DialogDescription>{PASSKEY_ELSEWHERE_TEXT}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="secondary" autoFocus onClick={cancel}>
+            Close
+          </Button>
+        </DialogFooter>
+      </div>
+    );
+  }
+
   return (
     <>
       <DialogHeader>
         <DialogTitle>Enable Two-Factor Authentication</DialogTitle>
-        <DialogDescription>{DESCRIPTION[step]}</DialogDescription>
+        <DialogDescription>{step === "password" && passkeyOnly ? "Use your passkey to continue." : DESCRIPTION[step]}</DialogDescription>
       </DialogHeader>
 
       {step === "password" ? (
@@ -96,17 +144,33 @@ function SetupFlow({
             void start();
           }}
         >
-          <Field label="Password">
-            <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
+          {passkeyOnly ? null : (
+            <Field label="Password">
+              <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </Field>
+          )}
+          {offerPasskey ? (
+            <Button
+              type="button"
+              variant={passkeyOnly ? "primary" : "secondary"}
+              autoFocus={passkeyOnly}
+              disabled={pending && !flow.passkeyPending}
+              loading={flow.passkeyPending}
+              onClick={() => void flow.startWithPasskey()}
+            >
+              Use your passkey
+            </Button>
+          ) : null}
           {flow.error ? <ErrorState variant="inline" error={flow.error} /> : null}
           <DialogFooter>
             <Button type="button" variant="secondary" disabled={pending} onClick={cancel}>
               Cancel
             </Button>
-            <Button type="submit" loading={pending} disabled={!password || pending}>
-              {pending ? "Verifying..." : "Continue"}
-            </Button>
+            {passkeyOnly ? null : (
+              <Button type="submit" loading={pending && !flow.passkeyPending} disabled={!password || pending}>
+                {pending && !flow.passkeyPending ? "Verifying..." : "Continue"}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       ) : null}

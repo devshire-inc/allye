@@ -46,6 +46,14 @@ describe('mfaService.disable', () => {
 
     expect(mockApi.delete).toHaveBeenCalledWith('/api/auth/mfa/factor', { data: { password: 'password123' } })
   })
+
+  it('sends no password after a confirmation with a passkey', async () => {
+    mockApi.delete.mockResolvedValueOnce({})
+
+    await mfaService.disable()
+
+    expect(mockApi.delete).toHaveBeenCalledWith('/api/auth/mfa/factor', { data: {} })
+  })
 })
 
 // ---------------------------------------------------------------------------

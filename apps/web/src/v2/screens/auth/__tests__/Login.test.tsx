@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const ORIGINAL_TOP = Object.getOwnPropertyDescriptor(window, 'top') as PropertyDescriptor
 
 const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
   post: vi.fn(),
   navigate: vi.fn(),
   login: vi.fn(),
@@ -24,11 +25,14 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => mocks.navigate,
 }))
 vi.mock('@/contexts/auth.context', () => ({ useAuth: () => ({ login: mocks.login }) }))
-vi.mock('@/services/api', () => ({ default: { post: mocks.post } }))
+vi.mock('@/services/api', () => ({ default: { get: mocks.get, post: mocks.post } }))
 
+import { forgetPasskeysEnabled } from '@/lib/api/passkeys'
 import { landingUrl } from '@/lib/landing-url'
 import { storeVerifier, takeReturnPath, takeVerifier } from '@/lib/oauth-pkce'
 import { SOCIAL_BLOCKED_STANDALONE_TEXT } from '@/lib/pwa/social-standalone'
+
+import { installPasskeyDevice } from '@/test/passkey-device'
 
 import Login from '../Login'
 
@@ -109,6 +113,18 @@ describe('Login', () => {
     expect(screen.queryByText(SOCIAL_BLOCKED_STANDALONE_TEXT)).toBeNull()
   })
 
+  it('keeps the passkey where the social buttons are hidden', async () => {
+    const device = installPasskeyDevice()
+    forgetPasskeysEnabled()
+    mocks.get.mockResolvedValue({ data: { data: { enabled: true } } })
+    mocks.socialBlocked = true
+    renderLogin()
+    expect(await screen.findByRole('button', { name: 'Sign in with a passkey' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Google/ })).toBeNull()
+    device.remove()
+    forgetPasskeysEnabled()
+  })
+
   it('hides the social buttons and shows the D-12 text when standalone on a listed platform (AC-22)', () => {
     mocks.socialBlocked = true
     renderLogin()
@@ -135,6 +151,52 @@ describe('Login', () => {
     renderLogin(`/login?reason=${reason}`)
     expect(screen.getByRole('status')).toHaveTextContent(text)
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
+  })
+
+  describe('reminder of the passkeys', () => {
+    const REMINDER =
+      'If you have passkeys, they still work. Check them in Settings > Security and remove those of lost devices and any you did not add.'
+    const serverHasPasskeys = (enabled: boolean) => mocks.get.mockResolvedValue({ data: { data: { enabled } } })
+    beforeEach(() => forgetPasskeysEnabled())
+    afterEach(() => {
+      forgetPasskeysEnabled()
+      Reflect.deleteProperty(window, 'electronAPI')
+    })
+
+    it.each(['password_changed', 'password_updated', 'signed_out_everywhere'])('follows %s', async (reason) => {
+      serverHasPasskeys(true)
+      renderLogin(`/login?reason=${reason}`)
+      expect(await screen.findByText(REMINDER)).toBeInTheDocument()
+      // Only once: a reload or another visit has no reason any more
+      expect(mocks.navigate).toHaveBeenCalledWith('/login', { replace: true })
+    })
+
+    it('follows a password reset', async () => {
+      serverHasPasskeys(true)
+      renderLogin({ pathname: '/login', state: { notice: 'Your password was updated. Sign in with your new password.' } })
+      expect(await screen.findByText(REMINDER)).toBeInTheDocument()
+    })
+
+    it.each(['/login', '/login?reason=sign_in_failed', { pathname: '/login', state: { notice: 'Your email is confirmed. Sign in to continue.' } }])(
+      'is not on another visit: %j',
+      async (url) => {
+        const device = installPasskeyDevice()
+        serverHasPasskeys(true)
+        renderLogin(url)
+        expect(await screen.findByRole('button', { name: 'Sign in with a passkey' })).toBeInTheDocument()
+        expect(screen.queryByText(REMINDER)).toBeNull()
+        device.remove()
+      },
+    )
+
+    it('is not where the server has no passkeys', async () => {
+      serverHasPasskeys(false)
+      renderLogin('/login?reason=signed_out_everywhere')
+      await waitFor(() => expect(mocks.get).toHaveBeenCalled())
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(screen.queryByText(REMINDER)).toBeNull()
+      expect(screen.queryByRole('status')).toBeNull()
+    })
   })
 
   it('renders the forgot password link in the password step', async () => {

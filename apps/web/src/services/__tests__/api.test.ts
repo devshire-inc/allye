@@ -374,6 +374,42 @@ describe('api response interceptor', () => {
     })
   })
 
+  describe('passkeys', () => {
+    const coded = (code: string) => ({ error: { statusCode: 401, message: { statusCode: 401, code, message: 'x' } } })
+
+    it.each([
+      ['/api/auth/passkeys/sign-in/verify', coded('PASSKEY_INVALID')],
+      ['/api/auth/passkeys/sign-in/verify', { error: { statusCode: 401, message: 'User not found or inactive' } }],
+      ['/api/auth/passkeys/confirm/verify', coded('PASSKEY_INVALID')],
+      ['/api/auth/passkeys/registration/verify', coded('PASSKEY_INVALID')],
+      ['/api/auth/login', coded('PASSKEY_REQUIRED')],
+      ['/api/auth/oauth/exchange', coded('PASSKEY_REQUIRED')],
+      ['/api/auth/mfa/complete', coded('PASSKEY_REQUIRED')],
+    ])('a 401 of %s with %j keeps the session and the page, with no second request', async (url, data) => {
+      const { errorHandler, mod } = await getErrorHandler()
+      const adapter = vi.fn()
+      mod.api.defaults.adapter = adapter
+      const refresh = vi.spyOn(axios, 'post')
+      mockStorage.store.access_token = 'at'
+      mockStorage.store.refresh_token = 'rt'
+      const error = makeAxiosError({ status: 401, url, data })
+      await expect(errorHandler(error)).rejects.toBe(error)
+      expect(refresh).not.toHaveBeenCalled()
+      expect(adapter).not.toHaveBeenCalled()
+      expect(mockStorage.store).toMatchObject({ access_token: 'at', refresh_token: 'rt' })
+      expect(window.location.href).toBe('')
+    })
+
+    it.each(['/api/auth/passkeys', '/api/auth/passkeys/confirm/verify'])('an expired session on %s still refreshes and repeats the request', async (url) => {
+      const { errorHandler } = await getErrorHandler({ status: 200, data: 'ok' })
+      const refresh = vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: { accessToken: 'new', refreshToken: 'r2' } } })
+      mockStorage.store.refresh_token = 'rt'
+      const error = makeAxiosError({ status: 401, url, data: { error: { statusCode: 401, message: 'Unauthorized' } } })
+      await expect(errorHandler(error)).resolves.toMatchObject({ data: 'ok' })
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('passes /auth/oauth/exchange errors through without refresh', async () => {
     const { errorHandler } = await getErrorHandler()
     const error = makeAxiosError({ status: 401, url: '/api/auth/oauth/exchange' })

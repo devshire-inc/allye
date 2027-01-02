@@ -50,10 +50,10 @@ async function toMailCode() {
   await screen.findByLabelText("8-digit code");
 }
 const enter = (code = CODE) => fireEvent.change(codeField(), { target: { value: code } });
-const view = () =>
+const view = (hasPasskeys?: boolean | null) =>
   render(
     <ConfirmProvider>
-      <SignOutEverywhereCard mobile={false} />
+      <SignOutEverywhereCard mobile={false} hasPasskeys={hasPasskeys} />
     </ConfirmProvider>,
   );
 
@@ -216,7 +216,7 @@ describe("Sign out everywhere", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Not everything was signed out");
     expect(logout).not.toHaveBeenCalled();
     press("Sign in again");
-    expect(logout).toHaveBeenCalledTimes(1);
+    expect(logout.mock.calls).toEqual([["/login?reason=signed_out_everywhere"]]);
     expect(sentTo(END_ALL)).toHaveLength(1);
     unmount();
     vi.mocked(axios.post).mockClear();
@@ -242,6 +242,42 @@ describe("Sign out everywhere", () => {
     await pass(0);
     await otherRequest();
     expect(loadPageAgain).toHaveBeenCalledWith("/login");
+  });
+
+  describe("and the passkeys of the person", () => {
+    const REMINDER = "Your passkeys still work. Check them in Settings > Security and remove those of lost devices and any you did not add.";
+
+    it("the question says that they stay", async () => {
+      view(true);
+      press("Sign out everywhere");
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent(REMINDER);
+    });
+
+    it("a person without any reads nothing about them", async () => {
+      view(false);
+      press("Sign out everywhere");
+      expect(await screen.findByRole("alertdialog")).not.toHaveTextContent(/passkey/);
+    });
+
+    it("back from a provider, the question waits until it is known whether there are any", async () => {
+      storeReauthReturn({ tab: "security", action: "end-all" });
+      const { rerender } = view(null);
+      await pass(0);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      rerender(
+        <ConfirmProvider>
+          <SignOutEverywhereCard mobile={false} hasPasskeys />
+        </ConfirmProvider>,
+      );
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent(REMINDER);
+    });
+
+    it("the sign-in page that follows is told where the person comes from", async () => {
+      localStorage.setItem("access_token", NEW_TOKEN);
+      view();
+      await agree();
+      await waitFor(() => expect(logout).toHaveBeenCalledWith("/login?reason=signed_out_everywhere"));
+    });
   });
 
   it("asks again after a provider sign-in and repeats nothing by itself", async () => {

@@ -23,10 +23,13 @@ export type CodeOutcome = 'accepted' | 'invalid' | 'failed' | 'used'
 export interface LoginFlow {
   submit: (email: string, password: string) => Promise<void>
   submitCode: (email: string, code: string) => Promise<CodeOutcome>
+  submitPasskey: () => Promise<void>
   /** Shows an error of another part of the sign-in, or clears what is shown. */
   showError: (error: UserError | null) => void
   signInWithProvider: (provider: 'google' | 'github') => Promise<void>
   pending: boolean
+  /** The sign-in on its way is the one with a passkey. */
+  passkeyPending: boolean
   error: UserError | null
   unverifiedEmail: string | null
   resend: () => Promise<void>
@@ -52,8 +55,9 @@ export function useLoginFlow({
   onSignedIn?: () => void
 }): LoginFlow {
   const navigate = useNavigate()
-  const { login, loginWithCode } = useAuth()
+  const { login, loginWithCode, loginWithPasskey } = useAuth()
   const [pending, setPending] = useState(false)
+  const [passkeyPending, setPasskeyPending] = useState(false)
   const [error, setError] = useState<UserError | null>(null)
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [resendCooldown, setResendCooldown] = useState(0)
@@ -83,7 +87,7 @@ export function useLoginFlow({
     }, 1000)
   }, [])
 
-  /** Opens what comes after an accepted password or code. */
+  /** Opens what comes after an accepted password, code or passkey. */
   const signInWith = useCallback(
     async (send: (invite: { inviteLinkToken?: string }) => Promise<SignInResult>) => {
       const target = safeReturnPath(redirect)
@@ -153,6 +157,20 @@ export function useLoginFlow({
     [loginWithCode, onSignupClosed, showError, signInWith],
   )
 
+  const submitPasskey = useCallback(async () => {
+    setPending(true)
+    setPasskeyPending(true)
+    showError(null)
+    try {
+      await signInWith((invite) => loginWithPasskey(invite))
+    } catch (caught) {
+      showError(toUserError(caught, { operation: 'passkey-sign-in' }))
+    } finally {
+      setPending(false)
+      setPasskeyPending(false)
+    }
+  }, [loginWithPasskey, showError, signInWith])
+
   const signInWithProvider = useCallback(
     async (provider: 'google' | 'github') => {
       setError(null)
@@ -186,5 +204,5 @@ export function useLoginFlow({
     }
   }, [resendCooldown, startCooldown, unverifiedEmail])
 
-  return { submit, submitCode, showError, signInWithProvider, pending, error, unverifiedEmail, resend, resendCooldown }
+  return { submit, submitCode, submitPasskey, showError, signInWithProvider, pending, passkeyPending, error, unverifiedEmail, resend, resendCooldown }
 }

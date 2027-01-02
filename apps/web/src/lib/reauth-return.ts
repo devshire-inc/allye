@@ -3,7 +3,8 @@
 // of that tab reads it once. Nothing typed (email, password, code) is ever stored here.
 
 export type ReauthTab = "security" | "profile";
-export type ReauthAction = "delete" | "export" | "end-all";
+const ACTIONS = ["delete", "export", "end-all", "passkey", "passkey-add"] as const;
+export type ReauthAction = (typeof ACTIONS)[number];
 export interface ReauthIntent {
   tab: ReauthTab;
   action: ReauthAction;
@@ -64,8 +65,8 @@ function parse(raw: string): ReauthIntent | null {
     const value: unknown = JSON.parse(raw);
     if (typeof value !== "object" || value === null) return null;
     const { tab, action } = value as Record<string, unknown>;
-    if ((tab === "security" || tab === "profile") && (action === "delete" || action === "export" || action === "end-all")) {
-      return { tab, action };
+    if ((tab === "security" || tab === "profile") && ACTIONS.some((known) => known === action)) {
+      return { tab, action: action as ReauthAction };
     }
   } catch {
     // Malformed: ignored.
