@@ -24,6 +24,11 @@ A project management product for people and coding agents: projects, specs, task
   packages and starts the scripts, Node runs the programs. npm, pnpm and yarn do not work here.
 - PostgreSQL with pgvector for the API.
 
+The install brings the rest. TypeScript 7 checks and builds (`tsc`); TypeScript 6 is installed beside it, under the name
+`typescript`, for the tools that need the compiler's JavaScript API
+([why](docs/adr/typescript-7-and-vite-8.md)). The web app is built with Vite 8 and runs in Chrome and Edge 111, Firefox 114,
+Safari 16.4 and newer.
+
 ## Commands
 
 One install for the whole repository. The same names work in the root for everything, and in the folder of one app:

@@ -22,7 +22,8 @@ FROM manifests AS build
 RUN bun install --frozen-lockfile --ignore-scripts --filter @allye-core/mcp
 COPY apps/mcp/tsconfig.json apps/mcp/tsconfig.build.json apps/mcp/
 COPY apps/mcp/src apps/mcp/src
-RUN bun run --cwd apps/mcp build
+# TypeScript 6, installed beside 7 for other tools, also has a command named tsc: the build stops if that one would run.
+RUN bun run --cwd apps/mcp tsc --version | grep '^Version 7\.' && bun run --cwd apps/mcp build
 
 # The folder of apps/mcp exists only when a version differs from the one of the root.
 FROM manifests AS dependencies

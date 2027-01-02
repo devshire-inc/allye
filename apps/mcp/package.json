@@ -17,10 +17,11 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
+    "@typescript/native": "catalog:",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   }
 }

@@ -26,7 +26,8 @@ COPY apps/api/prisma/schema.prisma apps/api/prisma/
 RUN bun install --frozen-lockfile --filter @allye-core/api
 COPY apps/api/tsconfig.json apps/api/
 COPY apps/api/src apps/api/src
-RUN bun run --cwd apps/api build && rm -rf apps/api/dist/test
+# TypeScript 6, installed beside 7 for other tools, also has a command named tsc: the build stops if that one would run.
+RUN bun run --cwd apps/api tsc --version | grep '^Version 7\.' && bun run --cwd apps/api build && rm -rf apps/api/dist/test
 
 # No install script runs here: the Prisma client comes from the build. The folder of apps/api exists only when a
 # version differs from the one of the root. Bun also installs the optional peers that the lockfile holds: the Prisma client
