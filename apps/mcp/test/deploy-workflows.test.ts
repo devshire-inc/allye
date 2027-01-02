@@ -193,9 +193,14 @@ describe('staging', () => {
   });
 });
 
-// Until the change of production (ALY-372.12), which needs the yes of the owner.
-it('production still deploys the Python server', () => {
-  expect(workflow('mcp-prod.yml').match(/railway up \S+/g)).toEqual(['railway up apps/mcp-py']);
+it('deploys production from the root, by hand or by a push to main that changes the image of this server', () => {
+  const paths = (file: string): string[] =>
+    [...workflow(file).matchAll(/^ {6}- "(.*)"$/gm)].map(([, path = '']) => path).filter((path) => !path.startsWith('.github/'));
+  const text = workflow('mcp-prod.yml');
+  expect(text).toContain('branches: ["main"]');
+  expect(paths('mcp-prod.yml')).toEqual(paths(STAGING));
+  expect(text).toContain('\n    environment: prod\n');
+  expect(text.match(/railway up \S+/g)).toEqual(['railway up .']);
 });
 
 describe('the image', () => {

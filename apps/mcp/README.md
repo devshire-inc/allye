@@ -3,8 +3,8 @@
 Connects coding agents to Allye over the Model Context Protocol. TypeScript on Node, with the official MCP TypeScript SDK
 ([why](../../docs/adr/mcp-typescript-sdk.md)).
 
-Staging runs this server. Production still runs the Python server in [`apps/mcp-py`](../mcp-py/README.md) until a later
-change.
+Staging and production run this server. The Python server in [`apps/mcp-py`](../mcp-py/README.md) is deployed no more
+and will be deleted.
 
 ## Use the hosted server
 
