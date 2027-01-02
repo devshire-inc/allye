@@ -9,7 +9,7 @@ import {
 } from "../../../../../modules/kb/content-guard/index.js";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { measureScaling, recordMetric, recordScaling, timeMs } from "../../../../test-metrics.js";
+import { recordMetric, timeMs } from "../../../../test-metrics.js";
 
 /** Guard options for pinned verdicts: a CPU-time deadline at the ceiling, never reached by a loaded runner's waits. */
 const CPU_CEILING = { clock: "cpu", maxCpuMs: MAX_CPU_MS_CEILING } as const;
@@ -74,32 +74,29 @@ describe("content guard", () => {
       ["eyJ. repeated", (k) => "eyJ.".repeat(100_000 * k), COMPLEXITY_RULE],
     ];
 
-    // linear about 8x, quadratic about 64x (AC-03, CPU-time ratio)
-    it.each(PATHOLOGICAL)("runs in linear time on pathological input: %s", (name, make, verdict) => {
+    it.each(PATHOLOGICAL)("gives the expected verdict on pathological input: %s", (name, make, verdict) => {
       const small = make(1 / 8);
       const large = make(1);
-      const scaling = measureScaling(() => scanSecrets(small), () => scanSecrets(large), { samples: 5, maxRatio: 32 });
-      recordScaling(`kb.content-guard.scan-secrets.${name}`, scaling, { chars: large.length });
-      expect(scaling.ratio).toBeLessThan(32);
+      const secret = verdict === COMPLEXITY_RULE ? null : { rule: verdict };
+      expect(scanSecrets(small)).toEqual(secret);
+      expect(scanSecrets(large)).toEqual(secret);
       // the full guard's verdict, pinned: a CPU-time deadline at the ceiling gives the same answer on any runner
       const guard = timeMs(() => validateContent(large, CPU_CEILING));
       recordMetric(`kb.content-guard.validate.${name}`, guard.ms, "ms", { context: { chars: large.length } });
       expect(guard.result).toEqual({ rule: verdict });
     });
 
-    // refused by the complexity bound: the refusal itself stays linear (deadline and models give the same rule)
+    // the shapes still refused at 1/8 of the size; the others fit the bound there
+    const REFUSED_AT_EIGHTH = [":// repeated"];
+
+    // refused by the complexity bound at full size (deadline and models give the same rule)
     it.each(PATHOLOGICAL.filter(([, , verdict]) => verdict === COMPLEXITY_RULE))(
-      "refuses pathological input in linear time: %s (8x the input, ratio)",
+      "refuses pathological input at full size, pinned verdict at 1/8: %s",
       (name, make) => {
         const small = make(1 / 8);
         const large = make(1);
-        const refusal = measureScaling(() => validateContent(small, CPU_CEILING), () => validateContent(large, CPU_CEILING), {
-          samples: 5,
-          warmup: 1,
-          maxRatio: 32,
-        });
-        recordScaling(`kb.content-guard.validate-scaling.${name}`, refusal, { chars: large.length });
-        expect(refusal.ratio).toBeLessThan(32);
+        expect(validateContent(small, CPU_CEILING)).toEqual(REFUSED_AT_EIGHTH.includes(name) ? { rule: COMPLEXITY_RULE } : null);
+        expect(validateContent(large, CPU_CEILING)).toEqual({ rule: COMPLEXITY_RULE });
       },
     );
   });

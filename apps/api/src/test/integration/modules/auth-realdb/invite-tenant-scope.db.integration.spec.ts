@@ -194,13 +194,27 @@ describeMemoryDb('invite acceptance tenant scope (real DB)', () => {
 
     passwordWrites = 0;
     const link = await invite(invitee, tenants.B);
+    const reader = service as unknown as { getUserWithTenantById(id: string): Promise<unknown> };
+    const read = reader.getUserWithTenantById.bind(service);
+    let readers = 0;
+    let release!: () => void;
+    const both = new Promise<void>((resolve) => (release = resolve));
+    const spy = jest.spyOn(reader, 'getUserWithTenantById').mockImplementation(async (userId) => {
+      const found = await read(userId);
+      if (++readers === 2) release();
+      await both;
+      return found;
+    });
+
     const results = await Promise.allSettled([accept(link), accept(link)]);
+    spy.mockRestore();
 
     const fulfilled = results.filter((r) => r.status === 'fulfilled');
     const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
     expect(rejected[0].reason).toBeInstanceOf(BadRequestException);
+    expect((rejected[0].reason as BadRequestException).message).toBe('auth.invite.already_used');
     expect(passwordWrites).toBe(1);
     expect(await statusOf(invitee, tenants.B)).toBe('active');
   });
