@@ -22,10 +22,11 @@ describe('deploy security settings', () => {
 });
 
 /** ALY-404 D-14: passkeys belong to one exact host, the one of the web app; the word "unset" keeps them off. */
+// The host of staging is not public, so it is a secret there: GitHub masks a secret in the logs, never a variable.
 describe.each([
-  ['api-prod.yml', 'allye.app', {}],
-  ['api-hml.yml', 'web.staging.example', { WEB_ORIGIN: 'https://web.staging.example' }],
-])('%s: the host of the passkeys', (file, host, env) => {
+  ['api-prod.yml', 'allye.app', {}, 'PASSKEY_RP_ID', 'vars.PASSKEY_RP_ID'],
+  ['api-hml.yml', 'web.staging.example', { WEB_ORIGIN: 'https://web.staging.example' }, 'PASSKEY_RP_ID_HML', 'secrets.PASSKEY_RP_ID_HML'],
+])('%s: the host of the passkeys', (file, host, env, name, source) => {
   const yml = workflow(file);
   const start = yml.indexOf('- name: Check the passkey host setting');
   const step = start < 0 ? '' : yml.slice(start, yml.indexOf('\n      - name:', start));
@@ -38,7 +39,7 @@ describe.each([
 
   it('comes from the GitHub environment and is sent to the API only when it has a value', () => {
     const lines = settings(yml, 'PASSKEY_RP_ID');
-    expect(lines.filter((line) => line.startsWith('PASSKEY_RP_ID:'))).toEqual(Array(2).fill('PASSKEY_RP_ID: ${{ vars.PASSKEY_RP_ID }}'));
+    expect(lines.filter((line) => line.startsWith('PASSKEY_RP_ID:'))).toEqual(Array(2).fill(`PASSKEY_RP_ID: \${{ ${source} }}`));
     expect(lines.filter((line) => line.includes('set_'))).toEqual(['if [ -n "$PASSKEY_RP_ID" ]; then set_variable PASSKEY_RP_ID "$PASSKEY_RP_ID"; fi']);
     // In the list of the settings that must be there, where "unset" becomes empty.
     expect(yml).toMatch(/for setting in \\\n[^;]*\bPASSKEY_RP_ID\b[^;]*; do/);
@@ -58,7 +59,7 @@ describe.each([
     (value) => {
       const { status, output } = check(value);
       expect(status).toBe(1);
-      expect(output).toMatch(/^::error::PASSKEY_RP_ID must be [^\n]*\n$/);
+      expect(output).toMatch(new RegExp(`^::error::${name} must be [^\\n]*\\n$`));
       if (file === 'api-hml.yml') expect(output).not.toContain(host);
       if (value === 'example') expect(output).not.toContain(value);
     },

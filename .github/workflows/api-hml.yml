@@ -114,13 +114,14 @@ jobs:
           fi
 
       # A passkey works only on the host that made it. So the value is exactly the host of the web app, never a part of it.
+      # It is a secret like the address of the web app, because GitHub does not mask a variable in the log.
       - name: Check the passkey host setting
         env:
-          PASSKEY_RP_ID: ${{ vars.PASSKEY_RP_ID }}
+          PASSKEY_RP_ID: ${{ secrets.PASSKEY_RP_ID_HML }}
           WEB_ORIGIN: ${{ secrets.WEB_ORIGIN_HML }}
         run: |
           if [ "${PASSKEY_RP_ID:-}" != unset ] && [ "${PASSKEY_RP_ID:-}" != "${WEB_ORIGIN#https://}" ]; then
-            echo "::error::PASSKEY_RP_ID must be the host of WEB_ORIGIN_HML, or the word unset"
+            echo "::error::PASSKEY_RP_ID_HML must be the host of WEB_ORIGIN_HML, or the word unset"
             exit 1
           fi
 
@@ -283,7 +284,7 @@ jobs:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           # Host of the passkeys; checked in a step of its own. Storing unset does not remove a value already on Railway: to turn
           # passkeys off, delete it on the Railway service too.
-          PASSKEY_RP_ID: ${{ vars.PASSKEY_RP_ID }}
+          PASSKEY_RP_ID: ${{ secrets.PASSKEY_RP_ID_HML }}
           # Opens sign-up for everybody; true or false. To close it again, store false, not unset.
           SIGNUP_OPEN: ${{ vars.SIGNUP_OPEN }}
           # Daily AI budget: count or enforce.
