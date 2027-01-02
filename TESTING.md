@@ -46,13 +46,13 @@ bun run test:cov                           # coverage (limit 80%), by hand
 
 | Group | Files | What each file gets |
 | --- | --- | --- |
-| `page` | everything else (screens, hooks) | a new jsdom page, modules loaded again |
-| `logic` | first line is `// @vitest-environment node` | no page, modules loaded again |
-| `pure` | same first line, and no `vi`, `globalThis` or environment variables | no page, modules shared |
+| `page` | everything else (screens, hooks) | its own process and jsdom page |
+| `logic` | first line is `// @vitest-environment node` | its own process, no page |
+| `pure` | same first line, and no `vi`, `globalThis` or environment variables | one process and its modules shared, no page; runs last |
 
 - A new `.test.ts` that needs no page starts with `// @vitest-environment node`.
-- The processes are used again for the next file. `src/test/reused-process.ts` puts back globals, timers and spies; a library that
-  keeps state is reset in `src/test/setup.ts`. To check the order: `bun run test --sequence.shuffle.files --sequence.seed=<n>`.
+- `src/test/clean-up.ts` stops the timers a file leaves running and makes `vi.restoreAllMocks()` also reset every `vi.fn()`.
+  To check the order: `bun run test --sequence.shuffle.files --sequence.seed=<n>`.
 - A test never sleeps. Use `waitFor` or `findBy`, or for a debounce `startRunningClock()` and `passTime(ms)`.
 - After an upgrade of jsdom run `src/test/__tests__/fast-computed-style.test.ts`.
 
