@@ -295,28 +295,28 @@ describe('ALY-30.2 sensitive pairs anywhere in a string', () => {
 
   const big = 50_000;
   // each shape is built for a size n so the same shape runs at n and at n / 8
-  const shapes: Array<[string, (n: number) => string]> = [
-    ['key, =, long & run, whitespace', (n) => 'a=' + '&'.repeat(n) + ' '],
-    ['sensitive key, =, long & run, whitespace', (n) => 'token=' + '&'.repeat(n) + ' '],
-    ['long key-char run without =', (n) => 'a'.repeat(n)],
-    ['long key-char run with - and _ without =', (n) => 'to_ken-'.repeat(Math.floor(n / 7) + 1)],
-    ['token= repeated', (n) => 'token='.repeat(Math.floor(n / 6) + 1)],
-    ['= repeated', (n) => '='.repeat(n)],
-    ['a= repeated', (n) => 'a='.repeat(Math.floor(n / 2))],
-    ['unclosed " after token=', (n) => 'token="' + 'a b '.repeat(Math.floor(n / 4))],
-    ['token= repeated with spaces', (n) => 'token= '.repeat(Math.floor(n / 7) + 1)],
-    ['authorization= repeated', (n) => 'authorization='.repeat(Math.floor(n / 14) + 1)],
-    ['cookie= with long line value', (n) => 'cookie=' + 'a=b; '.repeat(Math.floor(n / 5))],
-    ['compound key db_password= repeated', (n) => 'db_password='.repeat(Math.floor(n / 12) + 1)],
-    ['long a_ run before =', (n) => 'a_'.repeat(Math.floor(n / 2)) + 'password='],
-    ['unclosed " with escapes after token=', (n) => 'token="' + 'a\\" '.repeat(Math.floor(n / 4))],
+  const shapes: Array<[string, (n: number) => string, (input: string) => string]> = [
+    ['key, =, long & run, whitespace', (n) => 'a=' + '&'.repeat(n) + ' ', (input) => input],
+    ['sensitive key, =, long & run, whitespace', (n) => 'token=' + '&'.repeat(n) + ' ', (input) => input],
+    ['long key-char run without =', (n) => 'a'.repeat(n), (input) => input],
+    ['long key-char run with - and _ without =', (n) => 'to_ken-'.repeat(Math.floor(n / 7) + 1), (input) => input],
+    ['token= repeated', (n) => 'token='.repeat(Math.floor(n / 6) + 1), () => 'token=%5BREDACTED%5D'],
+    ['= repeated', (n) => '='.repeat(n), (input) => input],
+    ['a= repeated', (n) => 'a='.repeat(Math.floor(n / 2)), (input) => 'a=' + 'a%3D'.repeat(input.length / 2 - 1)],
+    ['unclosed " after token=', (n) => 'token="' + 'a b '.repeat(Math.floor(n / 4)), () => 'token=%5BREDACTED%5D'],
+    ['token= repeated with spaces', (n) => 'token= '.repeat(Math.floor(n / 7) + 1), (input) => input],
+    ['authorization= repeated', (n) => 'authorization='.repeat(Math.floor(n / 14) + 1), () => 'authorization=%5BREDACTED%5D'],
+    ['cookie= with long line value', (n) => 'cookie=' + 'a=b; '.repeat(Math.floor(n / 5)), () => 'cookie=%5BREDACTED%5D'],
+    ['compound key db_password= repeated', (n) => 'db_password='.repeat(Math.floor(n / 12) + 1), () => 'db_password=%5BREDACTED%5D'],
+    ['long a_ run before =', (n) => 'a_'.repeat(Math.floor(n / 2)) + 'password=', (input) => input + '%5BREDACTED%5D'],
+    ['unclosed " with escapes after token=', (n) => 'token="' + 'a\\" '.repeat(Math.floor(n / 4)), () => 'token=%5BREDACTED%5D'],
   ];
-  test.each(shapes)('AC-07 / NFR-01 %s (>= 50,000 chars) is handled (also at n / 8)', (_name, build) => {
+  test.each(shapes)('AC-07 / NFR-01 %s (>= 50,000 chars) is handled (also at n / 8)', (_name, build, expected) => {
     const input = build(big);
     expect(input.length).toBeGreaterThanOrEqual(big);
     const smaller = build(Math.floor(big / 8));
-    expect(typeof redactSensitive(smaller)).toBe('string');
-    expect(typeof redactSensitive(input)).toBe('string');
+    expect(redactSensitive(smaller)).toBe(expected(smaller));
+    expect(redactSensitive(input)).toBe(expected(input));
   });
 });
 

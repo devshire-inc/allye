@@ -564,10 +564,15 @@ describe("content guard: Markdown-escaped secrets (ALY-54 AC-11, BR-05)", () => 
     });
 
     // each shape at its full size (k = 1) and at 1/8 of it
+    // the shapes whose text renders to a token; no other shape holds a secret
+    const TOKEN_SHAPES = ["ghp escaped underscore repeated", "sk escaped dash repeated", "joiner and escape repeated", "ghp decimal reference repeated"];
+
     it.each(LINEAR_SHAPES)("scans escape- and reference-heavy input: %s", (name, make) => {
       const small = make(1 / 8);
       const large = make(1);
-      for (const found of [scanSecrets(small), scanSecrets(large)]) expect(found === null || typeof found.rule === "string").toBe(true);
+      const secret = TOKEN_SHAPES.includes(name) ? { rule: "secret.api_token" } : null;
+      expect(scanSecrets(small)).toEqual(secret);
+      expect(scanSecrets(large)).toEqual(secret);
       // the full guard answers a verdict without throwing; its own deadline bounds it (duration recorded)
       const guard = timeMs(() => validateContent(large));
       recordMetric(`kb.content-guard.validate.escaped.${name}`, guard.ms, "ms", { context: { chars: large.length } });

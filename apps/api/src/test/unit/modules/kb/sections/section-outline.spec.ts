@@ -107,26 +107,26 @@ describe("plainHeadingText (D-05: inline markup removed, linear, bounded)", () =
     expect(plainHeadingText("x".repeat(5000))).toHaveLength(HEADING_TEXT_MAX_CHARS);
   });
 
-  // each input is built at a size near the 1,000 character bound and at 1/8 of it
+  // each input is built at a size near the 1,000 character bound and at 1/8 of it, with the text expected from each
   it.each([
-    ["backtick runs of growing length", (n: number) => Array.from({ length: n }, (_, i) => "`".repeat((i % 7) + 1)).join(" ").slice(0, n)],
-    ["](", (n: number) => "](".repeat(n / 2)],
-    ["<", (n: number) => "<".repeat(n)],
-    ["[ then ]", (n: number) => "[".repeat(n / 2) + "]".repeat(n / 2)],
-    ["*_", (n: number) => "*_".repeat(n / 2)],
-    ["backslashes", (n: number) => "\\".repeat(n)],
-    ["[a][", (n: number) => "[a][".repeat(n / 4)],
-    ["[a] ", (n: number) => "[a] ".repeat(n / 4)],
-    ["*a ", (n: number) => "*a ".repeat(n / 3)],
-    ["_a_ and ~~", (n: number) => "_a_ ".repeat(n / 4 - n / 48) + "~~".repeat(n / 24)],
-    ["&#", (n: number) => "&#".repeat(n / 2)],
-    ["&amp", (n: number) => "&amp".repeat(n / 4)],
-  ])("handles adversarial input: %s (near the bound and at 1/8)", (_name, make) => {
+    ["backtick runs of growing length", (n: number) => Array.from({ length: n }, (_, i) => "`".repeat((i % 7) + 1)).join(" ").slice(0, n), ["`` ``` ```` ````` `````` ``````` ``` ```` ````` `````` ``````` ` ```` ````` `````` ``````` ` `` ```` `", "`` ``` ```` ````` `````` ``````` ``` ```` ````` `````` ``````` ` ```` ````` `````` ``````` ` `` ````` `````` ``````` ` `` ``` `````` ``````` ` `` ``` ```` ``````` ` `` ``` ```` ````` ` `` ``` ```` ```"]],
+    ["](", (n: number) => "](".repeat(n / 2), ["](".repeat(60), "](".repeat(100)]],
+    ["<", (n: number) => "<".repeat(n), ["<".repeat(120), "<".repeat(200)]],
+    ["[ then ]", (n: number) => "[".repeat(n / 2) + "]".repeat(n / 2), ["[".repeat(60) + "]".repeat(60), "[".repeat(200)]],
+    ["*_", (n: number) => "*_".repeat(n / 2), ["", ""]],
+    ["backslashes", (n: number) => "\\".repeat(n), ["\\".repeat(60), "\\".repeat(200)]],
+    ["[a][", (n: number) => "[a][".repeat(n / 4), ["a".repeat(15) + "[", "a".repeat(120) + "["]],
+    ["[a] ", (n: number) => "[a] ".repeat(n / 4), ["[a] ".repeat(30).trim(), "[a] ".repeat(50).trim()]],
+    ["*a ", (n: number) => "*a ".repeat(n / 3), ["*a ".repeat(40).trim(), "*a ".repeat(66) + "*a"]],
+    ["_a_ and ~~", (n: number) => "_a_ ".repeat(n / 4 - n / 48) + "~~".repeat(n / 24), ["a ".repeat(27) + "~~".repeat(5), "a ".repeat(100).trim()]],
+    ["&#", (n: number) => "&#".repeat(n / 2), ["&#".repeat(60), "&#".repeat(100)]],
+    ["&amp", (n: number) => "&amp".repeat(n / 4), ["&amp".repeat(30), "&amp".repeat(50)]],
+  ])("handles adversarial input: %s (near the bound and at 1/8)", (_name, make, [fromSmall, fromLarge]) => {
     const small = make(120);
     const large = make(960);
     expect(large.length).toBeLessThanOrEqual(HEADING_RAW_MAX_CHARS);
-    expect(typeof plainHeadingText(small)).toBe("string");
-    expect(typeof plainHeadingText(large)).toBe("string");
+    expect(plainHeadingText(small)).toBe(fromSmall);
+    expect(plainHeadingText(large)).toBe(fromLarge);
   });
 });
 

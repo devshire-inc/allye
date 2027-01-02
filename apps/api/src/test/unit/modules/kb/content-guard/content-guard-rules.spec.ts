@@ -281,13 +281,16 @@ describe("new secret rules (AC-26, D-23)", () => {
     expect(guard.result).toEqual({ rule: verdict });
   });
 
-  // refused by the complexity bound at both sizes (deadline and models give the same rule)
+  // the shapes still refused at 1/8 of the size; the others fit the bound there
+  const REFUSED_AT_EIGHTH = ["sk_live_ repeated", "npm_ repeated", "escaped newlines"];
+
+  // refused by the complexity bound at full size (deadline and models give the same rule)
   it.each(NEW_SHAPES.filter(([, , verdict]) => verdict === COMPLEXITY_RULE))(
-    "refuses the new shapes at full size and at 1/8: %s",
-    (_name, make) => {
+    "refuses the new shapes at full size, pinned verdict at 1/8: %s",
+    (name, make) => {
       const small = make(1 / 8);
       const large = make(1);
-      expect([null, COMPLEXITY_RULE]).toContain(validateContent(small, CPU_CEILING)?.rule ?? null); // 1/8 may fit the bound
+      expect(validateContent(small, CPU_CEILING)).toEqual(REFUSED_AT_EIGHTH.includes(name) ? { rule: COMPLEXITY_RULE } : null);
       expect(validateContent(large, CPU_CEILING)).toEqual({ rule: COMPLEXITY_RULE });
     },
   );

@@ -440,15 +440,15 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
   });
 
   it.each([
-    ["https://", 60_000],
-    ["a://b:", 80_000],
-    ["a://b:c@", 50_000],
-  ])("handles adversarial input: %s repeated (full size and 1/8)", (unit, times) => {
+    ["https://", 60_000, false],
+    ["a://b:", 80_000, false],
+    ["a://b:c@", 50_000, true], // one span over the whole text
+  ])("handles adversarial input: %s repeated (full size and 1/8)", (unit, times, whole) => {
     const small = unit.repeat(times / 8);
     const large = unit.repeat(times);
     for (const text of [small, large]) {
-      expect(Array.isArray(locateCredentialedUrls(text))).toBe(true);
-      expect(Array.isArray(locateCredentialedUrlsIgnoringJoiners(`${text}\u200D`))).toBe(true);
+      expect(locateCredentialedUrls(text)).toEqual(whole ? [{ start: 0, end: text.length }] : []);
+      expect(locateCredentialedUrlsIgnoringJoiners(`${text}\u200D`)).toEqual([]);
     }
   });
 
@@ -473,15 +473,33 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
     ["passwords with a # before an IDN host repeated", (k) => "a://b:c#d@\u30c9 ".repeat(35_000 * k)],
   ];
 
-  it.each(AC12_SHAPES)("handles the AC-12 shapes in every locator and the guard scan: %s (full size and 1/8)", (_name, make) => {
+  // spans the raw locator finds per shape (each 11 characters long); other shapes have none.
+  // For the delimiter shapes the test only requires that every pass completes.
+  const COMPLETION_ONLY = ["@ after a spaced password", "spaced password chain repeated", "@ without a host repeated", "quoted URLs with a quote in the password"];
+  const AC12_SPANS: Record<string, (k: number) => number> = {
+    "mixed password characters repeated": () => 1,
+    "credentialed URL with a ? in the password repeated": (k) => 35_000 * k,
+    "passwords with a # before an IDN host repeated": (k) => 35_000 * k,
+  };
+
+  it.each(AC12_SHAPES)("handles the AC-12 shapes in every locator and the guard scan: %s (full size and 1/8)", (name, make) => {
     const small = `${make(1 / 8)}\u200D\\_`;
     const large = `${make(1)}\u200D\\_`;
-    for (const text of [small, large]) {
-      expect(Array.isArray(locateCredentialedUrls(text))).toBe(true);
-      expect(Array.isArray(locateCredentialedUrlsIgnoringJoiners(text))).toBe(true);
-      expect(Array.isArray(locateCredentialedUrlsAsRendered(text))).toBe(true);
-      const found = scanSecrets(text);
-      expect(found === null || typeof found.rule === "string").toBe(true);
+    for (const [text, k] of [[small, 1 / 8], [large, 1]] as const) {
+      if (COMPLETION_ONLY.includes(name)) {
+        for (const locate of [locateCredentialedUrls, locateCredentialedUrlsIgnoringJoiners, locateCredentialedUrlsAsRendered]) {
+          expect(() => locate(text)).not.toThrow();
+        }
+        expect(() => scanSecrets(text)).not.toThrow();
+        continue;
+      }
+      const count = AC12_SPANS[name]?.(k) ?? 0;
+      const spans = locateCredentialedUrls(text);
+      expect(spans).toHaveLength(count);
+      expect(spans.every((span) => span.end - span.start === 11)).toBe(true);
+      expect(locateCredentialedUrlsIgnoringJoiners(text)).toEqual([]);
+      expect(locateCredentialedUrlsAsRendered(text)).toEqual([]);
+      expect(scanSecrets(text)).toEqual(count > 0 ? { rule: "secret.credentialed_url" } : null);
     }
   });
 });
