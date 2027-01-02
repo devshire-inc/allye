@@ -97,7 +97,7 @@
     "tailwindcss": "^3.4.17",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
-    "vite": "^5.4.19",
+    "vite": "6.4.6",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "^3.2.4",
     "workbox-build": "7.4.1",
