@@ -7,6 +7,7 @@ import {
   INDEX_MEMORIES_LIMIT,
   embeddedTextHash,
 } from '../../../../modules/embeddings/infrastructure/embeddings.repository.js';
+import { TenantEmbeddingCapHttpException } from '../../../../modules/llm/infrastructure/ai-budget.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { MemoryScopeGuard } from '../../../../modules/memories/memory-scope.guard.js';
 
@@ -35,6 +36,7 @@ describe('EmbeddingsController', () => {
 
     embeddingsRepository = {
       searchSimilar: jest.fn(),
+      searchSimilarByText: jest.fn(),
       getMemoriesWithoutEmbedding: jest.fn(),
       updateMemoryEmbedding: jest.fn(),
       updateMemoryEmbeddingV2: jest.fn(),
@@ -159,6 +161,25 @@ describe('EmbeddingsController', () => {
       expect(embeddingsRepository.searchSimilar).toHaveBeenCalledWith(
         'user-1', 'tenant-1', '[]', ['memories'], 5, 0.8, 'v1', ['team-1', 'team-2'],
       );
+    });
+  });
+
+  describe('searchSimilar without a query embedding (ALY-377 AC-10)', () => {
+    it.each([
+      ['the daily AI budget is used up', new TenantEmbeddingCapHttpException(new Date())],
+      ['the provider fails', new Error('provider down')],
+    ])('answers by text when %s', async (_name, error) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const rows = [{ id: 'mem-1', similarity: 0 }];
+      embeddingsService.generateQueryEmbedding.mockRejectedValue(error);
+      embeddingsRepository.searchSimilarByText.mockResolvedValue(rows);
+
+      await expect(controller.searchSimilar(mockReq, { query: 'my words' } as never)).resolves.toEqual(rows);
+
+      expect(embeddingsRepository.searchSimilarByText).toHaveBeenCalledWith('user-1', 'tenant-1', 'my words', ['memories'], 10);
+      expect(embeddingsRepository.searchSimilar).not.toHaveBeenCalled();
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('my words');
+      warn.mockRestore();
     });
   });
 

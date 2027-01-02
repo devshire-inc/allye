@@ -24,10 +24,9 @@ describe("WaitlistRepository.findUserByIdentity", () => {
     const parts: string[] = [...(call[0] as unknown as string[])];
     for (const arg of call.slice(1)) if (arg && typeof arg === "object" && "strings" in arg) parts.push(...(arg as { strings: string[] }).strings);
     const text = parts.join("?").replace(/\s+/g, " ");
-    expect(text).toContain("LIKE");
     expect(text).toContain("'gmail.com', 'googlemail.com'");
-    expect(call.slice(1)).toContain("jane@gmail.com");
-    expect(call.slice(1)).toContain("%@gmail.com");
+    expect(call.slice(1)).toContain("jane");
+    expect(call.slice(1)).toContainEqual(["gmail.com", "googlemail.com"]);
   });
 
   it("nothing found anywhere: null", async () => {
@@ -42,10 +41,15 @@ describe("WaitlistRepository.findUserByIdentity", () => {
     expect(await alias.repo.findUserByIdentity("a@example.com", "a@example.com")).toEqual({ id: "u3", status: "active" });
   });
 
-  it("escapes LIKE wildcards of the domain", async () => {
+  it("looks for every spelling of the domain, and reads in the given transaction", async () => {
     const { repo, queryRaw } = build();
-    await repo.findUserByIdentity("a@a_b.com", "a@a_b.com");
-    expect(queryRaw.mock.calls[0].slice(1)).toContain("%@a\\_b.com");
+    const tx = build();
+    await repo.findUserByIdentity("a@googlemail.com", "a@googlemail.com", tx.prisma as never);
+    await repo.findUserByIdentity("a@xn--bcher-kva.example", "a@xn--bcher-kva.example", tx.prisma as never);
+    await repo.findUserByIdentity("a@a_b.com", "a@a_b.com", tx.prisma as never);
+    expect(tx.queryRaw.mock.calls.map((call) => call[1])).toEqual([["gmail.com", "googlemail.com"], ["xn--bcher-kva.example", "bücher.example"], ["a_b.com"]]);
+    expect(tx.prisma.user.findFirst).toHaveBeenCalledTimes(3);
+    expect(queryRaw).not.toHaveBeenCalled();
   });
 
   it("the exact lookup takes _ and % as letters, not as wildcards (ALY-94)", async () => {

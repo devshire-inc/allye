@@ -1,4 +1,4 @@
-import { AlphaSettingsSeeder, DEFAULT_WAVE_CAP, getDiscordInviteUrl, parseWaveCapSeed, readWaveCapSeed } from '../../../../access/gate/gate.config.js';
+import { AlphaSettingsSeeder, DEFAULT_WAVE_CAP, getDiscordInviteUrl, parseWaveCapSeed, readSignupSettings, readWaveCapSeed } from '../../../../access/gate/gate.config.js';
 import { LoggerService } from '../../../../common/logging/logger.service.js';
 
 const cfg = (values: Record<string, unknown>) => ({ get: (k: string) => values[k] }) as any;
@@ -78,5 +78,49 @@ describe('AlphaSettingsSeeder', () => {
     const prisma = { $executeRaw: jest.fn().mockRejectedValue(new Error('relation missing')) };
     await expect(new AlphaSettingsSeeder(prisma as any, cfg({})).onModuleInit()).resolves.toBeUndefined();
     expect(err).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('readSignupSettings (ALY-377)', () => {
+  const before = process.env.ALLYE_DEPLOYMENT;
+  afterEach(() => {
+    if (before === undefined) delete process.env.ALLYE_DEPLOYMENT;
+    else process.env.ALLYE_DEPLOYMENT = before;
+  });
+  const CLOUD = {
+    SIGNUP_OPEN: 'true',
+    CHALLENGE_PAGE_URL: 'https://check.example.test/',
+    TURNSTILE_SECRET_KEY: 's',
+    SIGNUP_DAILY_MAX_PER_ADDRESS: '1',
+    SIGNUP_DAILY_MAX_PER_NETWORK: '2',
+    SIGNUP_DAILY_MAX_PER_DOMAIN: ' 3 ',
+    SIGNUP_DAILY_MAX_TOTAL: '0',
+  };
+
+  it.each([undefined, '', 'false', '1', 'yes', 'ture'])('%j is closed, and nothing else is needed (BR-01)', (value) => {
+    expect(readSignupSettings({ SIGNUP_OPEN: value })).toEqual({ open: false, limits: null });
+  });
+
+  it('open in the cloud with everything it needs', () => {
+    expect(readSignupSettings(CLOUD)).toEqual({ open: true, limits: { address: 1, network: 2, domain: 3, total: 0 } });
+    expect(readSignupSettings({ ...CLOUD, SIGNUP_OPEN: ' TRUE ' }).open).toBe(true);
+  });
+
+  it.each([
+    ['no human check', { CHALLENGE_PAGE_URL: '', TURNSTILE_SECRET_KEY: '' }, 'SIGNUP_OPEN needs CHALLENGE_PAGE_URL'],
+    ['half a human check', { TURNSTILE_SECRET_KEY: '' }, 'must be set together'],
+    ['our own mail off', { AUTH_OWN_MAIL_ENABLED: 'false' }, 'AUTH_OWN_MAIL_ENABLED to be on'],
+    ['legacy provider tokens on', { AUTH_LEGACY_SUPABASE_TOKENS_ENABLED: 'true' }, 'AUTH_LEGACY_SUPABASE_TOKENS_ENABLED to be off'],
+    ['no limit for all', { SIGNUP_DAILY_MAX_TOTAL: undefined }, 'SIGNUP_DAILY_MAX_TOTAL'],
+    ['a limit that is no number', { SIGNUP_DAILY_MAX_PER_ADDRESS: 'many' }, 'SIGNUP_DAILY_MAX_PER_ADDRESS'],
+    ['a negative limit', { SIGNUP_DAILY_MAX_PER_DOMAIN: '-1' }, 'SIGNUP_DAILY_MAX_PER_DOMAIN'],
+  ])('stops the start when open in the cloud with %s (AC-04)', (_name, change, message) => {
+    expect(() => readSignupSettings({ ...CLOUD, ...change })).toThrow(message);
+  });
+
+  it('a self-hosted server opens without a check and without limits (AC-14)', () => {
+    process.env.ALLYE_DEPLOYMENT = 'self_hosted';
+    expect(readSignupSettings({ SIGNUP_OPEN: 'true' })).toEqual({ open: true, limits: null });
+    expect(readSignupSettings({})).toEqual({ open: false, limits: null });
   });
 });

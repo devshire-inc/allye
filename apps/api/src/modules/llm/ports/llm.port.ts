@@ -28,11 +28,11 @@ export interface LlmCallContext {
   userId?: string;
   requestId?: string;
   /**
-   * true for system work that can wait (backfill, relocation): when the
-   * per-tenant embeddings cap is enforced it is deferred, not answered with 429.
+   * true for system work that can wait (backfill, relocation, indexing): without AI budget it is deferred,
+   * not answered with 429.
    */
   background?: boolean;
-  /** Short label of the calling feature, used only to name it in cap logs and errors. */
+  /** Short label of the calling feature. */
   caller?: string;
 }
 

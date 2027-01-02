@@ -1,13 +1,12 @@
 /**
- * Per-tenant fairness and spend guards for the LLM gateway (ALY-37 AC-10,
- * AC-21). Both are PROCESS-LOCAL (per instance) and in memory.
+ * Per-tenant fairness guard for the LLM gateway (ALY-37 AC-10), PROCESS-LOCAL (per instance) and in memory. The daily
+ * budget is in ai-budget.ts.
  */
 import { LimiterError, type LimiterHandle } from "./rate-limiter.js";
 
 /**
  * Shared bucket for calls that carry no tenant id. Fail CLOSED: missing data
- * is never an exemption, so context-less calls are capped (quota) and charged
- * (spend cap) as one pseudo tenant. If system jobs ever need an exemption it
+ * is never an exemption, so context-less calls are capped as one pseudo tenant. If system jobs ever need an exemption it
  * must be an explicit opt-in on the call, not the absence of an id.
  */
 export const UNTENANTED = "__untenanted__";
@@ -69,55 +68,5 @@ export class TenantQuota {
         else this.held.set(k, cur);
       },
     };
-  }
-}
-
-/**
- * Per-tenant daily spend cap in USD, reset at the UTC day change. Soft cap:
- * checked before a call and charged after it, so calls already in flight can
- * overshoot by their own cost. A null/non-finite cost (direct Gemini does not
- * report one) counts nothing, so the cap is only meaningful for OpenRouter.
- * A cap <= 0 disables the guard. Context-less calls share the UNTENANTED
- * bucket. Success-only and in memory: it resets on restart.
- */
-export class DailySpendCap {
-  private day = "";
-  private readonly spent = new Map<string, number>();
-
-  constructor(
-    private readonly capUsd: number,
-    private readonly now: () => number = Date.now,
-  ) {}
-
-  get enabled(): boolean {
-    return this.capUsd > 0;
-  }
-
-  private roll(): void {
-    const day = new Date(this.now()).toISOString().slice(0, 10);
-    if (day !== this.day) {
-      this.day = day;
-      this.spent.clear();
-    }
-  }
-
-  isExceeded(tenantId: string | undefined): boolean {
-    if (!this.enabled) return false;
-    this.roll();
-    return (this.spent.get(bucket(tenantId)) ?? 0) >= this.capUsd;
-  }
-
-  /** Amount recorded today for a tenant (the caller must pass a real tenant id). */
-  usage(tenantId: string): number {
-    this.roll();
-    return this.spent.get(bucket(tenantId)) ?? 0;
-  }
-
-  record(tenantId: string | undefined, costUsd: number | null | undefined): void {
-    if (!this.enabled) return;
-    if (typeof costUsd !== "number" || !Number.isFinite(costUsd) || costUsd <= 0) return;
-    this.roll();
-    const b = bucket(tenantId);
-    this.spent.set(b, (this.spent.get(b) ?? 0) + costUsd);
   }
 }

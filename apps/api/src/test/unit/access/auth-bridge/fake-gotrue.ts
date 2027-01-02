@@ -319,8 +319,13 @@ export class MemoryBridgeStore {
     row.attempts += 1;
     return row.attempts;
   }
-  async hit(kind: string, key: string, windowMs: number, limit: number) {
+  async count(kind: string, key: string): Promise<number> {
+    return this.live(kind, key)?.attempts ?? 0;
+  }
+  /** `tx.undo`: what a failed transaction of the test takes back. */
+  async hit(kind: string, key: string, windowMs: number, limit: number, tx?: { undo?: Array<() => void> }) {
     const live = this.live(kind, key);
+    tx?.undo?.push(() => void (live ? (live.attempts -= 1) : this.rows.delete(`${kind}|${key}`)));
     if (!live) {
       this.rows.set(`${kind}|${key}`, { kind, id: key, userId: null, payload: null, attempts: 1, expiresAt: Date.now() + windowMs });
       return { count: 1, allowed: 1 <= limit };
@@ -525,13 +530,13 @@ export function buildSessionHarness(gotrue: FakeGoTrue, flags: { ownMail: boolea
     tickets,
     config,
   );
-  // The social gate is not under test here: no flags, queued for any unknown email.
+  // The social gate is not under test here.
   const socialGateStub = {
-    computeFlags: jest.fn(async () => ({ emailVerified: false, provider: null, githubOldEnough: null, createdHere: false })),
+    computeFlags: jest.fn(() => ({ emailVerified: false, provider: null, createdHere: false })),
     deriveName: jest.fn(() => 'user'),
-    resolveUnknown: jest.fn(async () => ({ outcome: 'queued', message: 'queued' })),
+    resolveUnknown: jest.fn(async () => ({ outcome: 'terms_required' })),
   };
   const mfaBridge = new MfaBridgeService(tickets, supabase);
-  const oauth = new OAuthBridgeService(store as never, supabase, prisma as never, authentication, socialGateStub as never, { peekEntryId: jest.fn() } as never);
+  const oauth = new OAuthBridgeService(store as never, supabase, prisma as never, authentication, socialGateStub as never);
   return { supabase, authentication, mfaBridge, tickets, oauth, store, prisma };
 }

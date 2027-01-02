@@ -1,5 +1,6 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { Prisma } from '@prisma/client';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { EncryptionService } from '../../common/security/encryption.service.js';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -186,18 +187,19 @@ export class AuthBridgeStore {
   /**
    * Fixed-window counter in one atomic upsert: the first hit opens a window of `windowMs`, later hits inside it
    * add one. `allowed` is `count <= limit`. Used for mail caps, MFA-failure counts
-   * and the limits of sign-in codes.
+   * and the limits of sign-in codes and new accounts. With `tx` it counts inside that transaction and is undone with it.
    */
   async hit(
     kind: 'mail_cap' | 'mfa_lock' | 'code_limit',
     key: string,
     windowMs: number,
     limit: number,
+    tx?: Prisma.TransactionClient,
   ): Promise<{ count: number; allowed: boolean }> {
     const window = ttlOf(windowMs);
     return this.guard(async () => {
-      await this.sweepExpired();
-      const rows = await this.prisma.$queryRaw<Array<{ attempts: number }>>`
+      if (!tx) await this.sweepExpired();
+      const rows = await (tx ?? this.prisma).$queryRaw<Array<{ attempts: number }>>`
         INSERT INTO public.auth_bridge_entry (id, kind, user_id, payload, attempts, expires_at, created_at)
         VALUES (${key}, ${kind}, NULL, NULL, 1,
                 (now() AT TIME ZONE 'utc') + ${window} * interval '1 millisecond', now() AT TIME ZONE 'utc')
@@ -213,6 +215,16 @@ export class AuthBridgeStore {
       if (rows.length === 0) throw new Error('key belongs to another kind');
       const count = Number(rows[0].attempts);
       return { count, allowed: count <= limit };
+    });
+  }
+
+  /** The count of a `hit` window that is still open, without adding to it; 0 when there is none. */
+  async count(kind: 'mail_cap' | 'mfa_lock' | 'code_limit', key: string): Promise<number> {
+    return this.guard(async () => {
+      const rows = await this.prisma.$queryRaw<Array<{ attempts: number }>>`
+        SELECT attempts FROM public.auth_bridge_entry
+        WHERE id = ${key} AND kind = ${kind} AND expires_at > (now() AT TIME ZONE 'utc')`;
+      return Number(rows[0]?.attempts ?? 0);
     });
   }
 

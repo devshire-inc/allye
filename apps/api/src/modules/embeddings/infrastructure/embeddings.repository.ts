@@ -582,6 +582,43 @@ export class EmbeddingsRepository {
   }
 
   /**
+   * `searchSimilar` without a query vector (ALY-377 AC-10): the query text in
+   * the title or the content, as the memory list matches it, under the same
+   * visibility. Nothing was compared, so `similarity` is 0.
+   */
+  async searchSimilarByText(
+    userId: string,
+    tenantId: string,
+    query: string,
+    tables: SearchableTable[],
+    limit: number = 10,
+  ): Promise<SimilarityResult[]> {
+    assertTenantId(tenantId);
+    const text = query.trim();
+    if (!text || !tables.includes(SearchableTable.MEMORIES)) return [];
+    const like = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+    return this.prisma.$queryRaw<SimilarityResult[]>(
+      Prisma.sql`
+      SELECT
+        m.id,
+        'memories' as table,
+        COALESCE(m.title, 'Untitled') as title,
+        LEFT(m.content, 500) as content,
+        char_length(m.content) as content_length,
+        m.sector,
+        m.scope,
+        0::float8 as similarity
+      FROM memories m
+      WHERE ${buildVisibilityFragment(userId, [], tenantId, "m", { includeInvalidated: false })}
+        AND m.archived_at IS NULL
+        AND (m.title ILIKE ${like} OR m.content ILIKE ${like})
+      ORDER BY m.priority_score DESC, m.last_accessed DESC, m.id ASC
+      LIMIT ${limit}
+    `,
+    );
+  }
+
+  /**
    * Vector write of a memory (ALY-36.11, AC-15/16/34). The ACTOR comes first
    * and is part of the WHERE (`user_id = actor`): nobody can write the vector
    * of a row they did not author, whatever id they hold. A staleness guard is

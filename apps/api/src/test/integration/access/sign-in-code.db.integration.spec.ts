@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { Client } from 'pg';
 import { AuthBridgeStore } from '../../../access/auth-bridge/auth-bridge.store.js';
 import { BRIDGE_KINDS } from '../../../access/auth-bridge/auth-bridge.types.js';
+import { ChallengeService } from '../../../access/challenge/challenge.service.js';
 import { KnownDeviceService } from '../../../access/sign-in-code/known-device.service.js';
 import { SignInCodeService } from '../../../access/sign-in-code/sign-in-code.service.js';
 import { EncryptionService } from '../../../common/security/encryption.service.js';
@@ -36,7 +37,7 @@ describeDb('sign-in codes on PostgreSQL (ALY-373)', () => {
     await prisma.$connect();
     const store = new AuthBridgeStore(prisma, encryption, config);
     const devices = new KnownDeviceService(store, prisma);
-    instances.push({ prisma, devices, codes: new SignInCodeService(store, prisma, config, devices) });
+    instances.push({ prisma, devices, codes: new SignInCodeService(store, prisma, config, devices, new ChallengeService(null)) });
   }
 
   beforeAll(async () => {

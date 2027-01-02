@@ -12,6 +12,7 @@ import {
   EmbeddingVersionUnavailableError,
   type EmbeddingPort,
 } from "../../../../modules/llm/ports/embedding.port.js";
+import { TenantEmbeddingCapHttpException } from "../../../../modules/llm/infrastructure/ai-budget.js";
 import { LoggerService } from "../../../../common/logging/logger.service.js";
 
 /**
@@ -46,7 +47,8 @@ describe("KbEmbeddingBridgeAdapter (ALY-48 BR-02, AC-09)", () => {
     expect(port.embedDocument).toHaveBeenCalledWith("hello", {
       version: "v2",
       signal,
-      context: { tenantId: "tenant-1" },
+      // without AI budget the page waits for the next day (ALY-377 AC-13)
+      context: { tenantId: "tenant-1", background: true },
     });
     expect(port.embedDocuments).not.toHaveBeenCalled();
     expect(port.embedQuery).not.toHaveBeenCalled();
@@ -71,6 +73,8 @@ describe("KbEmbeddingBridgeAdapter (ALY-48 BR-02, AC-09)", () => {
     ["RateLimited tenant_quota", new EmbeddingError("RateLimited", { reason: "tenant_quota" }), "rate_limited", undefined],
     ["EmbeddingVersionUnavailableError", new EmbeddingVersionUnavailableError("v2"), "version_unavailable", undefined],
     ["NotConfigured", new EmbeddingError("NotConfigured", { reason: "missing_api_key" }), "version_unavailable", undefined],
+    ["RateLimited tenant_daily_cap (a page)", new EmbeddingError("RateLimited", { reason: "tenant_daily_cap", retryAfterMs: 9000 }), "rate_limited", 9000],
+    ["AI_BUDGET_REACHED (a search goes on with text)", new TenantEmbeddingCapHttpException(new Date()), "unavailable", undefined],
     ["Unavailable", new EmbeddingError("Unavailable", { httpStatus: 503 }), "unavailable", undefined],
     ["Timeout", new EmbeddingError("Timeout"), "unavailable", undefined],
     ["Aborted", new EmbeddingError("Aborted"), "unavailable", undefined],

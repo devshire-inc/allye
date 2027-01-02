@@ -60,6 +60,8 @@ const STEPS: readonly Step[] = [
   { model: "SseEvent", run: (tx, ids) => tx.sseEvent.deleteMany({ where: { tenant_id: { in: ids } } }) },
   { model: "UsageLog", run: (tx, ids) => tx.usageLog.deleteMany({ where: { tenant_id: { in: ids } } }) },
   { model: "UsageMeter", run: (tx, ids) => tx.usageMeter.deleteMany({ where: { tenant_id: { in: ids } } }) },
+  // By organization id only: the shared rows of the free organizations never shrink
+  { model: "AiUsageDaily", run: (tx, ids) => tx.aiUsageDaily.deleteMany({ where: { scope: { in: ids } } }) },
   { model: "AuditConfig", run: (tx, ids) => tx.auditConfig.deleteMany({ where: { tenant_id: { in: ids } } }) },
   { model: "Source", run: (tx, ids) => tx.source.deleteMany({ where: { tenant_id: { in: ids } } }) },
   { model: "TenantSettings", run: (tx, ids) => tx.tenantSettings.deleteMany({ where: { tenant_id: { in: ids } } }) },

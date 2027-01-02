@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { ConfigService } from "@nestjs/config";
 import { LoggerService } from "../../../../common/logging/logger.service.js";
 import type { ChunkDraft } from "../../../../modules/kb/search/chunker.js";
-import { EmbedStep, KB_EMBED_DAILY_BUDGET, KB_EMBED_TICK_BUDGET_MS, KB_EMBED_VERSION_RETRY_MS } from "../../../../modules/kb/search/embed.step.js";
+import { EmbedStep, KB_EMBED_DAILY_BUDGET, KB_EMBED_PAUSE_MAX_MS, KB_EMBED_TICK_BUDGET_MS, KB_EMBED_VERSION_RETRY_MS } from "../../../../modules/kb/search/embed.step.js";
 import { KB_BACKLOG_COUNT_CAP, KB_MARK_BATCH_PAGES, KbChunksRepository } from "../../../../modules/kb/search/infrastructure/kb-chunks.repository.js";
 import { KbEmbeddingStateRepository } from "../../../../modules/kb/search/infrastructure/kb-embedding-state.repository.js";
 import { KbTenantSettingsRepository } from "../../../../modules/kb/search/infrastructure/kb-tenant-settings.repository.js";
@@ -58,7 +58,7 @@ interface FakeChunk {
   headingIndex?: number | null;
 }
 type Target = { model: string; dimensions: number };
-type HeldArg = (Target & { budget: number }) | null;
+type HeldArg = (Target & { budget: number; pausedTenants?: readonly string[] }) | null;
 type Behavior = (index: number, text: string, o: KbEmbedOptions) => KbEmbedding | Promise<KbEmbedding>;
 
 const vec = (n = DIMS) => Array.from({ length: n }, () => 0.5);
@@ -88,7 +88,8 @@ function createWorld(env: Record<string, string | undefined> = { KB_EMBEDDING_VE
   const heldSql = (p: FakePage, held: HeldArg, max: number): boolean | null => {
     if (!held || p.deletedAt) return false;
     const s = settings.get(p.tenantId);
-    if (!s || !s.enabled || s.day !== clock.day || s.used < held.budget) return false;
+    const spent = s !== undefined && s.enabled && s.day === clock.day && s.used >= held.budget;
+    if (!spent && !held.pausedTenants?.includes(p.tenantId)) return false;
     const rows = state.chunks.filter((c) => c.pageId === p.id && c.tenantId === p.tenantId);
     if (rows.some((c) => c.pageRevision !== p.revision) || !rows.some((c) => needs(c, held))) return false;
     const stamped = p.attempts !== 0 ? false : p.stamp === null || p.dirtyAt === null ? null : p.stamp === p.dirtyAt;
@@ -522,6 +523,40 @@ describe("embed step failures (AC-02)", () => {
     w.setBehavior(() => ok());
     await w.service.processBatch([{ tenantId: "t1", pageId: "a1" }, { tenantId: "t1", pageId: "a2" }]);
     expect([a1.dirtyAt, a2.dirtyAt]).toEqual([null, null]);
+  });
+
+  it("ALY-377 AC-11: a refusal longer than a tick keeps the tenant paused across ticks; its written pages leave the selection, a new mark does not", async () => {
+    const w = createWorld();
+    const day = jest.spyOn(Date, "now").mockReturnValue(1_000_000_000_000);
+    const clock = (ms: number) => day.mockReturnValue(1_000_000_000_000 + ms);
+    w.addPage("a1", 2);
+    w.setBehavior(() => {
+      throw new KbEmbedError("rate_limited", 6 * 3_600_000); // the daily budget: hours until it starts again
+    });
+    const tick = async () => {
+      const batch = await w.service.selectBatch({ tx: 1 } as never);
+      await w.service.processBatch(batch);
+      return batch.map((c) => c.pageId);
+    };
+    expect(await tick()).toEqual(["a1"]);
+    expect(w.calls).toHaveLength(1);
+
+    clock(60_000);
+    const late = w.addPage("a2", 2); // no chunks yet: still selected, so the text search finds it
+    expect(await tick()).toEqual(["a2"]);
+    expect(w.chunksOf("a2")).toHaveLength(2);
+    expect([w.calls.length, late.attempts, late.dirtyAt]).toEqual([1, 0, DIRTY_1]); // no port call, no attempt
+    clock(120_000);
+    expect(await tick()).toEqual([]);
+    expect(await w.service.dirtyStats()).toMatchObject({ dirtyPages: 2, heldPages: 2 });
+
+    // the pause ends after 15 minutes at most, not at the end of the refusal
+    clock(KB_EMBED_PAUSE_MAX_MS - 1);
+    expect(await tick()).toEqual([]);
+    clock(KB_EMBED_PAUSE_MAX_MS);
+    w.setBehavior(() => ok());
+    expect(await tick()).toEqual(["a1", "a2"]);
+    expect([w.embeddedOf("a1"), w.embeddedOf("a2")]).toEqual([2, 2]);
   });
 
   it("reject_dimension: a 1536-dim result is not stored, logs an error without text, and counts an attempt", async () => {
@@ -1320,6 +1355,13 @@ describe("SQL of the embed step (C4, C5, C6, C8)", () => {
     expect(held2).not.toBeNull();
     expect(values[Number(held2![1]) - 1]).toBe(8); // the attempts cap: exhausted pages are never held
     expect(values).toEqual(expect.arrayContaining([5000, MODEL, DIMS]));
+  });
+
+  it("ALY-377 AC-11: a paused tenant counts as one that spent its budget, and only in the first condition", async () => {
+    const { log, db } = recorder();
+    await new KbChunksRepository().listCandidates(db as never, { perTenant: 5, perTick: 20, maxAttempts: 8, backoffBaseSeconds: 30, backoffCapSeconds: 3600 }, { ...held, pausedTenants: ["t8", "t9"] });
+    expect(log[0].sql).toMatch(/AND \(EXISTS \(SELECT 1 FROM kb_tenant_settings s WHERE .*? >= \$\d+::int\) OR p\.tenant_id = ANY\(\$\d+::text\[\]\)\) AND \(\(p\.index_attempts = 0/);
+    expect(log[0].values).toContainEqual(["t8", "t9"]);
   });
 
   it("dirtyStats excludes held pages from the oldest age and returns heldPages (::int)", async () => {

@@ -1,4 +1,4 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
+import { CallHandler, ExecutionContext, Injectable, NestInterceptor, StreamableFile } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { map } from 'rxjs/operators';
 
@@ -21,6 +21,10 @@ export class ResponseEnvelopeInterceptor<T> implements NestInterceptor<T, any> {
       map((data) => {
         // If the handler returned nothing (manual @Res() response), skip wrapping
         if (data === undefined) {
+          return data;
+        }
+        // A file stream is the whole body: the framework pipes it to the response.
+        if (data instanceof StreamableFile) {
           return data;
         }
         return {

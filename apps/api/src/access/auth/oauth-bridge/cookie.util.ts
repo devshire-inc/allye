@@ -1,10 +1,11 @@
 import type { CookieOptions } from 'express';
 
-/** The browser binding of an OAuth flow (ALY-225 BR-05): an opaque state id, HttpOnly, never readable by the page. */
-export const OB_STATE_COOKIE = 'ob_state';
-
-/** The API global prefix (`api`) plus the callback route: the cookie is sent to the callback only. */
-export const OB_STATE_COOKIE_PATH = '/api/auth/oauth/callback';
+/**
+ * The browser binding of an OAuth flow (ALY-225 BR-05): an opaque state id, HttpOnly, never readable by the page. Browsers take
+ * a `__Host-` cookie only from this host itself, never from another one of the domain; it needs Secure, `Path=/` and no Domain.
+ */
+export const OB_STATE_COOKIE = '__Host-ob_state';
+export const OB_STATE_COOKIE_PATH = '/';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 
