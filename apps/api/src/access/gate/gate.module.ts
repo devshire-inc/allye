@@ -10,9 +10,9 @@ import { UsersRepository } from '../../modules/users/infrastructure/users.reposi
 import { RedeemService } from './redeem.service.js';
 import { AccessController } from './access.controller.js';
 import { DisposableDomains } from './disposable-domains.js';
-import { AlphaSettingsSeeder } from './gate.config.js';
+import { AlphaSettingsSeeder, SIGNUP_SETTINGS, readSignupSettings } from './gate.config.js';
+import { SignupGateService } from './signup-gate.service.js';
 import { WaitlistGateService } from './waitlist-gate.service.js';
-import { GithubAgeService } from './github-age.service.js';
 import { OrphanGotrueCleanup } from './orphan-gotrue.cleanup.js';
 import { SocialGateService } from './social-gate.service.js';
 import { SocialCompleteService } from './social-complete.service.js';
@@ -25,7 +25,8 @@ import { InviteCodesService } from './invite-codes.service.js';
  * Gated alpha access (ALY-243). PrismaService (DatabaseModule) is global. WaitlistModule imports this module (the
  * post-response processor calls WaitlistGateService); this module must not import WaitlistModule.
  * ACCESS_MAIL_PORT is bound to AccessMailDispatcher (ALY-243.3), which also runs the minute poller (@Cron) and
- * exposes sendWelcome for the redeem flow.
+ * exposes sendWelcome for the redeem flow. SocialCompleteService gets AuthenticationService from AuthModule, which is global
+ * and imports this module.
  */
 @Module({
   imports: [AuthBridgeModule, TermsModule, MailModule],
@@ -40,7 +41,8 @@ import { InviteCodesService } from './invite-codes.service.js';
     DisposableDomains,
     WaitlistGateService,
     AccessMailDispatcher,
-    GithubAgeService,
+    { provide: SIGNUP_SETTINGS, useFactory: () => readSignupSettings() },
+    SignupGateService,
     OrphanGotrueCleanup,
     SocialGateService,
     SocialCompleteService,
@@ -48,6 +50,6 @@ import { InviteCodesService } from './invite-codes.service.js';
     InviteCodesService,
     { provide: ACCESS_MAIL_PORT, useExisting: AccessMailDispatcher },
   ],
-  exports: [AccessMailDispatcher, AccessLinkService, RedeemService, WaitlistGateService, WaveCapacityService, DisposableDomains, GithubAgeService, SocialGateService],
+  exports: [AccessMailDispatcher, AccessLinkService, RedeemService, WaitlistGateService, WaveCapacityService, DisposableDomains, SocialGateService, SignupGateService],
 })
 export class GateModule {}

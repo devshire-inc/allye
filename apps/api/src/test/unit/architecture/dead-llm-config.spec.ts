@@ -81,6 +81,8 @@ const NON_SECRET_PASSTHROUGH = [
   'DISCORD_INVITE_URL',
   // ALY-377: the page of the human check, read by the challenge service.
   'CHALLENGE_PAGE_URL',
+  // ALY-377: opens sign-up, read by gate.config.
+  'SIGNUP_OPEN',
 ];
 
 /**
@@ -96,6 +98,10 @@ const LIMITS = [
   'LLM_TENANT_MAX_SHARE',
   'LLM_TENANT_DAILY_SPEND_CAP_USD',
   'ALPHA_WAVE_CAP',
+  'SIGNUP_DAILY_MAX_PER_ADDRESS',
+  'SIGNUP_DAILY_MAX_PER_NETWORK',
+  'SIGNUP_DAILY_MAX_PER_DOMAIN',
+  'SIGNUP_DAILY_MAX_TOTAL',
 ];
 
 /**

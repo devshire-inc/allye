@@ -87,10 +87,12 @@ export class OAuthBridgeController {
   @Post('exchange')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Redeem the one-time code with the PKCE verifier; same payload as POST /auth/login (joinPass included), or queued / terms_required for an email with no account' })
-  @ApiResponse({ status: 400, description: 'OAUTH_CODE_INVALID' })
-  @ApiResponse({ status: 403, description: 'ACCESS_EMAIL_MISMATCH' })
+  @ApiOperation({ summary: 'Redeem the one-time code with the PKCE verifier; same payload as POST /auth/login (joinPass included), or terms_required for an email with no account' })
+  @ApiResponse({ status: 400, description: 'OAUTH_CODE_INVALID, or INTENT_EXPIRED: start again' })
+  @ApiResponse({ status: 403, description: 'SIGNUP_CLOSED or SIGNUP_EMAIL_NOT_ACCEPTED' })
+  @ApiResponse({ status: 409, description: 'SIGNUP_MAILBOX_IN_USE' })
+  @ApiResponse({ status: 429, description: 'SIGNUP_LIMITED' })
   exchange(@Body() body: OAuthExchangeDto, @Req() req: Request & { correlationId?: string }) {
-    return this.oauth.exchange(body.code, body.codeVerifier, req.correlationId, body.inviteLinkToken);
+    return this.oauth.exchange(body.code, body.codeVerifier, req.correlationId, body.inviteLinkToken, req.ip);
   }
 }

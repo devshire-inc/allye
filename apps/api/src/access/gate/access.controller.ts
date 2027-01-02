@@ -1,6 +1,7 @@
-import { Body, Controller, Headers, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { AccessLinkService } from './access-link.service.js';
 import { InspectLinkDto } from './dto/inspect-link.dto.js';
 import { RedeemDto } from './dto/redeem.dto.js';
@@ -52,25 +53,17 @@ export class AccessController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Complete a social signup',
+    summary: 'Finish a sign-up',
     description:
-      'Consumes the single-use intent from the social exchange, checks the terms, and creates the account (or queues the person when the wave is full). The returned code is exchanged at POST /api/auth/oauth/exchange.',
+      'Takes the single-use intent of a proved address (mailed code, Google or GitHub) and the accepted terms, and creates the account. Answers { code } for POST /api/auth/oauth/exchange when the sign-in began with a code challenge, as Google and GitHub always do; otherwise the payload of POST /api/auth/code/verify.',
   })
-  @ApiResponse({ status: 201, description: '{ code }' })
-  @ApiResponse({ status: 200, description: "{ outcome: 'queued', message }" })
+  @ApiResponse({ status: 201, description: '{ code }, or the signed-in session' })
   @ApiResponse({ status: 400, description: 'INTENT_EXPIRED' })
-  @ApiResponse({ status: 409, description: 'TERMS_VERSION_STALE or ACCESS_ALREADY_REDEEMED' })
+  @ApiResponse({ status: 403, description: 'SIGNUP_CLOSED or SIGNUP_EMAIL_NOT_ACCEPTED' })
+  @ApiResponse({ status: 409, description: 'TERMS_VERSION_STALE, ACCESS_ALREADY_REDEEMED or SIGNUP_MAILBOX_IN_USE' })
   @ApiResponse({ status: 422, description: 'TERMS_NOT_ACCEPTED' })
-  async completeSocial(
-    @Body() dto: SocialCompleteDto,
-    @Res({ passthrough: true }) res: { status: (code: number) => unknown },
-    @Headers('user-agent') userAgent?: string,
-  ) {
-    const result = await this.socialComplete.complete(dto, { userAgent: userAgent ?? null });
-    if (result.outcome === 'queued') {
-      res.status(HttpStatus.OK);
-      return result;
-    }
-    return { code: result.code };
+  @ApiResponse({ status: 429, description: 'SIGNUP_LIMITED' })
+  completeSocial(@Body() dto: SocialCompleteDto, @Req() req: Request & { correlationId?: string }, @Headers('user-agent') userAgent?: string) {
+    return this.socialComplete.complete(dto, { ip: req.ip, userAgent: userAgent ?? null, correlationId: req.correlationId });
   }
 }

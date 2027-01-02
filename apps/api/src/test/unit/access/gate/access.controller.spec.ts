@@ -52,15 +52,11 @@ describe('AccessController', () => {
   });
 
   describe('POST social/complete (ALY-247.4)', () => {
-    it('created: 201 with only { code }; queued: forces 200 and returns the queued body', async () => {
-      const complete = jest.fn().mockResolvedValueOnce({ outcome: 'created', code: 'c1' }).mockResolvedValueOnce({ outcome: 'queued', message: 'm' });
+    it('hands over the network address, browser and correlation id, and answers what the service says', async () => {
+      const complete = jest.fn().mockResolvedValueOnce({ code: 'c1' });
       const controller = new AccessController({} as never, {} as never, { complete } as never);
-      const res = { status: jest.fn() };
-      await expect(controller.completeSocial({ intent: 'i' } as never, res, 'UA')).resolves.toEqual({ code: 'c1' });
-      expect(res.status).not.toHaveBeenCalled();
-      await expect(controller.completeSocial({ intent: 'i' } as never, res, 'UA')).resolves.toEqual({ outcome: 'queued', message: 'm' });
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(complete).toHaveBeenCalledWith({ intent: 'i' }, { userAgent: 'UA' });
+      await expect(controller.completeSocial({ intent: 'i' } as never, { ip: '203.0.113.7', correlationId: 'c' } as never, 'UA')).resolves.toEqual({ code: 'c1' });
+      expect(complete).toHaveBeenCalledWith({ intent: 'i' }, { ip: '203.0.113.7', userAgent: 'UA', correlationId: 'c' });
     });
 
     it('is public, 201 by default and throttled 10/min on POST /access/social/complete', () => {

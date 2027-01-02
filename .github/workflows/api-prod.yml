@@ -227,13 +227,16 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           MAIL_REPLY_TO: ${{ vars.MAIL_REPLY_TO }}
-          # Human check before a sign-in code is mailed; off while both hold unset, and the API needs both or none.
+          # Human check before a sign-in code is mailed; the API needs both or none. Storing unset does not remove a value already
+          # on Railway: to turn the check off, delete both on the Railway service.
           CHALLENGE_PAGE_URL: ${{ vars.CHALLENGE_PAGE_URL }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          # Opens sign-up for everybody; true or false. To close it again, store false, not unset.
+          SIGNUP_OPEN: ${{ vars.SIGNUP_OPEN }}
           # Edge proxy shared secret (ALY-200 D-03); optional, one or two comma-separated values.
           EDGE_PROXY_SECRET: ${{ secrets.EDGE_PROXY_SECRET_PROD }}
           # The limits against abuse (ALPHA_WAVE_CAP, LLM_LIMITER_*, LLM_TENANT_*, OPENROUTER_MAX_PRICE_*,
-          # RATE_LIMIT_MAX) are set on the Railway service only (ALY-368 BR-09): no value of them passes through this public repository.
+          # RATE_LIMIT_MAX, SIGNUP_DAILY_MAX_*) are set on the Railway service only (ALY-368 BR-09): no value of them passes through this public repository.
           DISCORD_INVITE_URL: ${{ vars.DISCORD_INVITE_URL }}
         run: |
           set -euo pipefail
@@ -286,7 +289,7 @@ jobs:
             PAT_SCOPE_MODE PAT_REQUIRE_SCOPES TEAM_HEADER_SCOPE AUTH_PASSWORDS_ENDED MAIL_FROM \
             MAIL_REPLY_TO DISCORD_INVITE_URL ENCRYPTION_KEY_PREVIOUS LIVE_REQUEST_NONCE_KEY VAPID_PUBLIC_KEY \
             VAPID_PRIVATE_KEY VAPID_SUBJECT OPENROUTER_API_KEY OPENROUTER_USER_HASH_SALT RESEND_API_KEY \
-            EDGE_PROXY_SECRET CHALLENGE_PAGE_URL TURNSTILE_SECRET_KEY; do
+            EDGE_PROXY_SECRET CHALLENGE_PAGE_URL TURNSTILE_SECRET_KEY SIGNUP_OPEN; do
             if [ -z "$(trim_value "${!setting:-}")" ]; then
               echo "::error::$setting is not in the GitHub environment; store its value there, or the word unset"
               exit 1
@@ -419,6 +422,12 @@ jobs:
             ""|true|false) ;;
             *) echo "::error::AUTH_PASSWORDS_ENDED must be true or false"; exit 1 ;;
           esac
+          signup_open="$(trim_value "$SIGNUP_OPEN")"
+          signup_open="${signup_open,,}"
+          case "$signup_open" in
+            ""|true|false) ;;
+            *) echo "::error::SIGNUP_OPEN must be true or false"; exit 1 ;;
+          esac
 
           # Non-secret values are collected and sent in one call near the end of this step: one call per
           # variable took one to two and a half minutes per deploy, and GitHub bills every minute.
@@ -546,6 +555,7 @@ jobs:
           set_optional_variable MAIL_REPLY_TO "$MAIL_REPLY_TO"
           set_optional_variable DISCORD_INVITE_URL "$DISCORD_INVITE_URL"
           set_optional_variable CHALLENGE_PAGE_URL "$CHALLENGE_PAGE_URL"
+          set_optional_variable SIGNUP_OPEN "$signup_open"
           set_optional_variable EMBEDDING_CANARY_INTERVAL_MS "$EMBEDDING_CANARY_INTERVAL_MS"
           set_optional_variable EMBEDDING_V2_PROVIDER "$EMBEDDING_V2_PROVIDER"
           # Always written (never "optional"): an unset/empty GitHub variable means v1,

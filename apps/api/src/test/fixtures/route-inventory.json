@@ -3447,7 +3447,7 @@
     "sudo": false,
     "skillDistributionToken": false,
     "disposition": "public",
-    "reason": "public: single-use intent bound to the verified provider identity (sealed record, 15 min, consumed atomically); terms checked before the intent is spent; capacity re-checked under the advisory lock; route throttle 10/min; the email comes from the intent, never from the body",
+    "reason": "public: single-use intent bound to the proved address (sealed record, 15 min, consumed atomically); terms checked before the intent is spent; the sign-up gate decides again under the advisory lock; route throttle 10/min; the email comes from the intent, never from the body",
     "coverageId": null
   },
   {

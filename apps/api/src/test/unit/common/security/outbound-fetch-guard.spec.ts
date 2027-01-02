@@ -13,6 +13,7 @@ const HELPER = "common/security/safe-fetch.ts";
 
 /** Fixed-host callers: the host never comes from user input or a third party. */
 const FIXED_HOST_ALLOWLIST: Record<string, string> = {
+  "access/challenge/challenge.service.ts": "challenges.cloudflare.com (fixed constant VERIFY_URL)",
   "modules/skills/skills.service.ts":
     "api.github.com (fixed host); download_url goes through safe-fetch",
   "modules/kb/attachments/supabase-kb-object-storage.ts":

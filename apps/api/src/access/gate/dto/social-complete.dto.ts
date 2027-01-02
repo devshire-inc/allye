@@ -8,7 +8,7 @@ import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
  * versions in the body, which a strict validator (400) would hide. No email field: the intent owns it.
  */
 export class SocialCompleteDto {
-  @ApiProperty({ description: 'Opaque single-use intent returned by the social exchange (outcome terms_required).' })
+  @ApiProperty({ description: 'Opaque single-use intent of a proved address (outcome terms_required).' })
   @IsString()
   @MinLength(1)
   @MaxLength(256)

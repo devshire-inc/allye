@@ -19,7 +19,8 @@ import { WaitlistGateService } from '../../../../access/gate/waitlist-gate.servi
 import { InviteCodesController } from '../../../../access/gate/invite-codes.controller.js';
 import { InviteCodesService } from '../../../../access/gate/invite-codes.service.js';
 import { WaveCapacityService } from '../../../../access/gate/wave-capacity.service.js';
-import { GithubAgeService } from '../../../../access/gate/github-age.service.js';
+import { SignupGateService } from '../../../../access/gate/signup-gate.service.js';
+import { SocialCompleteService } from '../../../../access/gate/social-complete.service.js';
 import { SocialGateService } from '../../../../access/gate/social-gate.service.js';
 import { AuthBridgeModule } from '../../../../access/auth-bridge/auth-bridge.module.js';
 import { AuthenticationService } from '../../../../access/auth/authentication.service.js';
@@ -39,8 +40,9 @@ const prisma = { $executeRaw: jest.fn(async () => 1), $queryRaw: jest.fn(async (
     { provide: SupabaseService, useValue: {} },
     { provide: JwtService, useValue: {} },
     { provide: PatService, useValue: {} },
+    { provide: AuthenticationService, useValue: {} },
   ],
-  exports: [PrismaService, EncryptionService, MailService, SupabaseService, JwtService, PatService],
+  exports: [PrismaService, EncryptionService, MailService, SupabaseService, JwtService, PatService, AuthenticationService],
 })
 class FakeGlobalsModule {}
 
@@ -84,7 +86,7 @@ describe('GateModule boot (DI graph)', () => {
     await moduleRef.close();
   });
 
-  it('resolves GithubAgeService without its @Optional tokens and SocialGateService (ALY-247.3)', async () => {
+  it('resolves the sign-up gate and the services that ask it (ALY-377)', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }), FakeGlobalsModule, GateModule],
     })
@@ -92,12 +94,47 @@ describe('GateModule boot (DI graph)', () => {
       .useValue(prisma)
       .compile();
     await moduleRef.init();
-    const age = moduleRef.get(GithubAgeService);
-    expect(age).toBeInstanceOf(GithubAgeService);
-    // the clock fell back to the system clock: an empty token short-circuits, a call never needs a clock injection
-    expect(await age.isOldEnough({ providerToken: '', identityProviderId: '1' })).toBeNull();
+    expect(moduleRef.get(SignupGateService)).toBeInstanceOf(SignupGateService);
     expect(moduleRef.get(SocialGateService)).toBeInstanceOf(SocialGateService);
+    expect(moduleRef.get(SocialCompleteService)).toBeInstanceOf(SocialCompleteService);
     await moduleRef.close();
+  });
+
+  it('a global module that imports the gate can give it AuthenticationService, as AuthModule does', async () => {
+    const own = [SupabaseService, JwtService, PatService, AuthenticationService];
+    @Global()
+    @Module({ imports: [GateModule], providers: own.map((provide) => ({ provide, useValue: {} })), exports: own })
+    class AuthSideModule {}
+    @Global()
+    @Module({
+      providers: [
+        { provide: PrismaService, useValue: prisma },
+        { provide: EncryptionService, useValue: {} },
+      ],
+      exports: [PrismaService, EncryptionService],
+    })
+    class OtherGlobalsModule {}
+    const moduleRef = await Test.createTestingModule({
+      imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }), OtherGlobalsModule, AuthSideModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+    expect(moduleRef.get(SocialCompleteService, { strict: false })).toBeInstanceOf(SocialCompleteService);
+    await moduleRef.close();
+  });
+
+  it('does not start with sign-up open and no human check', async () => {
+    process.env.SIGNUP_OPEN = 'true';
+    try {
+      const building = Test.createTestingModule({ imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }), FakeGlobalsModule, GateModule] })
+        .overrideProvider(PrismaService)
+        .useValue(prisma)
+        .compile();
+      await expect(building).rejects.toThrow('SIGNUP_OPEN needs CHALLENGE_PAGE_URL');
+    } finally {
+      delete process.env.SIGNUP_OPEN;
+    }
   });
 
   it('lets the OAuth bridge (AuthModule side) inject the social gate and the access link without a DI cycle (ALY-247.3)', async () => {

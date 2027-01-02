@@ -2,39 +2,44 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { EncryptionService } from '../../../../common/security/encryption.service.js';
 import { AuthBridgeStore } from '../../../../access/auth-bridge/auth-bridge.store.js';
+import { InviteService } from '../../../../access/auth/invite.service.js';
 import { PrismaService } from '../../../../database/prisma.service.js';
 import { PRIVACY_VERSION, TERMS_VERSION } from '../../../../config/terms-versions.js';
-import { RedeemService } from '../../../../access/gate/redeem.service.js';
-import { SocialCompleteService } from '../../../../access/gate/social-complete.service.js';
+import { DisposableDomains } from '../../../../access/gate/disposable-domains.js';
+import type { SignupLimits } from '../../../../access/gate/gate.config.js';
 import { OrphanGotrueCleanup } from '../../../../access/gate/orphan-gotrue.cleanup.js';
-import { QUEUED_MESSAGE } from '../../../../access/gate/social-gate.service.js';
-import { WaveCapacityService } from '../../../../access/gate/wave-capacity.service.js';
+import { RedeemService } from '../../../../access/gate/redeem.service.js';
+import { SignupGateService } from '../../../../access/gate/signup-gate.service.js';
+import { SocialCompleteService } from '../../../../access/gate/social-complete.service.js';
 import { WaitlistRepository } from '../../../../access/waitlist/waitlist.repository.js';
 import { UsersRepository } from '../../../../modules/users/infrastructure/users.repository.js';
 import { TermsRepository } from '../../../../modules/terms/infrastructure/terms.repository.js';
 import { TermsService } from '../../../../modules/terms/terms.service.js';
+import { cleanupHookSeeds, createHookSeedTracker, seedUserTenantMembership } from '../hook-credentials-db.harness.js';
 import { describeDb } from '../../modules/projects/projects-db.harness.js';
 
 /**
- * ALY-247.4 AC-06, AC-07, AC-20, AC-21 on real PostgreSQL (ciOnly: skipped locally without OAUTH_DATABASE_URL).
- * Real SocialCompleteService, RedeemService.createAccountTx, repositories, AuthBridgeStore and advisory lock; GoTrue
- * and mail are fakes. Run alone:
+ * ALY-377 AC-01, AC-08, AC-16, AC-17 on real PostgreSQL (ciOnly: skipped locally without OAUTH_DATABASE_URL).
+ * Real sign-up gate, account transaction, repositories, AuthBridgeStore and lock; only the sign-in provider is a fake. Run alone:
  * OAUTH_DATABASE_URL=<url> DATABASE_URL=<url> NODE_ENV=test bunx jest --runInBand --forceExit --testPathPatterns "test/integration/access/gate/social-complete"
  */
+const NO_LIMIT: SignupLimits = { address: 1000, network: 1000, domain: 1000, total: 1000 };
+const IP = '203.0.113.7';
+const CHALLENGE = 'c'.repeat(43);
+const TERMS = { acceptedTerms: true, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION };
+
 // ciOnly
-describeDb('social complete on PostgreSQL (ALY-247.4 AC-06, AC-07, AC-20, AC-21)', () => {
-  let prisma: PrismaService;
-  let store: AuthBridgeStore;
-  let tag: string;
-  let freePlanId: string;
-  let createdPlan = false;
-  let reactivatedPlan = false;
-  let savedCap: number | null = null;
+describeDb('sign-up on PostgreSQL (ALY-377 AC-01, AC-08, AC-16, AC-17)', () => {
+  /** Two API instances on one database. */
+  let first: PrismaService;
+  let second: PrismaService;
+  let createdPlanId: string | undefined;
+  let reactivatedPlanId: string | undefined;
+  let domain: string;
+  let secret: string;
+  /** Provider users: id -> address. */
+  let provider: Map<string, string>;
   const userIds = new Set<string>();
-  const sha = AuthBridgeStore.sha256;
-  const email = () => `social-${tag}@example.com`;
-  const deleted: string[] = [];
-  let gotrueId: string;
 
   class FailingTerms extends TermsService {
     override async record(): Promise<void> {
@@ -42,147 +47,208 @@ describeDb('social complete on PostgreSQL (ALY-247.4 AC-06, AC-07, AC-20, AC-21)
     }
   }
 
-  const build = (failTerms = false) => {
-    const terms = failTerms ? new FailingTerms(new TermsRepository(prisma)) : new TermsService(new TermsRepository(prisma));
-    const waitlist = new WaitlistRepository(prisma);
-    const redeem = new RedeemService(prisma, waitlist, {} as never, {} as never, terms, {} as never, new UsersRepository(prisma), {} as never);
-    const supabase = {
-      validateSupabaseTokenAndGetAal: async () => ({ userId: gotrueId, email: email(), aal: 'aal1' }),
-      deleteUser: async (id: string) => void deleted.push(id),
-    };
-    const tasks: Array<() => Promise<void>> = [];
-    const service = new SocialCompleteService(
-      prisma,
-      waitlist,
-      new WaveCapacityService(prisma),
-      store,
-      terms,
-      supabase as never,
-      { send: async () => undefined } as never,
-      redeem,
-      new OrphanGotrueCleanup(waitlist, supabase as never),
-      (t) => void tasks.push(t),
-    );
-    return { service, tasks };
-  };
-
-  const putIntent = async (intent: string) => {
-    const record = { email: email(), provider: 'google', name: `Social ${tag}`, challenge: 'c'.repeat(43), session: { access_token: 'at', refresh_token: 'rt' } };
-    await store.put({ kind: 'social_intent', id: sha(intent), payload: record, ttlMs: 60_000 });
-    await store.put({ kind: 'social_intent', id: `ie:${store.hmac('social-intent-email', email())}`, payload: { intent: sha(intent) }, ttlMs: 60_000 });
-  };
-  const body = (intent: string) => ({ intent, acceptedTerms: true, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION });
-  const setRoom = async (room: number) => {
-    const used = await prisma.user.count({ where: { status: 'active' } });
-    await prisma.$executeRaw`INSERT INTO public.alpha_settings (singleton, wave_cap) VALUES (true, ${used + room}) ON CONFLICT (singleton) DO UPDATE SET wave_cap = ${used + room}`;
-  };
-  const rows = async () => ({
-    users: await prisma.user.count({ where: { id: gotrueId } }),
-    tenants: await prisma.tenant.count({ where: { user_id: gotrueId } }),
-    terms: await prisma.termsAcceptance.count({ where: { user_id: gotrueId } }),
-  });
-  const entry = async () =>
-    (await prisma.$queryRaw<Array<{ status: string; source: string | null }>>`SELECT status, source FROM public.waitlist_entries WHERE identity_key = ${email()}`)[0];
-
-  beforeAll(async () => {
-    prisma = new PrismaService();
-    await prisma.$connect();
-    const existing = await prisma.plan.findFirst({ where: { name: 'Free' } });
-    if (!existing) {
-      freePlanId = (await prisma.plan.create({ data: { name: 'Free', type: 'free', trial_days: 0, is_active: true } })).id;
-      createdPlan = true;
-    } else {
-      freePlanId = existing.id;
-      if (!existing.is_active) {
-        await prisma.plan.update({ where: { id: existing.id }, data: { is_active: true } });
-        reactivatedPlan = true;
-      }
-    }
-    const saved = await prisma.$queryRaw<Array<{ wave_cap: number }>>`SELECT wave_cap FROM public.alpha_settings WHERE singleton`;
-    savedCap = saved.length ? saved[0].wave_cap : null;
-    const key64 = randomBytes(32).toString('hex');
-    const config = { get: (key: string) => (key === 'ENCRYPTION_KEY' ? key64 : undefined) } as unknown as ConfigService;
+  const build = (limits: SignupLimits | null = NO_LIMIT, options: { prisma?: PrismaService; failTerms?: boolean } = {}) => {
+    const prisma = options.prisma ?? first;
+    const config = { get: (key: string) => (key === 'ENCRYPTION_KEY' ? secret : undefined) } as unknown as ConfigService;
     const encryption = new EncryptionService(config, { log: () => undefined, warn: () => undefined });
     encryption.onModuleInit();
-    store = new AuthBridgeStore(prisma, encryption, config);
+    const store = new AuthBridgeStore(prisma, encryption, config);
+    const terms = new (options.failTerms ? FailingTerms : TermsService)(new TermsRepository(prisma));
+    const repository = new WaitlistRepository(prisma);
+    const users = new UsersRepository(prisma);
+    const supabase = {
+      validateSupabaseTokenAndGetAal: async (id: string) => ({ userId: id, email: provider.get(id), aal: 'aal1' }),
+      findUserIdByEmail: async (email: string) => [...provider].find(([, address]) => address === email)?.[0] ?? null,
+      createConfirmedUser: async ({ id, email }: { id: string; email: string }) => {
+        provider.set(id, email);
+        userIds.add(id);
+        return { id };
+      },
+      createSessionFor: async (id: string) => ({ access_token: id, refresh_token: 'rt' }),
+      deleteAuthUser: async (id: string) => (provider.delete(id) ? 'deleted' : 'not_found'),
+    } as never;
+    const authentication = { getUserWithTenant: async (id: string) => ({ id }), buildLoginResult: async (user: { id: string }) => user } as never;
+    const none = {} as never;
+    const gate = new SignupGateService({ open: true, limits }, repository, DisposableDomains.fromList([]), store, terms);
+    const redeem = new RedeemService(prisma, repository, none, none, terms, none, users, none);
+    const service = new SocialCompleteService(prisma, gate, store, terms, supabase, users, redeem, new OrphanGotrueCleanup(users, supabase), authentication);
+    const finish = async (email: string, ip = IP) => {
+      const { intent } = await gate.openIntent({ email });
+      return (await service.complete({ intent, ...TERMS }, { ip, userAgent: 'jest/1' })) as unknown as { id: string };
+    };
+    const count = (name: string, value: string) => store.count('code_limit', `signup:${name}:${store.hmac(`signup-${name}`, value)}`);
+    return { prisma, store, gate, service, finish, count };
+  };
+
+  const rows = async (email: string) => {
+    const user = await first.user.findFirst({ where: { email }, select: { id: true, status: true } });
+    if (!user) return null;
+    const mine = { user_id: user.id };
+    return {
+      status: user.status,
+      tenants: await first.tenant.count({ where: mine }),
+      members: await first.tenantUser.count({ where: mine }),
+      teams: await first.teamMember.count({ where: mine }),
+      terms: await first.termsAcceptance.count({ where: mine }),
+      subscriptions: await first.subscription.count({ where: { tenant_id: { in: (await first.tenant.findMany({ where: mine })).map((t) => t.id) } } }),
+    };
+  };
+  const ACCOUNT = { status: 'active', tenants: 1, members: 1, teams: 1, terms: 2, subscriptions: 1 };
+  const codeOf = (error: unknown) => (error as { getResponse: () => { code: string } }).getResponse().code;
+
+  beforeAll(async () => {
+    first = new PrismaService();
+    second = new PrismaService();
+    await Promise.all([first.$connect(), second.$connect()]);
+    const plan = await first.plan.findFirst({ where: { name: 'Free' } });
+    if (!plan) createdPlanId = (await first.plan.create({ data: { name: 'Free', type: 'free', trial_days: 0, is_active: true } })).id;
+    else if (!plan.is_active) reactivatedPlanId = (await first.plan.update({ where: { id: plan.id }, data: { is_active: true } })).id;
   }, 120_000);
 
   beforeEach(() => {
-    tag = randomBytes(6).toString('hex');
-    gotrueId = randomUUID();
-    userIds.add(gotrueId);
-    deleted.length = 0;
+    domain = `c${randomBytes(6).toString('hex')}.example`;
+    // The counter keys depend on it, so every test starts with empty counters
+    secret = randomBytes(32).toString('hex');
+    provider = new Map();
   });
 
   afterEach(async () => {
     const ids = [...userIds];
-    const tenantIds = (await prisma.tenant.findMany({ where: { user_id: { in: ids } }, select: { id: true } })).map((t) => t.id);
-    await prisma.$executeRaw`DELETE FROM public.waitlist_entries WHERE identity_key = ${email()}`;
-    await prisma.termsAcceptance.deleteMany({ where: { user_id: { in: ids } } });
-    await prisma.tenantUserAccessGroup.deleteMany({ where: { user: { tenant_id: { in: tenantIds } } } });
-    await prisma.accessGroupPermission.deleteMany({ where: { group: { tenant_id: { in: tenantIds } } } });
-    await prisma.accessGroup.deleteMany({ where: { tenant_id: { in: tenantIds } } });
-    await prisma.teamMember.deleteMany({ where: { user_id: { in: ids } } });
-    await prisma.subscription.deleteMany({ where: { tenant_id: { in: tenantIds } } });
-    await prisma.team.deleteMany({ where: { tenant_id: { in: tenantIds } } });
-    await prisma.tenantUser.deleteMany({ where: { tenant_id: { in: tenantIds } } });
-    await prisma.user.deleteMany({ where: { id: { in: ids } } });
-    await prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });
-    for (const id of ids) await prisma.$executeRaw`DELETE FROM public.auth_bridge_entry WHERE user_id::text = ${id}`.catch(() => undefined);
+    const tenantIds = (await first.tenant.findMany({ where: { user_id: { in: ids } }, select: { id: true } })).map((t) => t.id);
+    const here = { tenant_id: { in: tenantIds } };
+    await first.termsAcceptance.deleteMany({ where: { user_id: { in: ids } } });
+    await first.tenantUserAccessGroup.deleteMany({ where: { user: here } });
+    await first.accessGroupPermission.deleteMany({ where: { group: here } });
+    await first.accessGroup.deleteMany({ where: here });
+    await first.teamMember.deleteMany({ where: { user_id: { in: ids } } });
+    await first.subscription.deleteMany({ where: here });
+    await first.team.deleteMany({ where: here });
+    await first.tenantUser.deleteMany({ where: here });
+    await first.user.deleteMany({ where: { id: { in: ids } } });
+    await first.tenant.deleteMany({ where: { id: { in: tenantIds } } });
+    await first.$executeRaw`DELETE FROM public.auth_bridge_entry WHERE id LIKE 'signup:%' OR kind IN ('social_intent', 'oauth_code')`;
     userIds.clear();
-  });
+  }, 60_000);
 
   afterAll(async () => {
-    if (savedCap === null) await prisma.$executeRaw`DELETE FROM public.alpha_settings WHERE singleton`;
-    else await prisma.$executeRaw`UPDATE public.alpha_settings SET wave_cap = ${savedCap} WHERE singleton`;
-    if (createdPlan) await prisma.plan.delete({ where: { id: freePlanId } }).catch(() => undefined);
-    else if (reactivatedPlan) await prisma.plan.update({ where: { id: freePlanId }, data: { is_active: false } });
-    await prisma?.$disconnect();
+    if (createdPlanId) await first.plan.delete({ where: { id: createdPlanId } }).catch(() => undefined);
+    if (reactivatedPlanId) await first.plan.update({ where: { id: reactivatedPlanId }, data: { is_active: false } });
+    await Promise.all([first?.$disconnect(), second?.$disconnect()]);
   });
 
-  it('AC-06: room available creates tenant, team, user, subscription and 2 terms rows, and mints an oauth_code', async () => {
-    await setRoom(3);
-    const { service } = build();
-    await putIntent('i-ok');
-    const out: any = await service.complete(body('i-ok'), { userAgent: 'jest/1' });
-    expect(out.outcome).toBe('created');
-    expect(await rows()).toEqual({ users: 1, tenants: 1, terms: 2 });
-    const code = await store.peek('oauth_code', sha(out.code));
-    expect(code?.userId).toBe(gotrueId);
-    expect(await store.peek('social_intent', sha('i-ok'))).toBeNull();
+  it('after a mailed code: the account with its organization, team, plan and terms (AC-01)', async () => {
+    const h = build();
+    const { id } = await h.finish(`ana@${domain}`);
+    expect(await rows(`ana@${domain}`)).toEqual(ACCOUNT);
+    expect([...provider]).toEqual([[id, `ana@${domain}`]]);
+    expect([await h.count('address', IP), await h.count('domain', domain), await h.count('total', 'all')]).toEqual([1, 1, 1]);
   });
 
-  it('AC-07: a failure after the account rows were written rolls everything back; the intent is spent', async () => {
-    await setRoom(3);
-    const { service } = build(true);
-    await putIntent('i-fail');
-    await expect(service.complete(body('i-fail'), {})).rejects.toBeDefined();
-    expect(await rows()).toEqual({ users: 0, tenants: 0, terms: 0 });
-    expect(await prisma.tenant.count({ where: { name: `Social ${tag}` } })).toBe(0);
-    expect(await store.peek('social_intent', sha('i-fail'))).toBeNull();
+  it('after Google: the provider user gets the account, and the answer is a one-time code', async () => {
+    const h = build();
+    const id = randomUUID();
+    userIds.add(id);
+    provider.set(id, `ana@${domain}`);
+    const session = { access_token: id, refresh_token: 'rt' };
+    const { intent } = await h.gate.openIntent({ email: `ana@${domain}`, challenge: CHALLENGE, social: { provider: 'google', name: 'Ana', session } });
+    const { code } = (await h.service.complete({ intent, ...TERMS }, { ip: IP })) as { code: string };
+    expect(await rows(`ana@${domain}`)).toEqual(ACCOUNT);
+    expect((await h.store.peek('oauth_code', AuthBridgeStore.sha256(code)))?.userId).toBe(id);
+    await expect(h.service.complete({ intent, ...TERMS }, { ip: IP })).rejects.toMatchObject({ status: 400 });
   });
 
-  it('AC-20: full wave answers queued, stores a pending social entry and creates no account', async () => {
-    await setRoom(0);
-    const { service, tasks } = build();
-    await putIntent('i-full');
-    expect(await service.complete(body('i-full'), {})).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-    expect(await rows()).toEqual({ users: 0, tenants: 0, terms: 0 });
-    expect(await entry()).toEqual({ status: 'pending', source: 'social' });
-    for (const t of tasks) await t().catch(() => undefined);
-    expect(deleted).toEqual([gotrueId]);
+  it('a failure after the account rows were written takes everything back: rows, places and the provider user', async () => {
+    const h = build(NO_LIMIT, { failTerms: true });
+    await expect(h.finish(`ana@${domain}`)).rejects.toMatchObject({ status: 500 });
+    expect(await rows(`ana@${domain}`)).toBeNull();
+    expect(await first.tenant.count({ where: { user_id: { in: [...userIds] } } })).toBe(0);
+    expect(provider.size).toBe(0);
+    expect([await h.count('address', IP), await h.count('domain', domain), await h.count('total', 'all')]).toEqual([0, 0, 0]);
+    await build().finish(`ana@${domain}`);
+    expect(await rows(`ana@${domain}`)).toEqual(ACCOUNT);
   });
 
-  it('AC-21: an approved entry is created with no room and ends redeemed', async () => {
-    await setRoom(0);
-    await prisma.$executeRaw`
-      INSERT INTO public.waitlist_entries (email, identity_key, status, approval_mode, approved_at, access_expires_at)
-      VALUES (${email()}, ${email()}, 'approved', 'manual', ${new Date(Date.now() - 60_000)}, ${new Date(Date.now() + 3_600_000)})`;
-    const { service } = build();
-    await putIntent('i-appr');
-    const out: any = await service.complete(body('i-appr'), {});
-    expect(out.outcome).toBe('created');
-    expect(await rows()).toEqual({ users: 1, tenants: 1, terms: 2 });
-    expect((await entry()).status).toBe('redeemed');
+  it('the last place of the day goes to one of eight people who finish together on two servers (AC-08)', async () => {
+    const limits = { ...NO_LIMIT, total: 3 };
+    const servers = [build(limits), build(limits, { prisma: second })];
+    for (const name of ['one', 'two']) await servers[0].finish(`${name}@${domain}`);
+    const late = Array.from({ length: 8 }, (_, i) => `late${i}@${domain}`);
+    const results = await Promise.allSettled(late.map((email, i) => servers[i % 2].finish(email, `203.0.113.${i + 1}`)));
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.flatMap((r) => (r.status === 'rejected' ? [codeOf(r.reason)] : []))).toEqual(Array(7).fill('SIGNUP_LIMITED'));
+    expect(await first.user.count({ where: { email: { endsWith: `@${domain}` } } })).toBe(3);
+    expect(provider.size).toBe(3);
+    expect(await servers[1].count('total', 'all')).toBe(3);
+  }, 60_000);
+
+  it('two spellings of one mailbox that finish together make one account (AC-17)', async () => {
+    const servers = [build(), build(NO_LIMIT, { prisma: second })];
+    const name = `ana${randomBytes(5).toString('hex')}`;
+    const results = await Promise.allSettled([servers[0].finish(`${name}@gmail.com`), servers[1].finish(`a.na${name.slice(3)}+x@googlemail.com`)]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(provider.size).toBe(1);
+    expect(await first.user.count({ where: { id: { in: [...userIds] } } })).toBe(1);
   });
+
+  it('the account transactions of one mailbox run one after the other, also without limits and without the lock of the finish (AC-17)', async () => {
+    const servers = [build(null), build(null, { prisma: second })];
+    const join = (server: (typeof servers)[number], email: string) =>
+      server.prisma.$transaction(async (tx) => {
+        await server.gate.claim(tx, email, IP, 'code');
+        // Time for the other transaction to look for the mailbox too
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const id = randomUUID();
+        userIds.add(id);
+        await tx.user.create({ data: { id, email, name: 'Ana', type: 'enterprise' } });
+      });
+    const results = await Promise.allSettled([join(servers[0], `ana@${domain}`), join(servers[1], `ana+x@${domain}`)]);
+    expect(results.flatMap((r) => (r.status === 'rejected' ? [codeOf(r.reason)] : []))).toEqual(['SIGNUP_MAILBOX_IN_USE']);
+  });
+
+  it('another spelling of a mailbox with an account is refused, also for Googlemail and an international domain (AC-17)', async () => {
+    const h = build();
+    const name = `ana${randomBytes(5).toString('hex')}`;
+    await h.finish(`${name}@gmail.com`);
+    await h.finish(`ana@${domain}`);
+    await h.finish(`ana@bücher-${domain}`);
+    for (const email of [`${name}@googlemail.com`, `A.${name.slice(1)}+news@gmail.com`, `ana+news@${domain}`, `ana+news@bücher-${domain}`]) {
+      await expect(h.gate.check(email, IP).catch((error) => Promise.reject(codeOf(error)))).rejects.toBe('SIGNUP_MAILBOX_IN_USE');
+    }
+    await expect(h.gate.check(`ANA@${domain}`, IP).catch((error) => Promise.reject(codeOf(error)))).rejects.toBe('ACCESS_ALREADY_REDEEMED');
+    await expect(h.gate.check(`an.a@${domain}`, IP)).resolves.toMatchObject({ email: `an.a@${domain}` });
+    await expect(h.gate.check(`ana@other-${domain}`, IP)).resolves.toBeDefined();
+  });
+
+  it('thirty people of one company at one address sign up together; the next one is over the limit (AC-16)', async () => {
+    const h = build({ ...NO_LIMIT, address: 30 });
+    const people = Array.from({ length: 30 }, (_, i) => `person${i}@${domain}`);
+    await Promise.all(people.map((email) => h.finish(email)));
+    expect(await first.user.count({ where: { email: { in: people }, status: 'active' } })).toBe(30);
+    await expect(h.finish(`late@${domain}`).catch((error) => Promise.reject(codeOf(error)))).rejects.toBe('SIGNUP_LIMITED');
+  }, 120_000);
+
+  it('thirty invited people of one company join when every limit is reached, and take no place (AC-16)', async () => {
+    const h = build({ address: 0, network: 0, domain: 0, total: 0 });
+    await expect(h.finish(`ana@${domain}`).catch((error) => Promise.reject(codeOf(error)))).rejects.toBe('SIGNUP_LIMITED');
+    const seeds = createHookSeedTracker();
+    try {
+      const { tenantId } = await seedUserTenantMembership(first, seeds);
+      const invited = [];
+      for (let i = 0; i < 30; i += 1) {
+        const person = await seedUserTenantMembership(first, seeds, { userStatus: 'invited', membershipStatus: 'invited' });
+        await first.tenantUser.updateMany({ where: { user_id: person.userId }, data: { tenant_id: tenantId } });
+        invited.push(person.userId);
+      }
+      const links = { peek: async (_kind: string, token: string) => ({ userId: token, payload: { tenantId } }), consume: async () => undefined, revokeOthers: async () => undefined };
+      const invites = new InviteService({ translate: async (key: string) => key } as never, {} as never, first, links as never, new TermsService(new TermsRepository(first)));
+      await Promise.all(invited.map((linkToken) => invites.acceptInvite({ linkToken, ...TERMS })));
+      expect(await first.user.count({ where: { id: { in: invited }, status: 'active' } })).toBe(30);
+      expect(await first.tenantUser.count({ where: { user_id: { in: invited }, tenant_id: tenantId, status: 'active' } })).toBe(30);
+      expect(await h.count('total', 'all')).toBe(0);
+    } finally {
+      await first.termsAcceptance.deleteMany({ where: { user_id: { in: [...seeds.userIds] } } });
+      await first.tenantUser.deleteMany({ where: { user_id: { in: [...seeds.userIds] } } });
+      await cleanupHookSeeds(first, seeds);
+    }
+  }, 120_000);
 });

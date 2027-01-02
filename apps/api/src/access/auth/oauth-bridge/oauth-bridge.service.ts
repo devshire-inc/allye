@@ -48,8 +48,6 @@ interface StateRecord {
   challenge: string;
   target: OAuthTarget;
   redirect: string;
-  /** sha256 of the access link of a start-with-link request (BR-06); the token itself is never stored. */
-  linkHash?: string;
 }
 
 /** Besides the PKCE challenge, email and API session only the computed flags are stored (BR-04, D-105, AC-18). */
@@ -59,7 +57,6 @@ interface CodeRecord {
   session: { access_token: string; refresh_token: string };
   flags?: SocialFlags;
   name?: string;
-  linkHash?: string;
   /** When the provider was asked to authenticate, in seconds. */
   authenticatedAt?: number;
   /** When a mailed code was the first factor, in seconds. Such a code opens only the account of its row. */
@@ -80,7 +77,7 @@ export interface OAuthStartInput {
   codeChallenge: unknown;
   target: unknown;
   redirect?: unknown;
-  /** Access link of a start-with-link request (POST body); validated here, only its hash is kept. */
+  /** Access link of a start-with-link request (POST body); validated here and not kept. */
   linkToken?: unknown;
 }
 
@@ -213,13 +210,11 @@ export class OAuthBridgeService {
     const target: OAuthTarget = input.target;
     const redirect = validateRedirect(input.redirect);
     const redirectTo = callbackUrl();
-    let linkHash: string | undefined;
     if (input.linkToken !== undefined) {
       if (typeof input.linkToken !== 'string' || input.linkToken.length === 0 || input.linkToken.length > 512) {
         throw new BadRequestException('linkToken must be a non-empty string.');
       }
       await this.accessLinks.peekEntryId(input.linkToken); // throws the LINK_* errors of the access link
-      linkHash = AuthBridgeStore.sha256(input.linkToken);
     }
 
     const storage = memoryStorage();
@@ -235,7 +230,7 @@ export class OAuthBridgeService {
     }
 
     const stateId = randomBytes(32).toString('base64url');
-    const record: StateRecord = { verifier, challenge: input.codeChallenge, target, redirect, ...(linkHash ? { linkHash } : {}) };
+    const record: StateRecord = { verifier, challenge: input.codeChallenge, target, redirect };
     await this.store.put({ kind: 'oauth_state', id: AuthBridgeStore.sha256(stateId), payload: record, ttlMs: STATE_TTL_MS });
     return { providerUrl: data.url, stateId };
   }
@@ -261,7 +256,7 @@ export class OAuthBridgeService {
     const client = this.supabase.createPkceClient(memoryStorage({ [VERIFIER_KEY]: record.verifier }));
     const callbackStartedAtMs = Date.now();
     let session:
-      | { access_token?: string; refresh_token?: string; provider_token?: string | null; user?: ProviderSessionUser }
+      | { access_token?: string; refresh_token?: string; user?: ProviderSessionUser }
       | null
       | undefined;
     let authenticatedAt: number;
@@ -286,17 +281,14 @@ export class OAuthBridgeService {
     if (!supabaseUser?.email || evidence === undefined) return this.fail('sign_in_failed');
     if (Math.floor(Date.now() / 1000) - Math.floor(evidence) > EVIDENCE_MAX_AGE_SECONDS) return this.fail('sign_in_failed');
 
-    // The provider token is read once for the age lookup inside computeFlags and dropped here (BR-04, D-105).
-    const flags = await this.computeFlags(session, supabaseUser.email, callbackStartedAtMs);
     const oneTime = randomBytes(32).toString('base64url');
     const payload: CodeRecord = {
       challenge: record.challenge,
       email: supabaseUser.email,
       session: { access_token: session.access_token, refresh_token: session.refresh_token },
       authenticatedAt,
-      flags,
+      flags: this.social.computeFlags({ user: session.user, email: supabaseUser.email, callbackStartedAtMs }),
       name: this.social.deriveName(session.user, supabaseUser.email),
-      ...(record.linkHash ? { linkHash: record.linkHash } : {}),
     };
     await this.store.put({
       kind: 'oauth_code',
@@ -309,7 +301,7 @@ export class OAuthBridgeService {
   }
 
   /** Redeems the code: single use, bound to the client by the PKCE verifier; same payload as login. */
-  async exchange(code: unknown, codeVerifier: unknown, correlationId?: string, inviteLinkToken?: string) {
+  async exchange(code: unknown, codeVerifier: unknown, correlationId?: string, inviteLinkToken?: string, ip?: string) {
     if (typeof code !== 'string' || !OPAQUE_ID_PATTERN.test(code)) throw invalidCode();
     if (typeof codeVerifier !== 'string' || !VERIFIER_PATTERN.test(codeVerifier)) throw invalidCode();
     // Atomic delete: a wrong verifier below leaves the code burned.
@@ -321,7 +313,7 @@ export class OAuthBridgeService {
     try {
       const user = await this.loadUser(record.email);
       if (record.codeAt !== undefined && user?.id !== entry.userId) throw invalidCode();
-      // No local account: the social gate decides (ALY-247); nothing local is created here.
+      // No account: the sign-up gate decides; nothing is created here.
       if (!user) {
         return await this.social.resolveUnknown({
           email: record.email,
@@ -329,8 +321,8 @@ export class OAuthBridgeService {
           flags: record.flags,
           challenge: record.challenge,
           session: record.session,
-          linkHash: record.linkHash,
-          goTrueUserId: entry.userId ?? undefined,
+          providerUserId: entry.userId ?? undefined,
+          ip,
         });
       }
       if (user.status !== 'active') throw new UnauthorizedException('User is not active');
@@ -339,25 +331,6 @@ export class OAuthBridgeService {
       if (error instanceof HttpException) throw error;
       this.logFailure('exchange', HttpStatus.INTERNAL_SERVER_ERROR);
       throw new HttpException('Error during social login. Please try again.', HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-  }
-
-  /** Fails closed: an error computing the flags leaves an ineligible set (the unknown-email path then queues). */
-  private async computeFlags(
-    session: { provider_token?: string | null; user?: ProviderSessionUser },
-    email: string,
-    callbackStartedAtMs: number,
-  ): Promise<SocialFlags> {
-    try {
-      return await this.social.computeFlags({
-        user: session.user,
-        email,
-        providerToken: typeof session.provider_token === 'string' ? session.provider_token : undefined,
-        callbackStartedAtMs,
-      });
-    } catch {
-      this.logFailure('callback', HttpStatus.INTERNAL_SERVER_ERROR);
-      return { emailVerified: false, provider: null, githubOldEnough: null, createdHere: false };
     }
   }
 

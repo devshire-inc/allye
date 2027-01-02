@@ -638,11 +638,6 @@
       "count": 1
     }
   },
-  "src/test/integration/access/gate/social-complete.db.integration.spec.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
   "src/test/integration/access/identity-context.db.integration.spec.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
@@ -1015,7 +1010,7 @@
   },
   "src/test/unit/access/auth/oauth-bridge.service.spec.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 68
+      "count": 56
     },
     "@typescript-eslint/no-require-imports": {
       "count": 1
@@ -1041,24 +1036,9 @@
       "count": 6
     }
   },
-  "src/test/unit/access/gate/orphan-gotrue.cleanup.spec.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
   "src/test/unit/access/gate/redeem.service.spec.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 3
-    }
-  },
-  "src/test/unit/access/gate/social-complete.service.spec.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 29
-    }
-  },
-  "src/test/unit/access/gate/social-gate.service.spec.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 26
     }
   },
   "src/test/unit/access/identity/pending-signup.fake.ts": {

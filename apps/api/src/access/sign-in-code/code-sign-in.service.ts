@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { invalidateUserContext } from '../../common/cache/user-context.cache.js';
 import { AuthBoundaryError } from '../../common/http/auth-boundary-error.js';
@@ -6,8 +6,8 @@ import { PrismaService } from '../../database/prisma.service.js';
 import { CODE_TTL_MS as ONE_TIME_CODE_TTL_MS, codeSignInRecord, isPkceChallenge } from '../auth/oauth-bridge/oauth-bridge.service.js';
 import { AuthenticationService } from '../auth/authentication.service.js';
 import { AuthBridgeStore } from '../auth-bridge/auth-bridge.store.js';
-import { bridgeError } from '../auth-bridge/auth-bridge.types.js';
 import { LinkService } from '../auth-bridge/link.service.js';
+import { SignupGateService, type TermsRequired } from '../gate/signup-gate.service.js';
 import { signInMembership } from '../identity/identity-context.js';
 import { meetsPendingSignupConditions, pendingSignupWhere } from '../identity/pending-signup.js';
 import { hasVerifiedSecondFactor } from '../permissions/step-up.js';
@@ -43,6 +43,7 @@ export class CodeSignInService {
     private readonly prisma: PrismaService,
     private readonly supabase: SupabaseService,
     private readonly authentication: AuthenticationService,
+    private readonly signup: SignupGateService,
   ) {}
 
   /** `deliver` looks up the account and mails the code; call it only after `answer` has left. It never throws. */
@@ -53,15 +54,23 @@ export class CodeSignInService {
     return { answer, deliver: () => this.mail.send('sign_in', make, { askedAt, userAgent: input.userAgent }) };
   }
 
-  /** `signedInUserId` is set only when the whole sign-in is complete, second factor included. */
-  async verify(input: VerifyInput): Promise<{ body: LoginResult | { code: string }; signedInUserId: string | null }> {
+  /**
+   * `signedInUserId` is set only when the whole sign-in is complete, second factor included. An address without an account gets
+   * the terms step, or the refusal of the sign-up gate.
+   */
+  async verify(input: VerifyInput): Promise<{ body: LoginResult | { code: string } | TermsRequired; signedInUserId: string | null }> {
     const { codeChallenge } = input;
     if (codeChallenge !== undefined && !isPkceChallenge(codeChallenge)) {
       throw new BadRequestException('codeChallenge must be an S256 challenge (43 base64url characters).');
     }
     await this.codes.assertCheckAllowed(input);
     const codeAt = Math.floor(Date.now() / 1000);
-    const account = await this.accountOf(await this.codes.useSignInCode(input));
+    const proved = await this.codes.useSignInCode(input);
+    const account = await this.accountOf(proved);
+    if (!account) {
+      const { email } = await this.signup.check(proved.address, input.ip);
+      return { body: await this.signup.openIntent({ email, ...(codeChallenge !== undefined && { challenge: codeChallenge }) }), signedInUserId: null };
+    }
     const session = await this.openProviderSession(account, input.correlationId);
 
     if (codeChallenge !== undefined) {
@@ -74,12 +83,10 @@ export class CodeSignInService {
     return { body, signedInUserId: 'accessToken' in body ? account.id : null };
   }
 
-  /** The account that has the proved address now. It must still be the one the code was made for. */
-  private async accountOf(proved: ProvedAddress): Promise<CodeAccount> {
+  /** The account that has the proved address now, if any. It must still be the one the code was made for. */
+  private async accountOf(proved: ProvedAddress): Promise<CodeAccount | null> {
     const account = await findCodeAccount(this.prisma, proved.address);
-    if (!account) {
-      throw bridgeError(HttpStatus.FORBIDDEN, 'SIGNUP_CLOSED', 'Sign up is closed. Join the waitlist to get access when it reopens.');
-    }
+    if (!account) return null;
     if (account.email !== proved.address || (proved.userId !== null && proved.userId !== account.id)) this.codes.refuseOtherAccount(proved.address);
     if (account.status === 'invited') {
       throw new ForbiddenException({ statusCode: 403, code: 'INVITE_PENDING', message: 'Open the invitation in your email to join your organization first.' });
