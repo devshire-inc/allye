@@ -148,7 +148,7 @@ describe('auth-bridge MFA', () => {
   it('complete returns the login payload; sudo-verify returns the new tokens', async () => {
     mocks.post.mockResolvedValue({ data: { data: { accessToken: 'a', refreshToken: 'r' } } })
     await expect(mfaComplete(T)).resolves.toEqual({ accessToken: 'a', refreshToken: 'r' })
-    expect(mocks.post).toHaveBeenLastCalledWith('/api/auth/mfa/complete', { mfaTicket: T })
+    expect(mocks.post).toHaveBeenLastCalledWith('/api/auth/mfa/complete', { mfaTicket: T }, { withCredentials: true })
     await expect(mfaSudoVerify(T)).resolves.toEqual({ accessToken: 'a', refreshToken: 'r' })
     expect(mocks.post).toHaveBeenLastCalledWith('/api/auth/mfa/sudo-verify', { mfaTicket: T })
   })
@@ -156,7 +156,7 @@ describe('auth-bridge MFA', () => {
   it('complete sends the invite link token with the ticket and returns the pass (ALY-332)', async () => {
     mocks.post.mockResolvedValue({ data: { data: { joinPass: 'jp' } } })
     await expect(mfaComplete(T, 'lt')).resolves.toEqual({ joinPass: 'jp' })
-    expect(mocks.post).toHaveBeenLastCalledWith('/api/auth/mfa/complete', { mfaTicket: T, inviteLinkToken: 'lt' })
+    expect(mocks.post).toHaveBeenLastCalledWith('/api/auth/mfa/complete', { mfaTicket: T, inviteLinkToken: 'lt' }, { withCredentials: true })
   })
 
   it('sudo-start and setup-session return only the ticket', async () => {

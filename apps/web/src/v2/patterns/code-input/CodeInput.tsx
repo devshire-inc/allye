@@ -1,8 +1,8 @@
-import { useRef } from 'react'
+import { forwardRef } from 'react'
 
 // One-time-code input (ALY-77.4). One native numeric input sits transparently over `length` digit boxes
 // (Auth.dc.html boxes: 48x56 radius 12 mono 24; normalized 48 -> 40 wide, 56 -> 52 high, with the "-"
-// between the two halves). It owns no state: the parent keeps `value` and clears it by passing ''.
+// between the two halves). The boxes shrink when the screen is too narrow for them (8 digits on a phone). It owns no state: the parent keeps `value` and clears it by passing ''.
 
 export interface CodeInputProps {
   id: string
@@ -14,10 +14,14 @@ export interface CodeInputProps {
   disabled?: boolean
   error?: string
   label?: string
+  /** Id of the text that belongs to the field, read when it gets the focus. */
+  describedBy?: string
 }
 
-export function CodeInput({ id, value, onChange, onComplete, length = 6, disabled, error, label }: CodeInputProps) {
-  const input = useRef<HTMLInputElement>(null)
+export const CodeInput = forwardRef<HTMLInputElement, CodeInputProps>(function CodeInput(
+  { id, value, onChange, onComplete, length = 6, disabled, error, label, describedBy },
+  ref,
+) {
   const errorId = `${id}-error`
   const half = Math.floor(length / 2)
   const active = Math.min(value.length, length - 1)
@@ -31,7 +35,7 @@ export function CodeInput({ id, value, onChange, onComplete, length = 6, disable
         key={index}
         aria-hidden="true"
         data-testid="code-box"
-        className={`flex h-ay-52 w-ay-40 items-center justify-center rounded-ay-12 border bg-ay-bg font-mono text-ay-3xl font-bold text-ay-t ${border}`}
+        className={`flex h-ay-52 w-ay-40 min-w-ay-0 items-center justify-center rounded-ay-12 border bg-ay-bg font-mono text-ay-3xl font-bold text-ay-t ${border}`}
       >
         {char}
       </span>
@@ -42,12 +46,12 @@ export function CodeInput({ id, value, onChange, onComplete, length = 6, disable
 
   return (
     <div className="flex flex-col items-center gap-ay-8">
-      <div className="relative flex items-center justify-center gap-ay-8">
+      <div className="relative flex max-w-full items-center justify-center gap-ay-8">
         {indexes.slice(0, half).map(box)}
         <span aria-hidden="true" className="h-ay-2 w-ay-12 bg-ay-b2" />
         {indexes.slice(half).map(box)}
         <input
-          ref={input}
+          ref={ref}
           id={id}
           value={value}
           disabled={disabled}
@@ -56,12 +60,12 @@ export function CodeInput({ id, value, onChange, onComplete, length = 6, disable
           pattern="[0-9]*"
           aria-label={label ?? `${length}-digit code`}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={[error ? errorId : undefined, describedBy].filter(Boolean).join(' ') || undefined}
           className="absolute inset-0 h-full w-full cursor-text text-ay-lg opacity-0"
           onChange={(event) => {
             const next = event.target.value.replace(/\D/g, '').slice(0, length)
             onChange(next)
-            if (next.length === length && value.length < length) onComplete?.(next)
+            if (next.length === length && next !== value) onComplete?.(next)
           }}
         />
       </div>
@@ -72,4 +76,4 @@ export function CodeInput({ id, value, onChange, onComplete, length = 6, disable
       ) : null}
     </div>
   )
-}
+})

@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom'
 import { createContext, useContext, useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNode } from 'react'
 import { AxiosError, CanceledError, isCancel } from 'axios'
 import api, { setOnTokenRefreshCallback } from '@/services/api'
+import { forgetSignInCodes, verifySignInCode, type SignInAnswer, type SignInCodeEntry } from '@/lib/api/sign-in-code'
 import type { LoginCredentials, AuthState, ProfileResponse, AuthProvider, Organization, TeamMembership, TermsAcceptance, TermsVersions } from '@/types/auth'
 import { getCache, setCache, clearCache, clearAllCache } from '@/lib/cache'
 import { sseService } from '@/lib/sse-service'
@@ -152,6 +153,12 @@ function isTransientProfileFailure(err: unknown): boolean {
   return typeof status !== 'number' || status === 403 || status === 408 || status === 429 || status >= 500
 }
 
+export interface SignInResult {
+  mfaRequired?: boolean
+  mfaEnrolled?: boolean
+  joinPass?: string
+}
+
 interface AuthContextType extends AuthState, TermsState, ReauthProfileState {
   /** Why the stored session could not be loaded, shown by `ProtectedRoute`; null when nothing failed. Never persisted. */
   sessionFailure: unknown
@@ -163,7 +170,9 @@ interface AuthContextType extends AuthState, TermsState, ReauthProfileState {
    */
   login: (
     credentials: LoginCredentials & { inviteLinkToken?: string },
-  ) => Promise<{ mfaRequired?: boolean; mfaEnrolled?: boolean; joinPass?: string }>
+  ) => Promise<SignInResult>
+  /** Signs in with a code by e-mail; everything after the code is as in `login`. */
+  loginWithCode: (entry: SignInCodeEntry) => Promise<SignInResult>
   /** `returnTo`: the page to open when the sign-in replaces another person's session, which loads the page again. */
   loginWithSocialTokens: (accessToken: string, refreshToken: string, returnTo?: string) => Promise<void>
   logout: (returnTo?: string) => void
@@ -255,7 +264,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The session generation: bumped by logout and by every accepted login. A profile response that arrives after it
   // changed (or once a logout started) belongs to a gone session and writes nothing (cache, terms or state).
   const epochRef = useRef(0)
-  // Only the latest password sign-in may be accepted
+  // Only the latest sign-in with a password or a code may be accepted
   const signInSeqRef = useRef(0)
 
   // `sessionStart`: a login stored new tokens, so nothing held so far (state, cache) belongs to them
@@ -655,6 +664,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     nextSession()
     // No MFA ticket may outlive the start of a session (ALY-228)
     clearMfaTicket()
+    forgetSignInCodes()
 
     // While the first profile load runs, only the stored token says whose session is open
     const open = isAuthenticatedRef.current ? (userIdRef.current ?? '') : personOf(localStorage.getItem('access_token') ?? '')
@@ -729,14 +739,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // refused sign-in would lose the typed email and the message (ALY-315). The screens show their own pending state.
   // A session still open in this tab (the consent screen asks for a sign-in over one) also stays as it is until then:
   // forgetting its terms flag, or its profile load in flight, would leave the app on a spinner (ALY-316).
-  const login: AuthContextType['login'] = async (credentials) => {
+  const signIn = async (send: (wanted: () => boolean) => Promise<SignInAnswer>): Promise<SignInResult> => {
     const seq = (signInSeqRef.current += 1)
     const epoch = epochRef.current
 
-    const response = await api.post('/api/auth/login', credentials)
+    const wanted = () => signInSeqRef.current === seq && epochRef.current === epoch
+
+    const data = await send(wanted)
     // A newer sign-in (or a logout) started meanwhile: this answer must not replace its session or its MFA ticket
-    if (signInSeqRef.current !== seq || epochRef.current !== epoch) throw new CanceledError()
-    const data = response.data.data
+    if (!wanted()) throw new CanceledError()
 
     // No tokens in this answer, and nothing of an open session changes
     if (typeof data.joinPass === 'string') return { joinPass: data.joinPass }
@@ -767,6 +778,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {}
   }
 
+  const login: AuthContextType['login'] = (credentials) =>
+    signIn(async () => (await api.post('/api/auth/login', credentials)).data.data)
+
+  const loginWithCode: AuthContextType['loginWithCode'] = (entry) => signIn((wanted) => verifySignInCode(entry, wanted))
+
   const loginWithSocialTokens = async (accessToken: string, refreshToken: string, returnTo?: string) => {
     await startSession(accessToken, refreshToken, returnTo)
     await loadFreshProfile(true)
@@ -791,6 +807,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem('refresh_token')
       }
       clearMfaTicket()
+      forgetSignInCodes()
       // Not earlier: while the flush below runs, scoped lists stay on the session's team (ALY-156)
       teamScopeStore.setReady(null, false)
       // After the tokens are gone: no mirror write is accepted from here on (ALY-134, AC-07)
@@ -919,6 +936,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionFailure,
         retrySession,
         login,
+        loginWithCode,
         loginWithSocialTokens,
         logout,
         refreshUser,

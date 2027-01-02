@@ -19,6 +19,9 @@ export type AuthBridgeErrorCode =
   | 'INVITE_STEP_CHANGED'
   | 'INVITE_TENANT_GONE'
   | 'JOIN_PASS_INVALID'
+  | 'CODE_INVALID'
+  | 'SIGNUP_CLOSED'
+  | 'INVITE_PENDING'
 
 const AUTH_BRIDGE_CODES: ReadonlySet<string> = new Set<AuthBridgeErrorCode>([
   'LINK_EXPIRED',
@@ -36,6 +39,9 @@ const AUTH_BRIDGE_CODES: ReadonlySet<string> = new Set<AuthBridgeErrorCode>([
   'INVITE_STEP_CHANGED',
   'INVITE_TENANT_GONE',
   'JOIN_PASS_INVALID',
+  'CODE_INVALID',
+  'SIGNUP_CLOSED',
+  'INVITE_PENDING',
 ])
 
 /** The email-link endpoints; the path segment doubles as the link type. */
@@ -186,11 +192,12 @@ export async function mfaUnenroll(ticket: string, factorId: string): Promise<voi
 
 /**
  * Consumes an aal2 login_mfa or setup ticket and returns the login payload (API session tokens, or only a `joinPass`
- * for a person who came with an invite link and has no open organization).
+ * for a person who came with an invite link and has no open organization). Sent with credentials: the browser keeps the
+ * mark of a known device that comes with a complete sign-in.
  */
 export async function mfaComplete(ticket: string, inviteLinkToken?: string): Promise<MfaTokens> {
   const body = inviteLinkToken === undefined ? { mfaTicket: ticket } : { mfaTicket: ticket, inviteLinkToken }
-  return payloadOf(await api.post('/api/auth/mfa/complete', body))
+  return payloadOf(await api.post('/api/auth/mfa/complete', body, { withCredentials: true }))
 }
 
 /** Step-up start for the signed-in user (bearer): returns a `sudo` ticket. */
