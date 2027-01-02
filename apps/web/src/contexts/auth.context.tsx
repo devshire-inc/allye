@@ -2,7 +2,8 @@ import { flushSync } from 'react-dom'
 import { createContext, useContext, useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNode } from 'react'
 import { AxiosError, CanceledError, isCancel } from 'axios'
 import api, { setOnTokenRefreshCallback } from '@/services/api'
-import { forgetSignInCodes, verifySignInCode, type SignInAnswer, type SignInCodeEntry } from '@/lib/api/sign-in-code'
+import type { SignInAnswer, SignInCodeEntry } from '@/lib/api/sign-in-code'
+import { forgetSignInCodes } from '@/lib/sign-in-code-store'
 import type { LoginCredentials, AuthState, ProfileResponse, AuthProvider, Organization, TeamMembership, TermsAcceptance, TermsVersions } from '@/types/auth'
 import { getCache, setCache, clearCache, clearAllCache } from '@/lib/cache'
 import { sseService } from '@/lib/sse-service'
@@ -781,7 +782,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login: AuthContextType['login'] = (credentials) =>
     signIn(async () => (await api.post('/api/auth/login', credentials)).data.data)
 
-  const loginWithCode: AuthContextType['loginWithCode'] = (entry) => signIn((wanted) => verifySignInCode(entry, wanted))
+  // Loaded with the sign-in steps, so it is no part of the first load
+  const loginWithCode: AuthContextType['loginWithCode'] = (entry) =>
+    signIn(async (wanted) => (await import('@/lib/api/sign-in-code')).verifySignInCode(entry, wanted))
 
   const loginWithSocialTokens = async (accessToken: string, refreshToken: string, returnTo?: string) => {
     await startSession(accessToken, refreshToken, returnTo)

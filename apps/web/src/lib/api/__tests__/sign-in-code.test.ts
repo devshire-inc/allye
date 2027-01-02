@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ post: vi.fn() }))
 vi.mock('@/services/api', () => ({ api: { post: mocks.post }, default: { post: mocks.post } }))
 
-import { askSignInCode, codeStepEmail, forgetSignInCodes, openSignInRequests, setCodeStep, verifySignInCode } from '../sign-in-code'
+import { askSignInCode, codeStepEmail, openSignInRequests, setCodeStep, verifySignInCode } from '../sign-in-code'
+import { forgetSignInCodes } from '@/lib/sign-in-code-store'
 
 const MINUTE = 60_000
 const yes = () => true

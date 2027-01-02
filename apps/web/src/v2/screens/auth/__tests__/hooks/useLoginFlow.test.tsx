@@ -66,6 +66,19 @@ describe('useLoginFlow', () => {
     expect(mocks.navigate).toHaveBeenCalledWith('/projects', { replace: true })
   })
 
+  it('leaves the next step to the screen that asked for the sign-in, but still asks for the second factor', async () => {
+    mocks.login.mockResolvedValueOnce({}).mockResolvedValueOnce({ mfaRequired: true, mfaEnrolled: true })
+    const onSignedIn = vi.fn()
+    const consent = '/oauth/consent?interaction_uid=abc'
+    const { result } = renderHook(() => useLoginFlow({ redirect: consent, onSignedIn }))
+    await act(() => result.current.submit('a@b.co', 'secret123'))
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    await act(() => result.current.submit('a@b.co', 'secret123'))
+    expect(mocks.navigate).toHaveBeenCalledWith(`/mfa/verify?redirect=${encodeURIComponent(consent)}`, { replace: false })
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+  })
+
   it('carries the redirect to the MFA hop only when the target is not root', async () => {
     mocks.login.mockResolvedValue({ mfaRequired: true, mfaEnrolled: true })
     const { result } = renderHook(() => useLoginFlow({ redirect: '/oauth/consent?interaction_uid=abc&x=1' }))

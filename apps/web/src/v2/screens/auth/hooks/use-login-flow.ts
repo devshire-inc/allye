@@ -43,10 +43,13 @@ function emailFromBody(error: unknown): string | undefined {
 export function useLoginFlow({
   redirect,
   onSignupClosed,
+  onSignedIn,
 }: {
   redirect: string | null
   /** The code was right, but nobody has an account with this address and sign-ups are closed. */
   onSignupClosed?: () => void
+  /** The screen that asked for the sign-in goes on by itself: no message, no navigation. */
+  onSignedIn?: () => void
 }): LoginFlow {
   const navigate = useNavigate()
   const { login, loginWithCode } = useAuth()
@@ -94,13 +97,14 @@ export function useLoginFlow({
       }
       if (result.mfaRequired) {
         const mfaPath = result.mfaEnrolled ? '/mfa/verify' : '/mfa/setup'
-        navigate(target === '/' ? mfaPath : `${mfaPath}?redirect=${encodeURIComponent(target)}`, { replace: true })
+        navigate(target === '/' ? mfaPath : `${mfaPath}?redirect=${encodeURIComponent(target)}`, { replace: !onSignedIn })
         return
       }
+      if (onSignedIn) return onSignedIn()
       toast.success('You have been signed in successfully.')
       navigate(target, { replace: true })
     },
-    [navigate, redirect],
+    [navigate, onSignedIn, redirect],
   )
 
   const submit = useCallback(

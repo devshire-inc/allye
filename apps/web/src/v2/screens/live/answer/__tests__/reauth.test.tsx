@@ -89,7 +89,7 @@ const get = vi.mocked(api.get)
 const post = vi.mocked(api.post)
 const OTHER_RUN = '4a3d0b2f-6c8e-4d9f-a012-3b4c5d6e7f80'
 const NOW = Date.parse('2026-10-30T12:00:10.000Z')
-const REAUTH = 'Confirm your password or MFA code again to continue.'
+const REAUTH = 'Confirm that it is you to continue.'
 const EXPIRED = 'expired — answer in the terminal'
 
 let rows = new Map<string, LiveRequestWire[]>()

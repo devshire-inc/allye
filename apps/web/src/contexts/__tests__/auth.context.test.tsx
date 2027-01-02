@@ -416,6 +416,7 @@ describe('AuthContext', () => {
       let answer!: (value: unknown) => void
       mockApi.post.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
       const late = result.current.loginWithCode({ email: 'a@b.co', code: '01234567' })
+      await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith('/api/auth/code/verify', expect.anything(), expect.anything()))
       mockApi.post.mockResolvedValueOnce(mockApiResponse({ joinPass: 'jp' }))
       await act(async () => void (await result.current.login({ email: 'a@b.co', password: 'x', inviteLinkToken: 'lt' })))
       answer(mockApiResponse({ accessToken: 'late-a', refreshToken: 'late-r' }))

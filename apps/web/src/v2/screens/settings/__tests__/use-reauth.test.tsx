@@ -61,7 +61,7 @@ describe("ReauthDialog password step", () => {
     svc.account.passwordReauth.mockResolvedValueOnce({ done: true });
     const { user, onResult } = await open();
     const field = await screen.findByLabelText("Password");
-    expect(screen.getByText(/Confirm your password/)).toBeInTheDocument();
+    expect(screen.getByText(/Enter your password/)).toBeInTheDocument();
     await user.type(field, FAKE_PASSWORD);
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));

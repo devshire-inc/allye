@@ -7,11 +7,8 @@ import type * as OAuthModule from '@/services/oauth.service'
 
 import { clearMfaTicket, getMfaTicket } from '@/lib/mfa-ticket-store'
 
-import { takeReturnPath, takeVerifier } from '@/lib/oauth-pkce'
-
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  login: vi.fn(),
   logout: vi.fn(),
   details: vi.fn(),
   decide: vi.fn(),
@@ -27,7 +24,6 @@ vi.mock('@/contexts/auth.context', () => ({
   useAuth: () => ({
     ...authState,
     user: { id: 'user-1', name: 'Test User', email: 'test@example.invalid' },
-    login: mocks.login,
     logout: mocks.logout,
   }),
 }))
@@ -121,96 +117,6 @@ describe('useOAuthConsent', () => {
     expect(mocks.details).not.toHaveBeenCalled()
   })
 
-  it('refetches the interaction after password login', async () => {
-    authState = { isAuthenticated: false, isLoading: false }
-    mocks.login.mockResolvedValue({ mfaRequired: false })
-    const { result } = renderHook(() => useOAuthConsent({ uid: 'abc_1' }))
-    await waitFor(() => expect(result.current.step).toBe('login'))
-    authState = { isAuthenticated: true, isLoading: false }
-    await act(() => result.current.login('a@b.co', 'secret123'))
-    expect(mocks.login).toHaveBeenCalledWith({ email: 'a@b.co', password: 'secret123' })
-    await waitFor(() => expect(mocks.details).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(result.current.step).toBe('consent'))
-  })
-
-  it('preserves only the interaction uid through password login and MFA navigation', async () => {
-    authState = { isAuthenticated: false, isLoading: false }
-    mocks.login.mockResolvedValue({ mfaRequired: true, mfaEnrolled: true })
-    const { result } = renderHook(() => useOAuthConsent({ uid: 'abc_1' }))
-    await waitFor(() => expect(result.current.step).toBe('login'))
-    await act(() => result.current.login('a@b.co', 'secret123'))
-    expect(mocks.navigate).toHaveBeenCalledWith(`/mfa/verify?redirect=${encodeURIComponent(CONSENT)}`)
-    mocks.login.mockResolvedValue({ mfaRequired: true, mfaEnrolled: false })
-    await act(() => result.current.login('a@b.co', 'secret123'))
-    expect(mocks.navigate).toHaveBeenLastCalledWith(`/mfa/setup?redirect=${encodeURIComponent(CONSENT)}`)
-  })
-
-  it('shows the coded server message when password login fails', async () => {
-    authState = { isAuthenticated: false, isLoading: false }
-    mocks.login.mockRejectedValue(axiosError(401, { error: { message: { code: 'INVALID_CREDENTIALS', message: 'Bad credentials' } } }))
-    const { result } = renderHook(() => useOAuthConsent({ uid: 'abc_1' }))
-    await waitFor(() => expect(result.current.step).toBe('login'))
-    await act(() => result.current.login('a@b.co', 'x'))
-    expect(result.current.error?.title).toBe('Bad credentials')
-    mocks.login.mockRejectedValue(new Error('boom'))
-    await act(() => result.current.login('a@b.co', 'x'))
-    expect(result.current.error?.title).toBe('Sign in failed. Try again.')
-  })
-
-  it('starts the API PKCE flow with the consent path as return path', async () => {
-    authState = { isAuthenticated: false, isLoading: false }
-    const { result } = renderHook(() => useOAuthConsent({ uid: 'abc_1' }))
-    await waitFor(() => expect(result.current.step).toBe('login'))
-    await act(() => result.current.socialLogin('google'))
-    expect(mocks.assign).toHaveBeenCalledTimes(1)
-    const url = new URL(mocks.assign.mock.calls[0][0] as string, 'http://localhost')
-    expect(url.pathname).toBe('/api/auth/oauth/google/start')
-    expect(url.searchParams.get('target')).toBe('web')
-    expect(url.searchParams.get('redirect')).toBe('/hq/auth/callback')
-    expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/)
-    expect(takeVerifier()).toMatch(/^[A-Za-z0-9_-]{43,}$/)
-    expect(takeReturnPath()).toBe(CONSENT)
-  })
-
-  it('on desktop opens the browser flow through main and clears the pending state', async () => {
-    const auth = {
-      startOAuth: vi.fn().mockResolvedValue(undefined),
-      onOAuthCode: vi.fn(() => vi.fn()),
-      onOAuthIgnored: vi.fn(() => vi.fn()),
-      oauthResult: vi.fn(),
-      rendererReady: vi.fn(),
-      rendererNotReady: vi.fn(),
-    }
-    ;(window as unknown as { electronAPI: unknown }).electronAPI = { auth }
-    try {
-      authState = { isAuthenticated: false, isLoading: false }
-      const { result } = renderHook(() => useOAuthConsent({ uid: 'abc_1' }))
-      await waitFor(() => expect(result.current.step).toBe('login'))
-      await act(() => result.current.socialLogin('github'))
-      expect(auth.startOAuth).toHaveBeenCalledWith('github', expect.any(String))
-      expect(mocks.assign).not.toHaveBeenCalled()
-      expect(takeVerifier()).toBeNull()
-      expect(result.current.loginPending).toBe(false)
-    } finally {
-      delete (window as unknown as { electronAPI?: unknown }).electronAPI
-    }
-  })
-
-  it('shows a message when social sign in cannot start', async () => {
-    authState = { isAuthenticated: false, isLoading: false }
-    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
-      throw new Error('quota token=secret')
-    })
-    const { result } = renderHook(() => useOAuthConsent({ uid: 'abc_1' }))
-    await waitFor(() => expect(result.current.step).toBe('login'))
-    await act(() => result.current.socialLogin('google'))
-    expect(result.current.error?.title).toBe('Social sign in could not start. Try again.')
-    expect(takeVerifier()).toBeNull()
-    expect(mocks.assign).not.toHaveBeenCalled()
-    expect(result.current.loginPending).toBe(false)
-    spy.mockRestore()
-  })
-
   it('returns to login when the interaction answers 401', async () => {
     mocks.details.mockRejectedValue(new OAuthInteractionError(401, 'invalid_identity'))
     const { result } = renderHook(() => useOAuthConsent({ uid: 'abc_1' }))
@@ -239,48 +145,42 @@ describe('useOAuthConsent', () => {
     expect(mocks.assign).not.toHaveBeenCalled()
   })
 
-  it('asks for a password when the user has no verified factor and does not navigate', async () => {
+  it('opens the set-up at once after a recent sign-in when the user has no verified factor', async () => {
     mocks.factors.mockResolvedValue([])
-    const { result } = await loaded()
-    mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
-    await act(() => result.current.decide('approve'))
-    expect(result.current.needsMfaPassword).toBe(true)
-    expect(result.current.canApprove).toBe(false)
-    expect(result.current.step).toBe('consent')
-    expect(mocks.navigate).not.toHaveBeenCalled()
-
-    act(() => result.current.setMfaPassword('pw'))
-    act(() => result.current.setTenantId('tenant-a'))
-    expect(result.current.needsMfaPassword).toBe(false)
-    expect(result.current.mfaPassword).toBe('')
-  })
-
-  it('enrolls through a password based setup ticket after the prompt', async () => {
-    mocks.factors.mockResolvedValue([])
-    const { result } = await loaded()
-    mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
-    await act(() => result.current.decide('approve'))
-    expect(mocks.setupSession).not.toHaveBeenCalled()
-    expect(result.current.needsMfaPassword).toBe(true)
-
     mocks.setupSession.mockResolvedValue('setup-1')
-    act(() => result.current.setMfaPassword('pw'))
-    await act(() => result.current.submitMfaPassword())
-    expect(mocks.setupSession).toHaveBeenCalledWith('pw')
+    const { result } = await loaded()
+    mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
+    await act(() => result.current.decide('approve'))
+    expect(mocks.setupSession.mock.calls).toEqual([[]])
     expect(getMfaTicket()).toEqual({ ticket: 'setup-1', purpose: 'setup' })
     expect(mocks.navigate).toHaveBeenCalledWith(`/mfa/setup?redirect=${encodeURIComponent(CONSENT)}`)
   })
 
-  it('shows a message when two factor authentication cannot start', async () => {
+  it('shows a message when two factor authentication cannot start, and the consent stays', async () => {
     mocks.factors.mockResolvedValue([])
+    mocks.setupSession.mockRejectedValue(new Error('boom'))
     const { result } = await loaded()
     mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
     await act(() => result.current.decide('approve'))
-    mocks.setupSession.mockRejectedValue(new Error('boom'))
-    act(() => result.current.setMfaPassword('pw'))
-    await act(() => result.current.submitMfaPassword())
     expect(result.current.error?.title).toBe('Two-factor authentication could not start. Try again.')
     expect(result.current.step).toBe('consent')
+    expect(result.current.canApprove).toBe(true)
+    expect(getMfaTicket()).toBeNull()
+    expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
+  it('goes nowhere when the person left while the set-up was starting', async () => {
+    mocks.factors.mockResolvedValue([])
+    let answer!: (ticket: string) => void
+    mocks.setupSession.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const { result, unmount } = await loaded()
+    mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
+    act(() => void result.current.decide('approve'))
+    await waitFor(() => expect(mocks.setupSession).toHaveBeenCalled())
+    unmount()
+    await act(async () => answer('setup-1'))
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    expect(getMfaTicket()).toBeNull()
   })
 
   it('drops the view and refetches after a decision error', async () => {

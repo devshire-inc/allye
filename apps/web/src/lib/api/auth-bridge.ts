@@ -212,8 +212,11 @@ export async function mfaSudoVerify(ticket: string): Promise<MfaTokens> {
   return payloadOf(await api.post('/api/auth/mfa/sudo-verify', { mfaTicket: ticket }))
 }
 
-/** Password-confirmed setup session (bearer): returns a `setup` ticket. Any legacy Supabase fields are dropped. */
-export async function mfaSetupSession(password: string): Promise<string> {
+/**
+ * Setup session (bearer): returns a `setup` ticket. Without a password the API wants a fresh confirmation instead and
+ * answers REAUTH_REQUIRED when there is none. Any legacy Supabase fields are dropped.
+ */
+export async function mfaSetupSession(password?: string): Promise<string> {
   return payloadOf<{ mfaTicket: string }>(await api.post('/api/auth/mfa/setup-session', { password })).mfaTicket
 }
 

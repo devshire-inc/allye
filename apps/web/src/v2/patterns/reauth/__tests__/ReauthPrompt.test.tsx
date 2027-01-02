@@ -31,7 +31,7 @@ describe("ReauthPrompt password step", () => {
     const user = userEvent.setup();
     render(<ReauthPrompt {...p} />);
     const field = screen.getByLabelText("Password");
-    expect(screen.getByText(/Confirm your password/)).toBeInTheDocument();
+    expect(screen.getByText(/Enter your password/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
     await user.type(field, FAKE_PASSWORD);
     await user.click(screen.getByRole("button", { name: "Confirm" }));

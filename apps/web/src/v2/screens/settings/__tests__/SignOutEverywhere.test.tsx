@@ -139,7 +139,7 @@ describe("Sign out everywhere", () => {
     view();
     await toMailCode();
     press("Cancel");
-    expect(await screen.findByText(/Confirm your password or MFA code again/)).toBeInTheDocument();
+    expect(await screen.findByText(/Confirm that it is you to continue/)).toBeInTheDocument();
     const stored = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.getItem(sessionStorage.key(i) ?? ""));
     expect(stored.join()).not.toContain("r1");
     await toMailCode();

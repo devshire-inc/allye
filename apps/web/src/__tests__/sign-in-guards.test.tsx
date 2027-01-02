@@ -106,11 +106,8 @@ function open(url: string) {
 async function signIn() {
   const user = userEvent.setup()
   await user.type(await screen.findByLabelText('Email'), EMAIL)
-  // The sign-in page asks step by step, the consent page in one form
-  if (screen.queryByLabelText('Password') === null) {
-    await user.click(screen.getByRole('button', { name: 'Continue' }))
-    await user.click(await screen.findByRole('button', { name: 'Enter your password' }))
-  }
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await user.click(await screen.findByRole('button', { name: 'Enter your password' }))
   await user.type(screen.getByLabelText('Password'), PASSWORD)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
   return user
@@ -143,8 +140,7 @@ describe('sign-in with the real session and guards (ALY-315)', () => {
       const user = await signIn()
 
       expect(await screen.findByRole('alert')).not.toBeEmptyDOMElement()
-      if (url === '/login') expect(screen.getByText(EMAIL)).toBeInTheDocument()
-      else expect(screen.getByLabelText('Email')).toHaveValue(EMAIL)
+      expect(screen.getByText(EMAIL)).toBeInTheDocument()
       expect(screen.getByLabelText('Password')).toHaveValue(PASSWORD)
       expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
 

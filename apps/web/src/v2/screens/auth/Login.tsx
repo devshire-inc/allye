@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Button } from '@v2/ui'
 
 import { landingUrl } from '@/lib/landing-url'
 import { QUEUED_MESSAGE } from '@/lib/api/access-errors'
@@ -13,6 +12,7 @@ import { INVITE_SIGN_IN_PATH, signInPathFor } from './lib/pending-invite-store'
 import { safeReturnPath } from './lib/safe-return-path'
 import { readSocialIntent } from './lib/social-intent-store'
 import { SignInSteps } from './SignInSteps'
+import { SIGNUP_CLOSED_SUBTITLE, SIGNUP_CLOSED_TITLE, SignupClosed } from './SignupClosed'
 import { SocialTerms } from './SocialTerms'
 
 // v2 login (ALY-77.4, AC-02, AC-13, BR-04, D-06): the notices around the shared sign-in steps. The `redirect` query goes
@@ -117,24 +117,8 @@ export default function Login() {
 
   if (reason === 'signup_closed') {
     return (
-      <AuthScreen title="Sign-ups are closed" subtitle="Allye is in a gated alpha, so new accounts need an invitation">
-        <div className="flex flex-col gap-ay-16">
-          <p role="status" className="m-ay-0 rounded-ay-12 border border-ay-b bg-ay-as px-ay-14 py-ay-12 text-ay-md text-ay-g">
-            If you're already on the waitlist, hang tight — we'll email you when it's your turn. Not on the list yet?
-          </p>
-          <Button asChild>
-            <a href={landingUrl('/')} target="_blank" rel="noopener noreferrer">
-              Join the waitlist
-            </a>
-          </Button>
-          <button
-            type="button"
-            className="self-center text-ay-sm text-ay-a hover:underline"
-            onClick={() => setReason(null)}
-          >
-            Back to sign in
-          </button>
-        </div>
+      <AuthScreen title={SIGNUP_CLOSED_TITLE} subtitle={SIGNUP_CLOSED_SUBTITLE}>
+        <SignupClosed onBack={() => setReason(null)} />
       </AuthScreen>
     )
   }

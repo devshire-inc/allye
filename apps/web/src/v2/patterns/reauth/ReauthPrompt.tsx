@@ -24,12 +24,11 @@ const HINT_ID = "reauth-mail-code-hint";
 const PROVIDER_GUIDANCE =
   "Signed up with Google or GitHub and have no password? Sign in again with your provider, then retry within 5 minutes.";
 
-const CONFIRM_AGAIN = "Confirm your password or MFA code again to continue.";
 const DESCRIPTIONS: Record<ReauthStep, string> = {
-  loading: CONFIRM_AGAIN,
+  loading: "Confirm that it is you to continue.",
   failed: "We could not check how your account confirms this.",
-  password: CONFIRM_AGAIN,
-  code: `${CONFIRM_AGAIN} Enter the code from your authenticator app.`,
+  password: "Enter your password to continue.",
+  code: "Enter the code from your authenticator app to continue.",
   "mail-code": "Confirm with a code by e-mail to continue.",
   provider: "Sign in again with your provider to continue.",
 };

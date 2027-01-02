@@ -1,16 +1,17 @@
-import { useForm } from 'react-hook-form'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { PixelIcon } from '@v2/assets'
+import { LazyReauthPrompt } from '@v2/patterns/reauth'
 import { Button, Card, ErrorState } from '@v2/ui'
 
 import { useAuth } from '@/contexts/auth.context'
 
-import { AuthField } from './AuthField'
 import { AuthScreen } from './AuthScreen'
+import { useLoginFlow } from './hooks/use-login-flow'
 import { useOAuthConsent } from './hooks/use-oauth-consent'
 import { formatRedirectHost } from './lib/redirect-host'
+import { SignInSteps } from './SignInSteps'
+import { SIGNUP_CLOSED_SUBTITLE, SIGNUP_CLOSED_TITLE, SignupClosed } from './SignupClosed'
 
 // v2 OAuth consent (ALY-77.8, AC-07, AC-13, BR-05). Same requests, copy and validation as v1
 // OAuthConsent through useOAuthConsent. The hook is mounted only below AuthScreen's frame guard, so a
@@ -25,12 +26,6 @@ import { formatRedirectHost } from './lib/redirect-host'
 const NAME_CAP = 80
 const ICON = 12 as const
 const SPINNER = 12 as const
-
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-})
-type LoginFormData = z.infer<typeof loginSchema>
 
 const SCOPE_DESCRIPTIONS: Record<string, string> = {
   'mcp:tools': 'Use Allye tools within your existing permissions',
@@ -53,77 +48,13 @@ function resourceHost(resource: string): string {
   }
 }
 
-function GithubMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className="size-ay-16 shrink-0">
-      <path d="M12 0a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 0z" />
-    </svg>
-  )
-}
-
-function InlineLogin({
-  pending,
-  onLogin,
-  onSocial,
-}: {
-  pending: boolean
-  onLogin: (email: string, password: string) => Promise<void>
-  onSocial: (provider: 'google' | 'github') => Promise<void>
-}) {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormData>({ resolver: zodResolver(loginSchema) })
-
-  return (
-    <div className="flex flex-col gap-ay-16">
-      <form noValidate onSubmit={handleSubmit((data) => onLogin(data.email, data.password))} className="flex flex-col gap-ay-16">
-        <AuthField
-          id="email"
-          type="email"
-          label="Email"
-          autoComplete="email"
-          error={errors.email?.message}
-          {...register('email')}
-        />
-        <AuthField
-          id="password"
-          type="password"
-          label="Password"
-          autoComplete="current-password"
-          error={errors.password?.message}
-          {...register('password')}
-        />
-        <Button
-          type="submit"
-          disabled={pending}
-          leadingIcon={pending ? <PixelIcon name="loader" size={SPINNER} className="motion-safe:animate-spin" /> : undefined}
-        >
-          Sign in
-        </Button>
-      </form>
-      <div className="grid grid-cols-1 gap-ay-10 md:grid-cols-2">
-        <Button
-          variant="secondary"
-          disabled={pending}
-          onClick={() => void onSocial('google')}
-          leadingIcon={<span className="font-mono font-bold">G</span>}
-        >
-          Google
-        </Button>
-        <Button variant="secondary" disabled={pending} onClick={() => void onSocial('github')} leadingIcon={<GithubMark />}>
-          GitHub
-        </Button>
-      </div>
-    </div>
-  )
-}
-
 function ConsentBody() {
   const [searchParams] = useSearchParams()
   const consent = useOAuthConsent({ uid: searchParams.getAll('interaction_uid') })
   const { user } = useAuth()
+  const [signupClosed, setSignupClosed] = useState(false)
+  const closeSignUps = useCallback(() => setSignupClosed(true), [])
+  const flow = useLoginFlow({ redirect: consent.consentPath, onSignupClosed: closeSignUps, onSignedIn: consent.retry })
   const { step, view, error, pending } = consent
 
   const expiry = new Date(Date.now() + NINETY_DAYS_MS).toLocaleDateString()
@@ -131,6 +62,18 @@ function ConsentBody() {
   // A missing field behaves like an empty host (BR-05); the text is a React text node, never parsed or linked.
   const returns = view ? formatRedirectHost(view.redirect_host ?? '') : null
   const showConsent = view !== null && (step === 'consent' || step === 'submitting')
+
+  if (step === 'login' && signupClosed) {
+    return (
+      <div className="flex flex-col gap-ay-16">
+        <div className="flex flex-col gap-ay-6">
+          <h2 className="m-ay-0 font-mono text-ay-lg font-bold text-ay-t">{SIGNUP_CLOSED_TITLE}</h2>
+          <p className="m-ay-0 text-ay-base text-ay-m">{SIGNUP_CLOSED_SUBTITLE}</p>
+        </div>
+        <SignupClosed onBack={() => setSignupClosed(false)} />
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-ay-16">
@@ -144,7 +87,8 @@ function ConsentBody() {
         ) : null}
       </div>
 
-      {error && step !== 'error' ? <ErrorState variant="inline" error={error} /> : null}
+      {/* The sign-in shows its own error, which is newer than the one that led to it */}
+      {error && step !== 'error' && !(step === 'login' && flow.error) ? <ErrorState variant="inline" error={error} /> : null}
 
       {step === 'loading' ? (
         <div role="status" className="flex items-center justify-center gap-ay-8 py-ay-32 text-ay-m">
@@ -153,9 +97,7 @@ function ConsentBody() {
         </div>
       ) : null}
 
-      {step === 'login' ? (
-        <InlineLogin pending={consent.loginPending} onLogin={consent.login} onSocial={consent.socialLogin} />
-      ) : null}
+      {step === 'login' ? <SignInSteps flow={flow} /> : null}
 
       {showConsent && view ? (
         <div className="flex flex-col gap-ay-16">
@@ -224,35 +166,6 @@ function ConsentBody() {
             </div>
           )}
 
-          {consent.needsMfaPassword ? (
-            <form
-              className="flex flex-col gap-ay-12 rounded-ay-12 border border-ay-b p-ay-16"
-              onSubmit={(event) => {
-                event.preventDefault()
-                void consent.submitMfaPassword()
-              }}
-            >
-              <p className="m-ay-0 text-ay-md text-ay-t">
-                Confirm your password to start two-factor authentication for this tenant.
-              </p>
-              <AuthField
-                id="mfa-password"
-                type="password"
-                label="Current password"
-                autoComplete="current-password"
-                value={consent.mfaPassword}
-                disabled={pending}
-                onChange={(event) => consent.setMfaPassword(event.target.value)}
-              />
-              <p className="m-ay-0 text-ay-md text-ay-m">
-                No password? Sign in again with Google or GitHub to set up your authenticator.
-              </p>
-              <Button type="submit" disabled={!consent.mfaPassword || pending}>
-                Continue with two-factor authentication
-              </Button>
-            </form>
-          ) : null}
-
           <div className="grid grid-cols-2 gap-ay-10">
             <Button variant="secondary" disabled={pending} onClick={() => void consent.decide('deny')}>
               Deny
@@ -277,6 +190,7 @@ function ConsentBody() {
       {step === 'error' && error ? (
         <ErrorState variant="section" error={error} onRetry={consent.validUid ? consent.retry : undefined} />
       ) : null}
+      <LazyReauthPrompt {...consent.promptProps} />
     </div>
   )
 }

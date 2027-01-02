@@ -1,4 +1,5 @@
 import { AxiosError, CanceledError } from 'axios'
+import { forgetSignInCodes, readSignInCodes, writeSignInCodes } from '@/lib/sign-in-code-store'
 import api from '@/services/api'
 
 import { getAuthBridgeCode } from './auth-bridge'
@@ -7,7 +8,6 @@ import { getAuthBridgeCode } from './auth-bridge'
 // or left on a failed request. What stays in this tab, until the code expires, is the address with its open requests:
 // a code is valid only with the request that made it, and a page that forgets a request makes a mailed code useless.
 
-const KEY = 'allye_sign_in_code'
 /** Counted from the answer on this device's clock, which may differ from the server's. */
 export const CODE_TTL_MS = 10 * 60 * 1000
 /** The API mails one code a minute to an address, and does not say so when it sends none. */
@@ -24,9 +24,6 @@ interface Kept {
   step: string | null
   addresses: { email: string; requests: SignInRequest[] }[]
 }
-
-/** Used only where the browser refuses the tab storage. */
-let memory: Kept | null = null
 
 // A clock that was set back must neither end a request nor keep it for hours
 export const isOpen = ({ askedAt }: SignInRequest) => Math.abs(Date.now() - askedAt) < CODE_TTL_MS
@@ -50,30 +47,20 @@ function parse(raw: string): Kept | null {
 }
 
 function write(kept: Kept): void {
-  memory = null
-  try {
-    if (kept.addresses.length === 0) window.sessionStorage.removeItem(KEY)
-    else window.sessionStorage.setItem(KEY, JSON.stringify(kept))
-  } catch {
-    memory = kept
-  }
+  if (kept.addresses.length === 0) forgetSignInCodes()
+  else writeSignInCodes(JSON.stringify(kept))
 }
 
 /** What is still open; everything that expired is removed from the tab. */
 function read(): Kept {
-  let raw: string | null = null
-  try {
-    raw = window.sessionStorage.getItem(KEY)
-  } catch {
-    // storage unavailable
-  }
-  const found = memory ?? (raw === null ? null : parse(raw))
+  const raw = readSignInCodes()
+  const found = raw === null ? null : parse(raw)
   const addresses = (found?.addresses ?? [])
     .map(({ email, requests }) => ({ email, requests: requests.filter(isOpen) }))
     .filter(({ requests }) => requests.length > 0)
   const step = addresses.some(({ email }) => keyOf(email) === keyOf(String(found?.step ?? ''))) ? found!.step : null
   const kept: Kept = { step, addresses }
-  if (memory !== null || raw !== null) write(kept)
+  if (raw !== null) write(kept)
   return kept
 }
 
@@ -98,10 +85,10 @@ export function setCodeStep(email: string | null): void {
   write({ ...read(), step: email })
 }
 
-/** Forgets the requests of one address, or everything. */
-export function forgetSignInCodes(email?: string): void {
+/** Forgets the requests of one address. */
+function forgetAddress(email: string): void {
   const { step, addresses } = read()
-  write({ step, addresses: email === undefined ? [] : addresses.filter((entry) => keyOf(entry.email) !== keyOf(email)) })
+  write({ step, addresses: addresses.filter((entry) => keyOf(entry.email) !== keyOf(email)) })
 }
 
 /** POST with the cookie that marks a known device. The error goes on to callers and their logs: without the sent body. */
@@ -179,7 +166,7 @@ export async function verifySignInCode({ email, code, inviteLinkToken }: SignInC
     forgetSignInCodes()
     return answer as SignInAnswer
   } catch (error) {
-    if (isCodeUsedUp(error)) forgetSignInCodes(email)
+    if (isCodeUsedUp(error)) forgetAddress(email)
     throw error
   }
 }

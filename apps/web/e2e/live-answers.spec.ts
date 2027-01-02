@@ -842,7 +842,7 @@ function captureTest(layout: Layout, theme: Theme, capture: Capture) {
 }
 
 const PROMPT_TITLE = 'Confirm it is you'
-const REAUTH_COPY = 'Confirm your password or MFA code again to continue.'
+const REAUTH_COPY = 'Confirm that it is you to continue.'
 const FAKE_FIELD = 'fake-demo-value'
 
 /**

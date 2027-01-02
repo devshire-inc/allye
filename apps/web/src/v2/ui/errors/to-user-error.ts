@@ -183,7 +183,7 @@ const ACCOUNT_COPY: Readonly<Record<string, string>> = {
   ACCOUNT_DELETE_CONFIRMATION_MISMATCH: "The email you typed does not match your account email.",
   ACCOUNT_DELETE_SHARED_TENANT:
     "Your workspace still has other members or pending invitations. Remove them before deleting your account.",
-  REAUTH_REQUIRED: "Confirm your password or MFA code again to continue.",
+  REAUTH_REQUIRED: "Confirm that it is you to continue.",
   TEAM_HEADER_REJECTED: "This was meant for a team you are no longer in. Check the selected team and try again.",
 };
 
