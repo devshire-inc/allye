@@ -85,6 +85,10 @@ const NON_SECRET_PASSTHROUGH = [
   'SIGNUP_OPEN',
   // ALY-377: counts or enforces the daily AI budget, read by llm.config.
   'AI_BUDGET_MODE',
+  // ALY-380: team billing, read by config/billing.
+  'BILLING_URL',
+  'BILLING_ENTITLEMENT_PUBLIC_KEYS',
+  'BILLING_READ_ONLY_ENFORCED',
 ];
 
 /**
@@ -127,11 +131,12 @@ const ALWAYS_SET: Record<string, string> = {
 const SECRET_PASSTHROUGH = ['OPENROUTER_API_KEY', 'OPENROUTER_USER_HASH_SALT'];
 
 /**
- * ALY-225 (D-02): the Resend key of MailService, and ALY-377: the secret of the human check. Each is a
+ * ALY-225 (D-02): the Resend key of MailService, ALY-377: the secret of the human check, and ALY-380: the key that signs
+ * the requests to the billing service. Each is a
  * secret mapped from secrets.* and sent with set_secret (stdin), only when non-empty. Kept apart from
  * SECRET_PASSTHROUGH, whose checks are OpenRouter-specific.
  */
-const OPTIONAL_SECRET_PASSTHROUGH = ['RESEND_API_KEY', 'TURNSTILE_SECRET_KEY'];
+const OPTIONAL_SECRET_PASSTHROUGH = ['RESEND_API_KEY', 'TURNSTILE_SECRET_KEY', 'BILLING_REQUEST_SIGNING_KEY'];
 
 /**
  * ALY-200 (D-03): the edge proxy secret. The Railway variable is EDGE_PROXY_SECRET; the GitHub
@@ -149,6 +154,7 @@ const NAME_SOURCES = [
   'src/common/mail/mail.service.ts',
   'src/access/gate/gate.config.ts',
   'src/access/challenge/challenge.service.ts',
+  'src/config/billing.ts',
 ];
 
 /** Drops block and line comments so a name in a comment is not a read. */

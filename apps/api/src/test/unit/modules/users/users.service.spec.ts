@@ -1206,6 +1206,8 @@ function removalWorld(
     },
     // managesAccess: the person's group gives manage, and somebody active holds it
     accessGroupPermission: { findFirst: () => (options.managesAccess ? { id: 'p1' } : null), findMany: () => [] },
+    // no paid seats: the limit of the plan applies
+    organizationEntitlement: { findUnique: () => null },
     planFeature: {
       findFirst: () => (options.memberLimit === undefined ? null : { limit_value: options.memberLimit, is_enabled: true }),
     },

@@ -1,8 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import { readBillingSettings } from "../../../config/billing.js";
 import { PrismaService } from "../../../database/prisma.service.js";
 import { AuditAction, AuditEntity } from "../../../modules/audit/types/audit.types.js";
+import { ReadOnlyCheck } from "../../permissions/read-only-check.js";
 import { sha256Hex } from "../hook-token.js";
 
 /**
@@ -122,7 +124,15 @@ interface ConsumedPairingRow {
 
 /** Prisma statements of one exchange transaction (D-19); the service decides, this class only reads and writes. */
 export class HookExchangeTransaction {
-  constructor(private readonly tx: Prisma.TransactionClient) {}
+  constructor(
+    private readonly tx: Prisma.TransactionClient,
+    private readonly readOnly: ReadOnlyCheck,
+  ) {}
+
+  /** Throws the refusal of a read-only organization (ALY-380). */
+  assertWritable(tenantId: string): Promise<void> {
+    return this.readOnly.assertWritable(tenantId, this.tx);
+  }
 
   /**
    * The match-only conditional consume, first statement of the exchange (D-19): one UPDATE … RETURNING whose
@@ -285,7 +295,10 @@ export class HookExchangeTransaction {
 
 @Injectable()
 export class HookCredentialsRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly readOnly: ReadOnlyCheck = new ReadOnlyCheck(prisma, readBillingSettings()),
+  ) {}
 
   /** The account email and organization name shown by the start response (D-07). */
   async findStartContext(userId: string, tenantId: string): Promise<{ email: string; tenantName: string } | null> {
@@ -374,7 +387,7 @@ export class HookCredentialsRepository {
       });
       if (result.count !== 1) return false;
       const credential = await tx.hookCredential.findUniqueOrThrow({ where: { id: credentialId }, select: { tenant_id: true } });
-      await new HookExchangeTransaction(tx).auditRevoked(
+      await new HookExchangeTransaction(tx, this.readOnly).auditRevoked(
         { credentialId, reason, actorUserId: userId, tenantId: credential.tenant_id, userId },
         now,
       );
@@ -384,6 +397,6 @@ export class HookCredentialsRepository {
 
   /** One interactive transaction for the whole exchange (D-19); a throw inside `work` rolls everything back. */
   async runExchange<T>(work: (tx: HookExchangeTransaction) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction((tx) => work(new HookExchangeTransaction(tx)));
+    return this.prisma.$transaction((tx) => work(new HookExchangeTransaction(tx, this.readOnly)));
   }
 }

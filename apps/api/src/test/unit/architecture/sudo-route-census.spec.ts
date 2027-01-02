@@ -100,6 +100,8 @@ const PINNED_SUDO_ROUTES = [
   'DELETE /api/access-groups/:id',
   'DELETE /api/api-catalog/:id',
   'DELETE /api/api-catalog/environments/:envId',
+  'POST /api/billing/change',
+  'POST /api/billing/portal',
   'POST /api/audit/cleanup',
   'PUT /api/audit/config',
   'DELETE /api/memories/:id',
@@ -118,8 +120,8 @@ describe('Sudo route census (ALY-192 AC-04)', () => {
     expect(sudoHandlers.length).toBeGreaterThan(0);
   });
 
-  it('counts one sudo handler per @RequireSudo( decorator line under src/ (28 with D-15, ALY-99 D-02, ALY-300 AC-02)', () => {
-    expect(requireSudoDecoratorLines()).toBe(28);
+  it('counts one sudo handler per @RequireSudo( decorator line under src/ (30 with D-15, ALY-99 D-02, ALY-300 AC-02, ALY-380 D-42)', () => {
+    expect(requireSudoDecoratorLines()).toBe(30);
     expect(sudoHandlers).toHaveLength(requireSudoDecoratorLines());
   });
 

@@ -2,6 +2,11 @@ import { GoneException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { DatabaseModule } from '../../../../database/database.module.js';
+import type { MailService } from '../../../../common/mail/mail.service.js';
+import { PlanUsageRepository } from '../../../../common/plan-limits/plan-usage.repository.js';
+import { EntitlementRepository } from '../../../../modules/billing/entitlement.repository.js';
+import { EntitlementService } from '../../../../modules/billing/entitlement.service.js';
+import { statementSigner } from '../../../support/statement-signer.js';
 import { PrismaService } from '../../../../database/prisma.service.js';
 import { AccountDeletionService } from '../../../../modules/account/account-deletion.service.js';
 import { AccountRepository } from '../../../../modules/account/account.repository.js';
@@ -39,12 +44,15 @@ describeDb('account deletion: tenant purge, audit scrub, invite revocation (ALY-
   let tag: string;
   let identityKeys: string[];
   let auditIds: string[];
+  const billing = statementSigner();
+  const entitlements = (settings: typeof billing.settings | null) =>
+    new EntitlementService(new EntitlementRepository(prisma), new PlanUsageRepository(), settings, { send: async () => ({ ok: true }) } as unknown as MailService);
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({ imports: [DatabaseModule] }).compile();
     prisma = moduleRef.get(PrismaService);
     purge = new TenantPurgeService();
-    service = new AccountDeletionService(new AccountRepository(), purge);
+    service = new AccountDeletionService(new AccountRepository(), purge, entitlements(null));
   }, 120_000);
 
   beforeEach(() => {
@@ -192,6 +200,38 @@ describeDb('account deletion: tenant purge, audit scrub, invite revocation (ALY-
     } finally {
       await prisma.aiUsageDaily.deleteMany({ where: { scope: { in: rows.map((r) => r.scope) } } });
     }
+  }, 60_000);
+
+  it('ALY-380 AC-14: a subscription that will renew refuses the deletion, and one that is cancelled does not', async () => {
+    const m = await seedUserTenantMembership(prisma, tracker);
+    const row = { tenant_id: m.tenantId, plan: 'team', live: true, seats: 1, revision: 1, generation: 1, statement: 's', checked_at: new Date(), cancels_at: null as Date | null };
+    await prisma.organizationEntitlement.create({ data: row });
+    const paying = new AccountDeletionService(new AccountRepository(), purge, entitlements(billing.settings));
+    const runWith = (deletion: AccountDeletionService) => prisma.$transaction((tx) => deletion.deleteAccountInTransaction(tx, { userId: m.userId }), { timeout: 30_000 });
+    await expect(runWith(paying)).rejects.toMatchObject({ status: 409, response: { code: 'ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION' } });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: m.userId } })).status).toBe('active');
+    await prisma.organizationEntitlement.update({ where: { tenant_id: m.tenantId }, data: { cancels_at: new Date('2030-01-01T00:00:00Z') } });
+    await expect(runWith(paying)).resolves.toMatchObject({ tenantIds: [m.tenantId] });
+  });
+
+  it('ALY-380: with billing off on this server the stored state does not block the deletion', async () => {
+    const m = await seedUserTenantMembership(prisma, tracker);
+    await prisma.organizationEntitlement.create({ data: { tenant_id: m.tenantId, plan: 'team', live: true, seats: 1 } });
+    await expect(run(m.userId)).resolves.toMatchObject({ tenantIds: [m.tenantId] });
+  });
+
+  it('ALY-380: removes the entitlement of the organization and of no other', async () => {
+    const seeded = await seedPopulatedTenant();
+    const other = await seedUserTenantMembership(prisma, tracker);
+    await prisma.organizationEntitlement.createMany({
+      data: [seeded.tenantId, other.tenantId].map((tenant_id) => ({ tenant_id, checkout_asked_at: new Date('2027-01-10T12:00:00Z') })),
+    });
+
+    const result = await run(seeded.userId);
+
+    expect(result.counts).toMatchObject({ OrganizationEntitlement: 1 });
+    const left = await prisma.organizationEntitlement.findMany({ where: { tenant_id: { in: [seeded.tenantId, other.tenantId] } } });
+    expect(left.map((row) => row.tenant_id)).toEqual([other.tenantId]);
   }, 60_000);
 
   it('BR-06 / AC-06: scrubs ip, user agent and values of the user audit rows and keeps action, entity and timestamps', async () => {

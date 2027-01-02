@@ -20,6 +20,8 @@ import { PrismaService } from "../../database/prisma.service.js";
 import { isPasswordsEnded } from "../auth-bridge/auth-bridge.config.js";
 import { LinkService } from "../auth-bridge/link.service.js";
 import { JoinPassService } from "../auth-bridge/join-pass.service.js";
+import { ReadOnlyCheck } from "../permissions/read-only-check.js";
+import { readBillingSettings } from "../../config/billing.js";
 import { validationFailed } from "../../common/http/api-error.js";
 import { TermsService } from "../../modules/terms/terms.service.js";
 import { unexpectedErrorDetails } from "../../common/http/exceptions.filter.js";
@@ -89,6 +91,7 @@ export class InviteService {
     private readonly linkService: LinkService,
     private readonly termsService: TermsService,
     @Optional() private readonly joinPasses?: JoinPassService,
+    @Optional() private readonly readOnly: ReadOnlyCheck = new ReadOnlyCheck(prisma, readBillingSettings()),
   ) {}
 
   /**
@@ -278,6 +281,8 @@ export class InviteService {
       const here = account.tenant_users.filter((membership) => membership.tenant_id === tenantId);
       const step = await this.stepOf(account.status, here);
       if (step !== expected) throw new InviteStepChangedException();
+      // ALY-380 D-54: the organization of the link, whatever one the caller is signed in to. Nothing is claimed, so the link works after the payment
+      await this.readOnly.assertWritable(tenantId, tx);
       const joining = here.find((row) => row.status === TenantUserStatus.invited) ?? here.find((row) => row.status === TenantUserStatus.active)!;
 
       const at = new Date();

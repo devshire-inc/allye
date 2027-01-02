@@ -46,6 +46,15 @@ export const TEAM_HEADER_ROUTE_CLASSES: Readonly<Record<string, TeamHeaderClass>
   // agent-runs (1, ignores-header)
   "POST /api/agent-runs/events": IGNORES,
 
+  // billing (7, ignores-header): the organization of the session, no team input (ALY-380)
+  "GET /api/billing": IGNORES,
+  "POST /api/billing/change": IGNORES,
+  "POST /api/billing/change/preview": IGNORES,
+  "POST /api/billing/checkout": IGNORES,
+  "POST /api/billing/free": IGNORES,
+  "POST /api/billing/portal": IGNORES,
+  "POST /api/billing/refresh": IGNORES,
+
   // api-catalog (21, header)
   "DELETE /api/api-catalog/:id": HEADER,
   "DELETE /api/api-catalog/environments/:envId": HEADER,
