@@ -61,7 +61,7 @@ describe("ReauthDialog password step", () => {
     svc.account.passwordReauth.mockResolvedValueOnce({ done: true });
     const { user, onResult } = await open();
     const field = await screen.findByLabelText("Password");
-    expect(screen.getByText(/Confirm your password/)).toBeInTheDocument();
+    expect(screen.getByText(/Enter your password/)).toBeInTheDocument();
     await user.type(field, FAKE_PASSWORD);
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true));
@@ -69,13 +69,15 @@ describe("ReauthDialog password step", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("always shows the provider guidance for accounts without a password", async () => {
+  it("desktop (Electron) shows the provider guidance under the password, and no code by e-mail", async () => {
+    (window as unknown as Record<string, unknown>).electronAPI = {};
     await open();
     expect(
       await screen.findByText(
         "Signed up with Google or GitHub and have no password? Sign in again with your provider, then retry within 5 minutes.",
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /code/i })).not.toBeInTheDocument();
   });
 
   it("shows a failed password inline as an alert and keeps the dialog open", async () => {
@@ -146,9 +148,12 @@ describe("ReauthDialog code step", () => {
 });
 
 describe("ReauthDialog status failure and single flight", () => {
-  it("falls back to the password step when the MFA status cannot be read", async () => {
+  it("says so and lets the person try again when the MFA status cannot be read", async () => {
     svc.mfa.getStatus.mockRejectedValueOnce(networkError());
-    await open();
+    const { user } = await open();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach Allye.");
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByLabelText("Password")).toBeInTheDocument();
   });
 
@@ -216,13 +221,21 @@ async function openIntent(tab: "security" | "profile" = "security", action: "del
 }
 
 describe("ReauthDialog provider branch", () => {
-  it("shows both buttons, no password field and no MFA status call when no provider is listed", async () => {
+  it("shows the code by e-mail beside both providers and no password field when no provider is listed", async () => {
     auth.current = { ...makeAuth(), hasPassword: false, authProviders: [] };
     await openIntent();
     expect(await screen.findByRole("button", { name: /Continue with Google/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Continue with GitHub/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "E-mail me a code" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
-    expect(svc.mfa.getStatus).not.toHaveBeenCalled();
+  });
+
+  it("asks for the second factor first when the account has one", async () => {
+    auth.current = { ...makeAuth(), hasPassword: false, authProviders: ["google"] };
+    svc.mfa.getStatus.mockResolvedValue({ enrolled: true });
+    await openIntent();
+    expect(await screen.findByLabelText("Authentication code")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Continue with|E-mail/ })).not.toBeInTheDocument();
   });
 
   it("shows only the account provider", async () => {

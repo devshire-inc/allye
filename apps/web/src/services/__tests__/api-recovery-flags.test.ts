@@ -149,7 +149,7 @@ describe('api recovery flags (ALY-246.1)', () => {
       expect(post).toHaveBeenCalledTimes(1)
     })
 
-    it.each(['/api/auth/login', '/api/auth/oauth/exchange'])('is cleared by the next %s request', async (url) => {
+    it.each(['/api/auth/login', '/api/auth/oauth/exchange', '/api/auth/code/verify'])('is cleared by the next %s request', async (url) => {
       storage.store.refresh_token = 'r'
       const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: { accessToken: 'n' } } })
       const { onError, onRequest, mod } = await load()

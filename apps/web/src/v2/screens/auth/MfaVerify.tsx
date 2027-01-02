@@ -1,9 +1,9 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { PixelIcon } from '@v2/assets'
+import { CodeInput } from '@v2/patterns/code-input'
 import { Button, ErrorState } from '@v2/ui'
 
 import { AuthScreen, useFrameGuard } from './AuthScreen'
-import { CodeInput } from './CodeInput'
 import { useMfaVerify } from './hooks/use-mfa-verify'
 
 // v2 MFA verify (ALY-77.7, AC-06, AC-13). Copy and requests as v1 MfaVerify plus the prototype subtitle

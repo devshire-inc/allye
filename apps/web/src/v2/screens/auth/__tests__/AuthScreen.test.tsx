@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTE_IDS } from '@v2/switch/route-ids'
@@ -9,7 +8,6 @@ import { UiRoute } from '@v2/switch/UiRoute'
 
 import { AuthField } from '../AuthField'
 import { AuthScreen } from '../AuthScreen'
-import { CodeInput } from '../CodeInput'
 
 const ORIGINAL_TOP = Object.getOwnPropertyDescriptor(window, 'top') as PropertyDescriptor
 
@@ -95,30 +93,6 @@ describe('AuthScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
     expect(input).toHaveAttribute('type', 'text')
     expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('calls onComplete when the sixth digit is entered', () => {
-    const onComplete = vi.fn()
-    function Harness() {
-      const [value, setValue] = useState('')
-      return (
-        <>
-          <CodeInput id="code" value={value} onChange={setValue} onComplete={onComplete} />
-          <button onClick={() => setValue('')}>reset</button>
-        </>
-      )
-    }
-    render(<Harness />)
-    const input = screen.getByLabelText('6-digit code') as HTMLInputElement
-    fireEvent.change(input, { target: { value: '12a34' } })
-    expect(input.value).toBe('1234')
-    expect(onComplete).not.toHaveBeenCalled()
-    fireEvent.change(input, { target: { value: '123456789' } })
-    expect(input.value).toBe('123456')
-    expect(onComplete).toHaveBeenCalledTimes(1)
-    expect(onComplete).toHaveBeenCalledWith('123456')
-    fireEvent.click(screen.getByText('reset'))
-    expect(input.value).toBe('')
   })
 
   describe('Electron and stored UI version', () => {

@@ -40,10 +40,10 @@ export function assertOwnedByRun(title: unknown, prefix: string, what: string): 
   }
 }
 
-const LOGIN_PATH = '/api/auth/login'
+const SIGN_IN_PATH = /\/api\/auth\/(login|code(\/.*)?)$/
 
 /**
- * True for a request that carries the E2E credentials: the login endpoint on any origin, or any
+ * True for a request that carries the E2E credentials: the login endpoint or one of a code by e-mail on any origin, or any
  * request with a body holding the password (raw, JSON-escaped or URL-encoded) or a `password` field.
  */
 export function isCredentialRequest(request: { method: string; url: string; body: string | null }, password: string): boolean {
@@ -53,7 +53,7 @@ export function isCredentialRequest(request: { method: string; url: string; body
   } catch {
     pathname = ''
   }
-  if (pathname.endsWith(LOGIN_PATH)) return true
+  if (SIGN_IN_PATH.test(pathname)) return true
   const method = request.method.toUpperCase()
   if (method === 'GET' || method === 'HEAD') return false
   const body = request.body ?? ''

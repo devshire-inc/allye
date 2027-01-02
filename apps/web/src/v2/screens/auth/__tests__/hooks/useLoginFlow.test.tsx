@@ -8,10 +8,11 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   navigate: vi.fn(),
   login: vi.fn(),
+  loginWithCode: vi.fn(),
   assign: vi.fn(),
 }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }))
-vi.mock('@/contexts/auth.context', () => ({ useAuth: () => ({ login: mocks.login }) }))
+vi.mock('@/contexts/auth.context', () => ({ useAuth: () => ({ login: mocks.login, loginWithCode: mocks.loginWithCode }) }))
 vi.mock('@/services/api', () => ({ default: { post: mocks.post } }))
 
 import { useLoginFlow } from '../../hooks/use-login-flow'
@@ -63,6 +64,19 @@ describe('useLoginFlow', () => {
     await act(() => result.current.submit('a@b.co', 'secret123'))
     expect(mocks.navigate).toHaveBeenCalledTimes(1)
     expect(mocks.navigate).toHaveBeenCalledWith('/projects', { replace: true })
+  })
+
+  it('leaves the next step to the screen that asked for the sign-in, but still asks for the second factor', async () => {
+    mocks.login.mockResolvedValueOnce({}).mockResolvedValueOnce({ mfaRequired: true, mfaEnrolled: true })
+    const onSignedIn = vi.fn()
+    const consent = '/oauth/consent?interaction_uid=abc'
+    const { result } = renderHook(() => useLoginFlow({ redirect: consent, onSignedIn }))
+    await act(() => result.current.submit('a@b.co', 'secret123'))
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    expect(mocks.navigate).not.toHaveBeenCalled()
+    await act(() => result.current.submit('a@b.co', 'secret123'))
+    expect(mocks.navigate).toHaveBeenCalledWith(`/mfa/verify?redirect=${encodeURIComponent(consent)}`, { replace: false })
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
   })
 
   it('carries the redirect to the MFA hop only when the target is not root', async () => {
@@ -261,6 +275,16 @@ describe('useLoginFlow', () => {
     const { result } = renderHook(() => useLoginFlow({ redirect: '/projects' }))
     await act(() => result.current.submit('a@b.co', 'secret123'))
     expect(mocks.login).toHaveBeenCalledWith({ email: 'a@b.co', password: 'secret123' })
+  })
+
+  it('sends the invite link token with a code too, and comes back with the pass', async () => {
+    savePendingInvite('lt')
+    mocks.loginWithCode.mockResolvedValue({ joinPass: 'jp' })
+    const { result } = renderHook(() => useLoginFlow({ redirect: '/accept-invite' }))
+    await act(async () => expect(await result.current.submitCode('a@b.co', '12345678')).toBe('accepted'))
+    expect(mocks.loginWithCode).toHaveBeenCalledWith({ email: 'a@b.co', code: '12345678', inviteLinkToken: 'lt' })
+    expect(joinPassFor('lt')).toBe('jp')
+    expect(mocks.navigate).toHaveBeenCalledWith('/accept-invite', { replace: true })
   })
 
   it('carries the invite to the MFA hop', async () => {

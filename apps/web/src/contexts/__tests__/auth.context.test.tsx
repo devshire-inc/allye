@@ -405,6 +405,38 @@ describe('AuthContext', () => {
     })
   })
 
+  describe('codes by e-mail', () => {
+    const openRequest = () =>
+      sessionStorage.setItem('allye_sign_in_code', JSON.stringify({ step: 'a@b.co', addresses: [{ email: 'a@b.co', requests: [{ requestId: 'r1', askedAt: Date.now() }] }] }))
+
+    it('a sign-in with a code that answers after a newer sign-in stores nothing', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() })
+      await waitFor(() => expect(result.current.isLoading).toBe(false))
+      openRequest()
+      let answer!: (value: unknown) => void
+      mockApi.post.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      const late = result.current.loginWithCode({ email: 'a@b.co', code: '01234567' })
+      await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith('/api/auth/code/verify', expect.anything(), expect.anything()))
+      mockApi.post.mockResolvedValueOnce(mockApiResponse({ joinPass: 'jp' }))
+      await act(async () => void (await result.current.login({ email: 'a@b.co', password: 'x', inviteLinkToken: 'lt' })))
+      answer(mockApiResponse({ accessToken: 'late-a', refreshToken: 'late-r' }))
+      await expect(late).rejects.toBeInstanceOf(CanceledError)
+      expect(localStorage.getItem('access_token')).toBeNull()
+    })
+
+    it.each(['sign-in', 'sign-out'])('a %s forgets the open requests', async (what) => {
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() })
+      await waitFor(() => expect(result.current.isLoading).toBe(false))
+      openRequest()
+      mockApi.post.mockResolvedValueOnce(mockApiResponse({ accessToken: 'a', refreshToken: 'r' }))
+      await act(async () => {
+        if (what === 'sign-out') result.current.logout()
+        else await result.current.login({ email: 'a@b.co', password: 'x' })
+      })
+      expect(sessionStorage.getItem('allye_sign_in_code')).toBeNull()
+    })
+  })
+
   describe('loginWithSocialTokens', () => {
     it('stores tokens and fetches profile', async () => {
       const mockUser = createMockUser()

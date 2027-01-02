@@ -539,6 +539,19 @@ describe("toUserError auth bridge codes (ALY-228, BR-04, AC-03, AC-12)", () => {
     expect(logSpy).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["enter-sign-in-code", 401, "CODE_INVALID", "That code is not right or has expired"],
+    ["enter-sign-in-code", 403, "INVITE_PENDING", "Open the invitation in your e-mail first"],
+    ["enter-sign-in-code", 429, "CODE_RATE_LIMITED", "Too many tries. Wait a minute and try again."],
+    ["enter-sign-in-code", 503, "AUTH_UNAVAILABLE", "Service temporarily unavailable."],
+    ["enter-sign-in-code", 503, "MFA_CHECK_UNAVAILABLE", "Service temporarily unavailable."],
+    ["ask-sign-in-code", 429, "CODE_RATE_LIMITED", "Too many requests from your network. Try again in an hour, or use your password, Google or GitHub."],
+  ])("%s with %i %s says what to do next", (operation, status, code, title) => {
+    const result = toUserError(apiError(status, envelope(status, { code, message: "server text" })), { operation });
+    expect(result).toMatchObject({ title, status, isUnexpected: false });
+    expect(logSpy).not.toHaveBeenCalled();
+  });
+
   it("MAIL_UNAVAILABLE (503) is a known error, not unexpected, and is not logged", () => {
     const result = toUserError(apiError(503, top(503, "MAIL_UNAVAILABLE")));
     expect(result).toMatchObject({
