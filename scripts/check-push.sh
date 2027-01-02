@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Local check before a push, for the parts of the repository that the commit changes: apps/api, apps/desktop, apps/mcp-py,
-# apps/web, and the scripts with the workflows. It is the fast one: every pull request runs .github/workflows/check.yml.
+# Local check before a push, for the parts of the repository that the commit changes: apps/api, apps/desktop, apps/mcp,
+# apps/mcp-py, apps/web, and the scripts with the workflows. It is the fast one: every pull request runs
+# .github/workflows/check.yml.
 #   scripts/check-push.sh          run the checks on the current commit and remember the pass
 #   scripts/check-push.sh verify   used by .githooks/pre-push: refuse commits that did not pass
 #   scripts/check-push.sh parts BASE   used by check.yml: only print the parts that differ from the commit BASE
@@ -14,11 +15,11 @@ passes="$(git rev-parse --path-format=absolute --git-common-dir)/local-check-pas
 # The commit of origin/develop that the work starts from; empty when this clone has none.
 base_of() { git merge-base "$1" origin/develop 2>/dev/null || true; }
 
-# parts_of COMMIT [BASE]: the parts whose checks the commit needs, one per line: api, desktop, mcp, scripts, web. Compared
-# with BASE, else with origin/develop; without both every part. check.yml uses the same list, so a pull request and a push
-# check the same parts.
+# parts_of COMMIT [BASE]: the parts whose checks the commit needs, one per line: api, desktop, mcp, mcp-py, scripts, web.
+# Compared with BASE, else with origin/develop; without both every part. check.yml uses the same list, so a pull request
+# and a push check the same parts.
 parts_of() {
-  local base files all='api\ndesktop\nmcp\nscripts\nweb\n'
+  local base files all='api\ndesktop\nmcp\nmcp-py\nscripts\nweb\n'
   base="${2:-$(base_of "$1")}"
   if [ -z "$base" ]; then printf "$all"; return 0; fi
   # No rename detection: code moved into docs/ must still show the file that left.
@@ -28,9 +29,9 @@ parts_of() {
     case "$file" in apps/*/package.json | apps/desktop/*) echo scripts ;; esac
     case "$file" in
       "") ;;
-      # What every install and every app uses, and the workflows, which the tests of the API and of the MCP server read.
+      # What every install and every app uses, and the workflows, which the tests of the API and of both MCP servers read.
       .github/* | packages/* | scripts/check-tools.mjs | scripts/patches/*) printf "$all" ;;
-      .dockerignore | .railwayignore) printf 'api\nscripts\n' ;;
+      .dockerignore | .railwayignore) printf 'api\nmcp\nscripts\n' ;;
       scripts/* | .githooks/*) echo scripts ;;
       # Several unit tests of the API read its docs, so they need a pass too.
       apps/api/*) echo api ;;
@@ -40,10 +41,12 @@ parts_of() {
       # Not configured yet: nothing to check but its manifest.
       apps/mobile/*) ;;
       # Docs of the other parts and of the root start no deploy and no check.
-      apps/mcp-py/docs/* | docs/*) ;;
-      apps/mcp-py/*/*) echo mcp ;;
-      apps/mcp-py/*.md) ;;
-      apps/mcp-py/*) echo mcp ;;
+      apps/mcp/docs/* | apps/mcp-py/docs/* | docs/*) ;;
+      # Python records the contract and tests it; the TypeScript tests read a fixture of the Python ones.
+      apps/mcp/contract/* | apps/mcp-py/tests/fixtures/*) printf 'mcp\nmcp-py\n' ;;
+      apps/mcp/*/* | apps/mcp-py/*/*) cut -d/ -f2 <<<"$file" ;;
+      apps/mcp/*.md | apps/mcp-py/*.md) ;;
+      apps/mcp/* | apps/mcp-py/*) cut -d/ -f2 <<<"$file" ;;
       *.md | LICENSE) ;;
       # A manifest, the lockfile or a shared setting of the root.
       *) printf "$all" ;;
@@ -69,6 +72,14 @@ check_desktop() (
 )
 
 check_mcp() (
+  cd apps/mcp
+  bun run lint
+  bun run typecheck
+  bun run test
+  bun run build
+)
+
+check_mcp-py() (
   cd apps/mcp-py
   python=python3
   if [ -x .venv/bin/python ]; then python=.venv/bin/python; fi

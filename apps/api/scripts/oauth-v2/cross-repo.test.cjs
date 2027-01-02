@@ -19,9 +19,9 @@ const ids = { ...fixtureIds,
 
 /*
  * Cross-repository ownership is intentionally narrow here. This runner proves
- * the compiled API/provider and the real Python MCP processes agree on their
- * wire contracts. provider.test.cjs remains the authoritative proof for code
- * and refresh races, replay, commit failure/lost response, and the exact
+ * the compiled API/provider and real processes of the built MCP server
+ * (apps/mcp) agree on their wire contracts. provider.test.cjs remains the
+ * authoritative proof for code and refresh races, replay, commit failure/lost response, and the exact
  * 90-day clock boundary; duplicating those state-machine tests here would add
  * a second OAuth engine fixture rather than useful coverage.
  * revoke.test.cjs owns UI/RFC 7009 convergence and ownership pagination.
@@ -29,10 +29,10 @@ const ids = { ...fixtureIds,
  * unknown-kid/fetch-down and malformed protocol framing edges. This file uses
  * only tokens issued by the native provider for successful HTTP paths.
  *
- * Required inputs are an already compiled API, a prepared/seeded disposable
- * database with identical DATABASE_URL and OAUTH_DATABASE_URL values, and
- * ALLYE_MCP_REPO pointing at the matching MCP worktree. Missing inputs fail;
- * there is no CI skip, in-memory positive path or credential fallback.
+ * Required inputs are the builds of apps/api and apps/mcp of this repository and
+ * a prepared/seeded disposable database with identical DATABASE_URL and
+ * OAUTH_DATABASE_URL values. Missing inputs fail; there is no CI skip,
+ * in-memory positive path or credential fallback.
  *
  * This automated runner does not claim browser/social/MFA coverage, any of the
  * Claude Code/Codex/OpenCode/Pi harness rows, or a real one-hour wait. Those
@@ -44,10 +44,17 @@ const ids = { ...fixtureIds,
 const FRONTEND_ORIGIN = 'http://127.0.0.1:3000';
 const CALLBACK_URL = 'http://127.0.0.1:39991/callback';
 const PROTOCOL_VERSION = '2025-06-18';
+const OPENING = { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'oauth-cross-repo-test', version: '1' } };
+const GRANT_REFUSED = 'The MCP grant is invalid or no longer active.';
+const MCP_APP = resolve(__dirname, '../../../mcp');
+const MCP_ENTRY = resolve(MCP_APP, 'dist/main.js');
+const OTHER_MEMBER_ID = 'oauth-test-cross-repo-other-member';
 const TEST_PERMISSION_GROUPS = [
   ['oauth-test-cross-repo-group-a', ids.tenantA, `${ids.tenantA}-member`],
-  ['oauth-test-cross-repo-group-b', ids.tenantB, `${ids.tenantB}-member`],
+  ['oauth-test-cross-repo-group-b', ids.tenantB, `${ids.tenantB}-member`, OTHER_MEMBER_ID],
 ];
+const FOREIGN_PROJECT_ID = '22920000-0000-4000-8000-000000000098';
+const FOREIGN_PROJECT_NAME = 'oauth-cross-repo-foreign-project';
 const WRITE_CANARY_TITLE = 'oauth-cross-repo-write-must-not-retry';
 
 function jwtClaims(token) {
@@ -163,6 +170,8 @@ async function authorizeGrant(fixture, clientId, tenantId, resource, bearer) {
 }
 
 async function installCrossRepoPermissions(database) {
+  // A default team of an earlier run would hide a default team that leaks between organizations.
+  await database.query('DELETE FROM user_tenant_settings WHERE user_id=ANY($1::text[])', [[ids.user, ids.otherUser]]);
   await database.query('DELETE FROM team_members WHERE user_id=$1 AND team_id=ANY($2::text[])', [ids.user, [fixtureIds.teamA1, fixtureIds.teamA2, fixtureIds.teamB1]]);
   for (const [id, tenantId, name, prefix] of [
     [ids.teamA1, ids.tenantA, 'Cross OAuth Team A1', 'XOA1'],
@@ -172,8 +181,13 @@ async function installCrossRepoPermissions(database) {
     await database.query('INSERT INTO teams(id,tenant_id,name,prefix) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO NOTHING', [id, tenantId, name, prefix]);
     await database.query('INSERT INTO team_members(id,user_id,team_id) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING', [`${id}-member`, ids.user, id]);
   }
-  for (const [groupId, tenantId, tenantUserId] of TEST_PERMISSION_GROUPS) {
-    await database.query('DELETE FROM tenant_user_access_groups WHERE id=$1', [`${groupId}-member`]);
+  await database.query(
+    "INSERT INTO tenant_users(id,tenant_id,user_id,email,name) VALUES($1,$2,$3,'oauth-test-2@example.invalid','OAuth Test Two') ON CONFLICT(id) DO NOTHING",
+    [OTHER_MEMBER_ID, ids.tenantB, ids.otherUser],
+  );
+  await database.query('INSERT INTO team_members(id,user_id,team_id) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING', [`${OTHER_MEMBER_ID}-team`, ids.otherUser, ids.teamB1]);
+  for (const [groupId, tenantId, ...tenantUserIds] of TEST_PERMISSION_GROUPS) {
+    await database.query('DELETE FROM tenant_user_access_groups WHERE group_id=$1', [groupId]);
     await database.query('DELETE FROM access_group_permissions WHERE group_id=$1', [groupId]);
     await database.query('DELETE FROM access_groups WHERE id=$1', [groupId]);
     await database.query(
@@ -184,21 +198,25 @@ async function installCrossRepoPermissions(database) {
       "INSERT INTO access_group_permissions(id,group_id,module,action) VALUES($1,$2,'projects','select'),($3,$2,'projects','insert')",
       [`${groupId}-select`, groupId, `${groupId}-insert`],
     );
-    await database.query(
-      'INSERT INTO tenant_user_access_groups(id,user_id,group_id) VALUES($1,$2,$3)',
-      [`${groupId}-member`, tenantUserId, groupId],
-    );
+    for (const tenantUserId of tenantUserIds) {
+      await database.query(
+        'INSERT INTO tenant_user_access_groups(id,user_id,group_id) VALUES($1,$2,$3)',
+        [`${groupId}-${tenantUserId}`, tenantUserId, groupId],
+      );
+    }
   }
 }
 
 async function removeCrossRepoRows(database) {
-  await database.query('DELETE FROM projects WHERE name=$1', [WRITE_CANARY_TITLE]);
+  await database.query('DELETE FROM projects WHERE name=ANY($1::text[])', [[WRITE_CANARY_TITLE, FOREIGN_PROJECT_NAME]]);
   await database.query("DELETE FROM auth_pats WHERE name='OAuth cross-repo STDIO fixture'");
   for (const [groupId] of TEST_PERMISSION_GROUPS) {
-    await database.query('DELETE FROM tenant_user_access_groups WHERE id=$1', [`${groupId}-member`]);
+    await database.query('DELETE FROM tenant_user_access_groups WHERE group_id=$1', [groupId]);
     await database.query('DELETE FROM access_group_permissions WHERE group_id=$1', [groupId]);
     await database.query('DELETE FROM access_groups WHERE id=$1', [groupId]);
   }
+  await database.query('DELETE FROM user_tenant_settings WHERE user_id=ANY($1::text[])', [[ids.user, ids.otherUser]]);
+  await database.query('DELETE FROM tenant_users WHERE id=$1', [OTHER_MEMBER_ID]);
   await database.query('DELETE FROM team_members WHERE team_id=ANY($1::text[])', [[ids.teamA1, ids.teamA2, ids.teamB1]]);
   await database.query('DELETE FROM teams WHERE id=ANY($1::text[])', [[ids.teamA1, ids.teamA2, ids.teamB1]]);
   for (const teamId of [fixtureIds.teamA1, fixtureIds.teamA2, fixtureIds.teamB1]) {
@@ -248,6 +266,7 @@ async function startApiCluster(t) {
         method: req.method,
         path: target.pathname,
         authorization: fingerprint(authorization),
+        grantId: req.headers['x-allye-grant-id'],
         status: null,
       };
       requests.push(entry);
@@ -409,18 +428,9 @@ class TestProcess {
   }
 }
 
-function requiredMcpRepo() {
-  const configured = process.env.ALLYE_MCP_REPO;
-  assert(configured, 'ALLYE_MCP_REPO must point to the MCP worktree from the same release');
-  const repo = resolve(configured);
-  assert(existsSync(resolve(repo, 'pyproject.toml')), 'ALLYE_MCP_REPO has no pyproject.toml');
-  assert(existsSync(resolve(repo, 'allye_mcp/main.py')), 'ALLYE_MCP_REPO has no allye_mcp/main.py');
-  return repo;
-}
-
-function spawnUvMcp(t, repo, args, env, secrets = []) {
-  const child = spawn('uv', ['run', 'allye-mcp', ...args], {
-    cwd: repo,
+function spawnMcp(t, env, secrets = []) {
+  const child = spawn(process.execPath, [MCP_ENTRY], {
+    cwd: MCP_APP,
     env: { ...process.env, ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
@@ -449,10 +459,10 @@ async function waitForHealth(processCapture, baseUrl) {
   throw new Error(`MCP process did not become healthy:\n${processCapture.safeOutput()}`);
 }
 
-async function startHttpMcp(t, repo, fixture, apiBaseUrl, resource, accessTokens = []) {
+async function startHttpMcp(t, fixture, apiBaseUrl, resource, accessTokens = []) {
   const port = Number(new URL(resource).port);
   const config = fixture.replicas[0].keys.config;
-  const processCapture = spawnUvMcp(t, repo, [], {
+  const processCapture = spawnMcp(t, {
     ALLYE_TRANSPORT_MODE: 'http',
     ALLYE_HTTP_HOST: '127.0.0.1',
     ALLYE_HTTP_PORT: String(port),
@@ -514,12 +524,23 @@ function resultText(payload) {
     .join('\n');
 }
 
+/** 401 and 403 carry the OAuth error body, never a result. */
+function assertRefused(response, status, error, description) {
+  assert.equal(response.status, status);
+  assert.equal(response.payload?.error, error);
+  if (description) assert.equal(response.payload.error_description, description);
+  assert.equal(response.payload?.result, undefined);
+  if (status === 401) {
+    assert.match(response.headers.get('www-authenticate'), /^Bearer resource_metadata="[^"]+\/mcp", error="invalid_token"$/);
+  }
+}
+
 function pathCount(cluster, method, path) {
   return cluster.requests.filter(entry => entry.method === method && entry.path === path).length;
 }
 
-async function startStdioPatMcp(t, repo, apiBaseUrl, pat) {
-  return spawnUvMcp(t, repo, [], {
+async function startStdioPatMcp(t, apiBaseUrl, pat) {
+  return spawnMcp(t, {
     ALLYE_TRANSPORT_MODE: 'stdio',
     ALLYE_API_URL: apiBaseUrl,
     ALLYE_PAT_TOKEN: pat,
@@ -528,7 +549,7 @@ async function startStdioPatMcp(t, repo, apiBaseUrl, pat) {
 }
 
 test('compiled OAuth v2, two Nest replicas and two real MCP resources interoperate', { timeout: 180000 }, async t => {
-  const mcpRepo = requiredMcpRepo();
+  assert(existsSync(MCP_ENTRY), 'apps/mcp is not built: run `bun run --cwd apps/mcp build`');
   const fixture = await startProviderFixture(t, {
     interactions: true,
     frontendOrigin: FRONTEND_ORIGIN,
@@ -550,18 +571,20 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
   const installA2 = await authorizeGrant(fixture, clientOne.client_id, ids.tenantA, fixture.resource, identity);
   const installB = await authorizeGrant(fixture, clientOne.client_id, ids.tenantB, fixture.otherResource, identity);
   const otherClient = await authorizeGrant(fixture, clientTwo.client_id, ids.tenantA, fixture.resource, identity);
+  const otherPerson = await authorizeGrant(fixture, clientTwo.client_id, ids.tenantB, fixture.resource, await webToken(fixture, ids.otherUser));
 
   assert.notEqual(installA1.grantId, installA2.grantId);
   assert.notEqual(installA1.grantId, installB.grantId);
   assert.notEqual(installA1.grantId, otherClient.grantId);
 
   const cluster = await startApiCluster(t);
-  let mcpA = await startHttpMcp(t, mcpRepo, fixture, cluster.baseUrl, fixture.resource, [
+  let mcpA = await startHttpMcp(t, fixture, cluster.baseUrl, fixture.resource, [
     installA1.access_token,
     installA2.access_token,
     otherClient.access_token,
+    otherPerson.access_token,
   ]);
-  const mcpB = await startHttpMcp(t, mcpRepo, fixture, cluster.baseUrl, fixture.otherResource, [installB.access_token]);
+  const mcpB = await startHttpMcp(t, fixture, cluster.baseUrl, fixture.otherResource, [installB.access_token]);
   let stdioPat;
 
   await t.test('normative AS and both resource-server discoveries are raw and consistently bound', async () => {
@@ -610,32 +633,25 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
     assert.deepEqual((await fixture.grants.find(installA1.grantId)).expiresAt, original.expiresAt);
 
     await mcpA.process.stop();
-    mcpA = await startHttpMcp(t, mcpRepo, fixture, cluster.baseUrl, fixture.resource, [rotated.access_token]);
+    mcpA = await startHttpMcp(t, fixture, cluster.baseUrl, fixture.resource, [rotated.access_token]);
     await successfulRpc(mcpA, rotated.access_token, 'ping');
   });
 
-  await t.test('standalone OAuth smoke runs with a native access token and canonical URL', async () => {
-    const child = spawn('uv', ['run', 'python', 'tests/integration/http_smoke.py'], {
-      cwd: mcpRepo,
-      env: { ...process.env, ALLYE_MCP_URL: `${mcpA.baseUrl}/mcp`, ALLYE_MCP_ACCESS_TOKEN: installA2.access_token },
-      stdio: ['pipe', 'pipe', 'pipe'],
-      timeout: 20000,
-    });
-    const captured = new TestProcess(child, [installA2.access_token]);
-    const tracked = PROCESS_REGISTRY.get(t) || [];
-    tracked.push(captured);
-    PROCESS_REGISTRY.set(t, tracked);
-    t.after(() => captured.stop());
-    const [code] = await once(child, 'close');
-    assert.equal(code, 0, captured.safeOutput());
-    assert.match(captured.stdout, /initialize: HTTP 200/);
-    assert.match(captured.stdout, /tools[/]call: HTTP 200/);
+  await t.test('OAuth smoke runs with a native access token and canonical URL', async () => {
+    const server = { baseUrl: new URL(fixture.resource).origin };
+    for (const [method, params] of [
+      ['initialize', OPENING],
+      ['tools/list'],
+      ['tools/call', { name: 'initialize', arguments: { action: 'init' } }],
+    ]) {
+      await successfulRpc(server, installA2.access_token, method, params);
+    }
   });
 
   await t.test('every local, cached and downstream operation performs live activity', async () => {
     const requestsBefore = cluster.requests.length;
     const checksBefore = pathCount(cluster, 'POST', '/api/internal/mcp/grants/check');
-    await successfulRpc(mcpA, installA2.access_token, 'initialize', {});
+    await successfulRpc(mcpA, installA2.access_token, 'initialize', OPENING);
     await successfulRpc(mcpA, installA2.access_token, 'tools/list');
     await successfulRpc(mcpA, installA2.access_token, 'ping');
     await callTool(mcpA, installA2.access_token, 'initialize', { action: 'init', include_user_docs: false });
@@ -650,45 +666,87 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
   });
 
   await t.test('installations, clients, resources, tenants and team preference remain isolated', async () => {
-    await successfulRpc(mcpB, installB.access_token, 'initialize', {});
+    await successfulRpc(mcpB, installB.access_token, 'initialize', OPENING);
     await callTool(mcpB, installB.access_token, 'initialize', { action: 'init', include_user_docs: false });
+    // The default team belongs to the person and the organization: the one just set in tenant A stays there.
+    const beforeChoice = await callTool(mcpB, installB.access_token, 'team', { action: 'team_current' });
+    assert.match(resultText(beforeChoice), /^Default team: none\./);
+    await callTool(mcpB, installB.access_token, 'team', { action: 'team_switch', team_query: 'Cross OAuth Team B1' });
     const tenantBTeam = await callTool(mcpB, installB.access_token, 'team', { action: 'team_current' });
     assert.match(resultText(tenantBTeam), /OAuth Team B1/);
     await callTool(mcpB, installB.access_token, 'projects', { action: 'project_list', limit: 1 });
 
-    await successfulRpc(mcpA, installA1.access_token, 'initialize', {});
+    await successfulRpc(mcpA, installA1.access_token, 'initialize', OPENING);
     await callTool(mcpA, installA1.access_token, 'team', { action: 'team_switch', team_query: 'Cross OAuth Team A1' });
     const a1Current = await callTool(mcpA, installA1.access_token, 'team', { action: 'team_current' });
     const a2Current = await callTool(mcpA, installA2.access_token, 'team', { action: 'team_current' });
+    const bCurrent = await callTool(mcpB, installB.access_token, 'team', { action: 'team_current' });
     assert.match(resultText(a1Current), /OAuth Team A1/);
-    assert.match(resultText(a2Current), /OAuth Team A2/);
+    assert.match(resultText(a2Current), /OAuth Team A1/);
+    assert.match(resultText(bCurrent), /OAuth Team B1/);
     await successfulRpc(mcpA, otherClient.access_token, 'ping');
 
     const wrongResourceA = await rpc(mcpB, installA1.access_token, 'ping');
     const wrongResourceB = await rpc(mcpA, installB.access_token, 'ping');
-    assert.equal(wrongResourceA.status, 401);
-    assert.equal(wrongResourceB.status, 401);
-    assert.equal(wrongResourceA.payload?.result, undefined);
-    assert.equal(wrongResourceB.payload?.result, undefined);
+    assertRefused(wrongResourceA, 401, 'invalid_token');
+    assertRefused(wrongResourceB, 401, 'invalid_token');
+  });
+
+  await t.test('50 requests of two people of different organizations at the same time never mix', async () => {
+    const people = [
+      { ...installA2, own: [ids.user, ids.tenantA, ids.teamA1, ids.teamA2] },
+      { ...otherPerson, own: [ids.otherUser, ids.tenantB, ids.teamB1] },
+    ];
+    // What each answer must show of its caller, by position in `own`.
+    const messages = [
+      ['initialize', OPENING, [0, 1, 2]],
+      ['resources/read', { uri: 'allye://my-teams' }, [2]],
+      ['tools/call', { name: 'initialize', arguments: { action: 'init' } }, [0, 1, 2]],
+      ['tools/call', { name: 'team', arguments: { action: 'team_list' } }, [2]],
+      ['tools/call', { name: 'projects', arguments: { action: 'project_list', limit: 1 } }, []],
+    ];
+    const requests = Array.from({ length: 50 }, (_, index) => ({ person: index % 2, message: messages[index % messages.length] }));
+    const before = cluster.requests.length;
+    const answers = await Promise.all(
+      requests.map(({ person, message: [method, params] }) => successfulRpc(mcpA, people[person].access_token, method, params)),
+    );
+    for (const [index, payload] of answers.entries()) {
+      const { person, message: [method, , shown] } = requests[index];
+      const text = JSON.stringify(payload);
+      for (const position of shown) assert(text.includes(people[person].own[position]), `${method} misses its caller`);
+      for (const mark of people[1 - person].own) assert.equal(text.includes(mark), false, `${method} shows the other person`);
+    }
+    const sent = cluster.requests.slice(before);
+    for (const { grantId } of people) {
+      assert.equal(sent.filter(entry => entry.grantId === grantId && entry.path === '/api/internal/mcp/grants/check').length, 25);
+    }
+    assert(sent.every(entry => people.some(({ grantId }) => grantId === entry.grantId)));
   });
 
   await t.test('current team membership is authoritative and a foreign team is forbidden', async () => {
-    const foreign = await rpc(mcpA, installA2.access_token, 'tools/call', {
-      name: 'projects',
-      arguments: { action: 'project_list', team_id: ids.teamB1, limit: 1 },
+    // `skills` sends the team in the header that the API checks against the current membership.
+    const listSkills = teamId => rpc(mcpA, installA2.access_token, 'tools/call', {
+      name: 'skills',
+      arguments: { action: 'skill_list', team_id: teamId, limit: 1 },
     });
-    assert.equal(foreign.status, 403);
-    assert.equal(foreign.payload?.error?.message?.code, 'MCP_FORBIDDEN');
-    assert.equal(foreign.payload?.result, undefined);
+    assertRefused(await listSkills(ids.teamB1), 403, 'access_denied', 'The MCP operation is not permitted.');
+    const member = await listSkills(ids.teamA2);
+    assert.equal(member.status, 200);
+    assert.notEqual(member.payload?.result?.isError, true);
+
+    // A project list only filters: a team of somebody else is an empty list, not a refusal.
+    await fixture.database.query(
+      "INSERT INTO projects(id,tenant_id,team_id,name,key,created_by,updated_at) VALUES($1,$2,$3,$4,'OXFOREIGN',$5,NOW())",
+      [FOREIGN_PROJECT_ID, ids.tenantB, ids.teamB1, FOREIGN_PROJECT_NAME, ids.user],
+    );
+    const own = await callTool(mcpB, installB.access_token, 'projects', { action: 'project_list', team_id: ids.teamB1 });
+    assert.match(resultText(own), new RegExp(FOREIGN_PROJECT_NAME));
+    const foreign = await callTool(mcpA, installA2.access_token, 'projects', { action: 'project_list', team_id: ids.teamB1 });
+    assert.doesNotMatch(resultText(foreign), new RegExp(FOREIGN_PROJECT_NAME));
 
     await fixture.database.query('DELETE FROM team_members WHERE user_id=$1 AND team_id=$2', [ids.user, ids.teamA2]);
     try {
-      const removed = await rpc(mcpA, installA2.access_token, 'tools/call', {
-        name: 'projects',
-        arguments: { action: 'project_list', team_id: ids.teamA2, limit: 1 },
-      });
-      assert.equal(removed.status, 403);
-      assert.equal(removed.payload?.error?.message?.code, 'MCP_FORBIDDEN');
+      assertRefused(await listSkills(ids.teamA2), 403, 'access_denied', 'The MCP operation is not permitted.');
     } finally {
       await fixture.database.query(
         'INSERT INTO team_members(id,user_id,team_id) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING',
@@ -747,9 +805,7 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
       name: 'projects',
       arguments: { action: 'project_list', team_id: ids.teamA1, limit: 1 },
     });
-    assert.equal(response.status, 401);
-    assert.equal(response.payload?.error?.message?.code, 'MCP_GRANT_INVALID');
-    assert.equal(response.payload?.result, undefined);
+    assertRefused(response, 401, 'invalid_token', GRANT_REFUSED);
     await successfulRpc(mcpA, installA2.access_token, 'ping');
     await successfulRpc(mcpB, installB.access_token, 'ping');
     await successfulRpc(mcpA, otherClient.access_token, 'ping');
@@ -763,9 +819,7 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
       [expiring.grantId],
     );
     const response = await rpc(mcpA, expiring.access_token, 'ping');
-    assert.equal(response.status, 401);
-    assert.equal(response.payload?.error?.message?.code, 'MCP_GRANT_INVALID');
-    assert.equal(response.payload?.result, undefined);
+    assertRefused(response, 401, 'invalid_token', GRANT_REFUSED);
   });
 
   await t.test('authorization dependency outage is HTTP 503 and never a tool result', async () => {
@@ -788,7 +842,7 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
     await fixture.database.query("DELETE FROM auth_pats WHERE name='OAuth cross-repo STDIO fixture'");
     ({ token: stdioPat } = await patService.create(ids.user, ids.tenantA, {
       name: 'OAuth cross-repo STDIO fixture',
-      scopes: ['read'],
+      scopes: ['read:projects'],
       source: 'oauth-cross-repo-test',
     }));
     for (const [url, method, expected] of [
@@ -808,8 +862,7 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
 
     for (const bearer of [stdioPat, await webToken(fixture)]) {
       const response = await rpc(mcpA, bearer, 'ping');
-      assert.equal(response.status, 401);
-      assert.equal(response.payload?.result, undefined);
+      assertRefused(response, 401, 'invalid_token');
     }
 
     const privateBoundary = await fetch(`${cluster.baseUrl}/api/internal/mcp/grants/check`, {
@@ -822,8 +875,12 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
 
   await t.test('real PAT remains confined to an isolated STDIO process', async () => {
     assert.equal(typeof stdioPat, 'string');
-    const stdio = await startStdioPatMcp(t, mcpRepo, cluster.baseUrl, stdioPat);
-    stdio.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 'stdio-init', method: 'initialize', params: {} })}\n`);
+    // With scopes enforced, the API refuses a scoped PAT the default team, which `initialize` reads: no session opens.
+    // This step is about the token staying in its own process, so the API only logs scopes here.
+    process.env.PAT_SCOPE_MODE = 'log';
+    t.after(() => { delete process.env.PAT_SCOPE_MODE; });
+    const stdio = await startStdioPatMcp(t, cluster.baseUrl, stdioPat);
+    stdio.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 'stdio-init', method: 'initialize', params: OPENING })}\n`);
     const response = await stdio.nextJson();
     assert.equal(response.id, 'stdio-init');
     assert.equal(response.error, undefined);
@@ -875,6 +932,8 @@ test('compiled OAuth v2, two Nest replicas and two real MCP resources interopera
       installB.refresh_token,
       otherClient.access_token,
       otherClient.refresh_token,
+      otherPerson.access_token,
+      otherPerson.refresh_token,
       fixture.replicas[0].keys.config.serviceClientSecret,
     ]) {
       assert.equal(childOutput.includes(secret), false);

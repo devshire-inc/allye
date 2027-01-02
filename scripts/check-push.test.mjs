@@ -36,7 +36,7 @@ echo "$(basename "$PWD"): ${name} $*" >> "${log}"
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim();
   };
-  for (const app of ['api', 'desktop', 'mcp-py', 'mobile', 'web']) write(`apps/${app}/package.json`, '{}');
+  for (const app of ['api', 'desktop', 'mcp', 'mcp-py', 'mobile', 'web']) write(`apps/${app}/package.json`, '{}');
   write('scripts/check-push.sh', fs.readFileSync(path.join(root, 'scripts/check-push.sh'), 'utf8'));
   write('scripts/check-push.test.mjs', '');
   git('init', '-q', '-b', 'work');
@@ -59,10 +59,16 @@ echo "$(basename "$PWD"): ${name} $*" >> "${log}"
 }
 
 // repo: the tests of scripts/, which run in the root.
-const EVERY = ['api', 'desktop', 'mcp-py', 'repo', 'web'];
+const EVERY = ['api', 'desktop', 'mcp', 'mcp-py', 'repo', 'web'];
 for (const [files, apps] of [
   [['apps/api/src/a.ts'], ['api']],
   [['apps/api/docs/a.md'], ['api']],
+  [['apps/mcp/src/a.ts'], ['mcp']],
+  [['apps/mcp/Dockerfile'], ['mcp']],
+  [['apps/mcp/package.json'], ['mcp', 'repo']],
+  // The Python recorder writes the contract and its tests read it; the TypeScript tests read a fixture of Python.
+  [['apps/mcp/contract/calls.json'], ['mcp', 'mcp-py']],
+  [['apps/mcp-py/tests/fixtures/a.json'], ['mcp', 'mcp-py']],
   [['apps/mcp-py/allye_mcp/a.py'], ['mcp-py']],
   [['apps/web/src/a.ts'], ['web']],
   [['apps/web/package.json'], ['repo', 'web']],
@@ -70,8 +76,8 @@ for (const [files, apps] of [
   [['apps/mobile/package.json'], ['repo']],
   ...['package.json', 'bun.lock', 'bunfig.toml', '.node-version', 'tsconfig.base.json', 'turbo.json', 'eslint.config.js', 'scripts/check-tools.mjs', 'scripts/patches/a.patch', '.github/workflows/api-hml.yml', 'packages/a/index.ts']
     .map(file => [[file], EVERY]),
-  [['.dockerignore'], ['api', 'repo']],
-  [['.railwayignore'], ['api', 'repo']],
+  [['.dockerignore'], ['api', 'mcp', 'repo']],
+  [['.railwayignore'], ['api', 'mcp', 'repo']],
   [['scripts/a.sh'], ['repo']],
   [['apps/api/src/a.ts', 'apps/web/src/a.ts', 'docs/a.md'], ['api', 'web']],
 ]) {
@@ -83,13 +89,13 @@ for (const [files, apps] of [
     assert.deepEqual(c.apps(), apps);
     assert.equal(c.push().status, 0);
     // check.yml asks for the same parts.
-    const folders = { mcp: 'mcp-py', scripts: 'repo' };
+    const folders = { scripts: 'repo' };
     assert.deepEqual(c.parts().map(part => folders[part] ?? part).sort(), apps);
   });
 }
 
 test('only docs: the push passes without a check', () => {
-  const c = clone(['docs/a.md', 'README.md', 'apps/mcp-py/docs/a.md', 'apps/mcp-py/README.md']);
+  const c = clone(['docs/a.md', 'README.md', 'apps/mcp/docs/a.md', 'apps/mcp/README.md', 'apps/mcp-py/docs/a.md', 'apps/mcp-py/README.md']);
   assert.equal(c.push().status, 0);
   assert.deepEqual(c.apps(), []);
 });
@@ -102,6 +108,18 @@ test('without origin/develop every part is checked, the web app with its whole s
   assert.match(c.calls(), /^web: bun run test$/m);
   assert.match(c.calls(), /^repo: bun run --silent node scripts\/check-tools\.mjs --repository$/m);
   assert.match(c.calls(), /^repo: bun run --silent node --test scripts\/.*check-push\.test\.mjs/m);
+});
+
+test('the MCP server: lint, types, tests and build, and each one that fails refuses the push', () => {
+  const c = clone(['apps/mcp/src/a.ts']);
+  assert.equal(c.check().status, 0);
+  const commands = ['bun run lint', 'bun run typecheck', 'bun run test', 'bun run build'];
+  assert.deepEqual(c.calls().split('\n').filter(line => line.startsWith('mcp: ')), commands.map(command => `mcp: ${command}`));
+  for (const fail of commands) {
+    const broken = clone(['apps/mcp/src/a.ts'], { fail });
+    assert.notEqual(broken.check().status, 0, fail);
+    assert.equal(broken.push().status, 1, fail);
+  }
 });
 
 test('a check that fails in one part, also not the last one, refuses the push', () => {
