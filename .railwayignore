@@ -1,5 +1,4 @@
 # What the deploys of the API and of the MCP server upload: the files of .dockerignore, that file and the two Dockerfiles.
-# The Python MCP server, still in production, has its own file in apps/mcp-py.
 /*
 !/package.json
 !/bun.lock
@@ -18,7 +17,6 @@
 !/apps/desktop/
 !/apps/mobile/
 !/apps/mcp/
-# Name each app here: a pattern for all of them would also empty the upload of apps/mcp-py.
 /apps/api/*
 /apps/web/*
 /apps/desktop/*

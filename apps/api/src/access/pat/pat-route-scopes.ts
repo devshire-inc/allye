@@ -45,7 +45,7 @@ export const PAT_ROUTE_RULES: Readonly<Record<string, PatRouteRule>> = Object.fr
   "GET /api/api-catalog/semantic/apis": scope("read:api-catalog"),
   "GET /api/api-catalog/semantic/endpoints": scope("read:api-catalog"),
   "PATCH /api/api-catalog/:id": scope("write:api-catalog"),
-  "PATCH /api/api-catalog/:id/endpoints/:method/*": scope("write:api-catalog"),
+  "PATCH /api/api-catalog/:id/endpoints/:method/{*path}": scope("write:api-catalog"),
   "PATCH /api/api-catalog/:id/environments/reorder": scope("write:api-catalog"),
   "PATCH /api/api-catalog/:id/restore": scope("write:api-catalog"),
   "PATCH /api/api-catalog/:id/versions/:versionId/activate": scope("write:api-catalog"),

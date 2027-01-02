@@ -3,7 +3,7 @@ import { landingTeam, quoted, teamLine, teamOf, withLineBreaks, withTeamLine, wi
 
 const DEV = { id: 'team-1', name: 'Development', prefix: 'DEV' };
 
-it('quotes a text as the Python server does', () => {
+it('quotes a text as the recorded answers do', () => {
   const cases = { plain: "'plain'", "it's": `"it's"`, [`it's "x"`]: `'it\\'s "x"'`, 'a\n\t\\b': "'a\\n\\t\\\\b'", '\u0007é\u2028🙂': "'\\x07é\\u2028🙂'" };
   for (const [text, expected] of Object.entries(cases)) expect(quoted(text)).toBe(expected);
 });

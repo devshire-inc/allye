@@ -12,6 +12,9 @@ import type { TSkill, TSkillRevision } from "@/types/skills.types";
 import type { SkillDetailProps } from "../contracts";
 
 // Skill detail, view mode (ALY-75.8). Real hooks over a mocked service.
+// The lazy viewer is loaded before the tests, so that no wait for the body includes loading its module.
+await import("@v2/patterns/editor/viewer/MarkdownViewer");
+
 const viewport = vi.hoisted(() => ({ desktop: true }));
 vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => viewport.desktop, useIsMobileBreakpoint: () => !viewport.desktop }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => !viewport.desktop }));

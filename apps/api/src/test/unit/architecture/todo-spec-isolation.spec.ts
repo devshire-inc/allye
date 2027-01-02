@@ -52,7 +52,7 @@ describe('todos are invisible to spec, project, epic and activity resources (BR-
     expect(offending).toEqual([]);
   });
 
-  it('only the module wiring, the delegation allow-list, the team interceptor and user deletion (users repository, account deletion) touch todo code outside the module', () => {
+  it('only the module wiring, the delegation allow-list, the route tables, the team interceptor and user deletion (users repository, account deletion) touch todo code outside the module', () => {
     const touching = walk(SRC)
       .filter((f) => f.endsWith('.ts') && !f.startsWith(join(SRC, 'test')) && !f.startsWith(join(MODULES, 'todo-items')))
       .filter((f) => /todo-items|TodoItem|todoItem/.test(stripComments(readFileSync(f, 'utf8'))))
@@ -63,6 +63,8 @@ describe('todos are invisible to spec, project, epic and activity resources (BR-
         'app.module.ts',
         'main.ts',
         join('access', 'permissions', 'mcp-delegation-routes.ts'),
+        join('access', 'permissions', 'team-header-route-classes.ts'),
+        join('access', 'pat', 'pat-route-scopes.ts'),
         join('modules', 'account', 'account.repository.ts'),
         join('modules', 'account', 'data-inventory.ts'),
         join('access', 'permissions', 'interceptors', 'team-required.interceptor.ts'),

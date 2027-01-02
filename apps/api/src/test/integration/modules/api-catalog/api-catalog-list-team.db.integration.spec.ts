@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ApiLifecycleStatus, ClientModule, ModuleAction } from '@prisma/client';
 import request from 'supertest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { applyRequestDefaults } from '../../../../config/request-defaults.js';
 import { DatabaseModule } from '../../../../database/database.module.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { PermissionsGuard } from '../../../../access/permissions/guards/permissions.guard.js';
@@ -75,7 +77,7 @@ interface Principal {
 describeDb('API Catalog list team_id filter on PostgreSQL (ALY-155)', () => {
   jest.setTimeout(120_000);
 
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let moduleRef: TestingModule;
   let prisma: PrismaService;
 
@@ -116,7 +118,8 @@ describeDb('API Catalog list team_id filter on PostgreSQL (ALY-155)', () => {
       .useValue({ canActivate: () => true })
       // TeamScopeGuard is deliberately NOT overridden: Reflector + PermissionsService (PermissionsModule) are real.
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    applyRequestDefaults(app);
     await app.init();
     prisma = moduleRef.get(PrismaService);
 

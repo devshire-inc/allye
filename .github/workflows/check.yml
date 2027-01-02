@@ -3,7 +3,7 @@ name: Check
 # Checks every pull request, also one from a fork, and every push to develop and main: a release needs a green check on
 # its commit. It uses no secret, no environment and no runner of our own. There is no path filter: the job `check` always
 # gives a result, so it can be the one required check. The parts to check come from scripts/check-push.sh, like the check
-# before a push. The Python MCP server (mcp-py) has only that local check.
+# before a push.
 
 on:
   pull_request:

@@ -130,7 +130,7 @@ test('check: the last job waits for all others and fails when one failed, was ca
       outputs: name === 'parts' && results.parts === undefined ? { parts: ` ${changed.join(' ')} ` } : {},
     }]))),
   });
-  for (const changed of [['api', 'desktop', 'mcp', 'scripts', 'web'], ['web'], ['mcp-py'], []]) assert.equal(result(changed).status, 0, changed.join());
+  for (const changed of [['api', 'desktop', 'mcp', 'scripts', 'web'], ['web'], []]) assert.equal(result(changed).status, 0, changed.join());
   for (const [changed, results] of [
     [['web'], { 'web-test': 'failure' }], [['web'], { web: 'cancelled' }], [['web'], { 'web-test': 'skipped' }], [['web'], { repository: 'skipped' }],
     [['api'], { image: 'skipped' }], [['mcp'], { mcp: 'skipped' }], [['mcp'], { 'mcp-image': 'failure' }], [['web'], { mcp: 'cancelled' }], [['web'], { api: 'failure' }], [[], { parts: 'failure' }], [[], { parts: 'cancelled', repository: 'success' }],

@@ -1,7 +1,8 @@
-import { INestApplication } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { applyRequestDefaults } from "../../../../config/request-defaults.js";
 import { AuthGuard } from "../../../../access/permissions/guards/auth.guard.js";
 import { PermissionsGuard } from "../../../../access/permissions/guards/permissions.guard.js";
 import { TeamScopeGuard } from "../../../../access/permissions/guards/team-scope.guard.js";
@@ -31,7 +32,7 @@ const SPACE = {
 };
 
 describe("GET /api/kb/spaces (KbSpacesController)", () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let spaces: { list: jest.Mock };
   let permissions: { getPermissionsAsStrings: jest.Mock };
   let prisma: { tenantUser: { findFirst: jest.Mock } };
@@ -52,7 +53,8 @@ describe("GET /api/kb/spaces (KbSpacesController)", () => {
       .overrideGuard(AuthGuard)
       .useClass(FakeAuthGuard)
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    applyRequestDefaults(app);
     app.setGlobalPrefix("api");
     app.useGlobalPipes(createValidationPipe());
     app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
@@ -140,7 +142,7 @@ describe("GET /api/kb/spaces (KbSpacesController)", () => {
 });
 
 describe("GET /api/kb/spaces team_id validation through the real service (ALY-155 AC-06, BR-04)", () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let prisma: { tenantUser: { findFirst: jest.Mock }; $queryRaw: jest.Mock; $executeRaw: jest.Mock };
   let repository: { listReadable: jest.Mock };
 
@@ -163,7 +165,8 @@ describe("GET /api/kb/spaces team_id validation through the real service (ALY-15
       .overrideGuard(AuthGuard)
       .useClass(FakeAuthGuard)
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    applyRequestDefaults(app);
     app.setGlobalPrefix("api");
     app.useGlobalPipes(createValidationPipe());
     app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());

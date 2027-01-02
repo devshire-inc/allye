@@ -66,25 +66,25 @@ it('forgets a refused token, but not the one that replaced it', async () => {
   expect(await shared.get()).toBe('token-2');
 });
 
-it.each<[string, Reply]>([
-  ['a refusal', { status: 401, body: { error: 'invalid_client' } }],
-  ['a redirect', { status: 307, headers: { Location: '/other' } }],
-  ['no JSON', { raw: '<html>canary' }],
-  ['a list', { body: [] }],
-  ['no token', { body: { expires_in: 60 } }],
-  ['an empty token', { body: { access_token: ' ', expires_in: 60 } }],
-  ['no end', { body: { access_token: 'canary' } }],
-  ['an end in the past', { body: { access_token: 'canary', expires_in: 0 } }],
-  ['a text as end', { body: { access_token: 'canary', expires_in: '60' } }],
-  ['a broken connection', { fault: 'drop' }],
-])('is a 503 after %s, and works again without a restart', async (_name, reply) => {
+it.each<[string, Reply, string]>([
+  ['a refusal', { status: 401, body: { error: 'invalid_client' } }, 'token_endpoint_refused'],
+  ['a redirect', { status: 307, headers: { Location: '/other' } }, 'token_endpoint_refused'],
+  ['no JSON', { raw: '<html>canary' }, 'token_endpoint_invalid'],
+  ['a list', { body: [] }, 'token_endpoint_invalid'],
+  ['no token', { body: { expires_in: 60 } }, 'token_endpoint_invalid'],
+  ['an empty token', { body: { access_token: ' ', expires_in: 60 } }, 'token_endpoint_invalid'],
+  ['no end', { body: { access_token: 'canary' } }, 'token_endpoint_invalid'],
+  ['an end in the past', { body: { access_token: 'canary', expires_in: 0 } }, 'token_endpoint_invalid'],
+  ['a text as end', { body: { access_token: 'canary', expires_in: '60' } }, 'token_endpoint_invalid'],
+  ['a broken connection', { fault: 'drop' }, 'token_endpoint_unreachable'],
+])('is a 503 after %s, and works again without a restart', async (_name, reply, cause) => {
   signIn.use(() => reply);
   const shared = credential();
   const error = await shared.get().catch((reason: unknown) => reason);
   expect(error).toBeInstanceOf(McpHttpError);
   expect(error).toMatchObject({ status: 503, code: 'MCP_AUTH_UNAVAILABLE', reachedApi: false, retryable: true });
   expect(signIn.calls).toHaveLength(1);
-  expect(log).toContain((error as McpHttpError).requestId);
+  expect(log).toContain(`site=token_endpoint cause=${cause} request_id=${(error as McpHttpError).requestId}`);
   expect(log).not.toContain('canary');
   signIn.use(tokens());
   expect(await shared.get()).toBe('token-1');

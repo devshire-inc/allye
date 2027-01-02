@@ -1,7 +1,8 @@
-import { INestApplication } from "@nestjs/common";
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { applyRequestDefaults } from "../../../../config/request-defaults.js";
 import { PlanLimitsService } from "../../../../common/plan-limits/plan-limits.service.js";
 import { AuthGuard } from "../../../../access/permissions/guards/auth.guard.js";
 import { PermissionsGuard } from "../../../../access/permissions/guards/permissions.guard.js";
@@ -79,7 +80,7 @@ const found = (pageOver: Record<string, unknown> = {}, spaceOver: Record<string,
 });
 
 describe("kb pages and tree over HTTP (guards, validation pipe, filter, envelope)", () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let repository: Record<string, jest.Mock> & { client: unknown };
   let permissions: { getPermissionsAsStrings: jest.Mock };
   let perms: string[];
@@ -140,7 +141,8 @@ describe("kb pages and tree over HTTP (guards, validation pipe, filter, envelope
       .overrideGuard(AuthGuard)
       .useClass(FakeAuthGuard)
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    applyRequestDefaults(app);
     app.setGlobalPrefix("api");
     app.useGlobalPipes(createValidationPipe());
     app.useGlobalInterceptors(new TeamRequiredInterceptor(prisma as unknown as PrismaService), new ResponseEnvelopeInterceptor());

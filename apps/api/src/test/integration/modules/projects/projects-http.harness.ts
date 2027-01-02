@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { applyRequestDefaults } from '../../../../config/request-defaults.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { TeamScopeGuard } from '../../../../access/permissions/guards/team-scope.guard.js';
 import { TeamRequiredInterceptor } from '../../../../access/permissions/interceptors/team-required.interceptor.js';
@@ -98,6 +99,7 @@ export async function createProjectsHttpApp(options: {
   const moduleRef = await builder.compile();
 
   const app = moduleRef.createNestApplication<NestExpressApplication>();
+  applyRequestDefaults(app);
   if (options.jsonBodyLimit) applyJsonBodyLimit(app, options.jsonBodyLimit);
   app.use((req: any, _res: any, next: () => void) => {
     currentPerms = String(req.headers['x-test-perms'] ?? '')

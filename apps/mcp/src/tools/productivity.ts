@@ -188,7 +188,7 @@ async function progress(context: RequestContext, item: string): Promise<string> 
 
 // Actions ----------------------------------------------------------------------------------------
 
-/** The texts that refuse a priority or a status, in the order that Python checks them. */
+/** The texts that refuse a priority or a status, in the order of the checks. */
 function invalidChoice({ priority, status }: { priority?: string | null; status: string | null }): string | undefined {
   for (const [name, value, valid] of [
     ['priority', priority, PRIORITIES],

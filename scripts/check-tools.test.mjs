@@ -117,7 +117,6 @@ test('the repository sets a Node or Bun version nowhere else', () => {
     '.github/workflows/a.yml': `container: node:${NODE}-slim\nsteps:\n  - with:\n      node-version-file: .node-version\n      bun-version-file: package.json\n  - run: node -e 'require("node:fs")'\n`,
     'README.md': `Node ${NODE} and Bun ${BUN}, or Node 26. Electron 33 ships Node 20.\n`,
     'mise.toml': read('mise.toml'),
-    'apps/mcp-py/Dockerfile': 'FROM python:3.12-slim\n',
   });
   assert.equal(right.status, 0, right.out);
   for (const [file, text] of [

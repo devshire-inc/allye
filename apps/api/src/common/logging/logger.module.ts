@@ -4,6 +4,7 @@ import { LoggerService } from "./logger.service.js";
 import { safeRequestPath } from "./redact-sensitive.js";
 
 export const loggerConfig = {
+  forRoutes: ["{*splat}"],
   pinoHttp: {
     // Desabilitar auto-log de requests HTTP (usamos nosso LoggingInterceptor)
     autoLogging: false,
