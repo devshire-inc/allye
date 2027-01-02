@@ -55,8 +55,11 @@ describe('BillingClient', () => {
   });
 
   it('follows no redirect and stops after a time', async () => {
+    const timeout = jest.spyOn(AbortSignal, 'timeout');
     await answerOf(client().portal(ORG, ACTOR));
-    expect(fetched.mock.calls[0][1]).toMatchObject({ redirect: 'error', signal: expect.any(AbortSignal) });
+    expect(timeout.mock.calls).toEqual([[10_000]]);
+    expect(fetched.mock.calls[0][1]).toMatchObject({ redirect: 'error' });
+    expect(fetched.mock.calls[0][1].signal).toBe(timeout.mock.results[0].value);
   });
 
   it('signs a request for fewer seats with the time it is given', async () => {

@@ -10,6 +10,8 @@ import { EntitlementService } from "./entitlement.service.js";
 /** Bounds one run; the rest follows 5 minutes later. */
 const UNDECIDED_PER_RUN = 100;
 const UNDECIDED_TIMEOUT_MS = 4 * 60 * 1000;
+/** So many organizations in a row without an answer: the service does not answer, and each further one would only wait too. */
+const UNANSWERED_ENDS_RUN = 3;
 
 /**
  * The work of billing that nobody asks for (ALY-380 AC-09, AC-18, BR-03). Only one instance does each at a time: the transaction of the
@@ -17,6 +19,9 @@ const UNDECIDED_TIMEOUT_MS = 4 * 60 * 1000;
  */
 @Injectable()
 export class BillingJobs {
+  /** Organizations that got no answer, the longest ago first. Of this process only: after a restart they are found again. */
+  private readonly unanswered = new Set<string>();
+
   constructor(
     @Inject(BILLING_SETTINGS) private readonly settings: BillingSettings | null,
     private readonly lock: KbSweeperLock,
@@ -47,14 +52,24 @@ export class BillingJobs {
     return this.run(
       "undecided",
       async () => {
-        for (const organization of await this.entitlements.listUndecided(new Date(), UNDECIDED_PER_RUN)) {
+        const found = await this.entitlements.listUndecided(new Date(), UNDECIDED_PER_RUN);
+        // those that got no answer come last, so that the ones that never get one cannot end each run before the others
+        const order = [...this.unanswered];
+        let inRow = 0;
+        for (const organization of found.sort((a, b) => order.indexOf(a) - order.indexOf(b))) {
           try {
             await this.billing.applyNewest(organization);
           } catch (error) {
-            // one organization must not keep the others waiting, but a service that does not answer would for each
-            if (codeOf(error) === "BILLING_UNAVAILABLE") return;
+            if (codeOf(error) === "BILLING_UNAVAILABLE") {
+              this.unanswered.delete(organization);
+              this.unanswered.add(organization);
+              if (++inRow === UNANSWERED_ENDS_RUN) return;
+              continue;
+            }
             this.logFailure("undecided", error, organization);
           }
+          this.unanswered.delete(organization);
+          inRow = 0;
         }
       },
       UNDECIDED_TIMEOUT_MS,

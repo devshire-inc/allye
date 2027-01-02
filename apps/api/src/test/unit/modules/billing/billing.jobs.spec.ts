@@ -59,12 +59,50 @@ describe('BillingJobs', () => {
     expect(alert.mock.calls).toEqual([['entitlement.stale', { service: 'BillingJobs', data: { organization: 'old' } }]]);
   });
 
-  it('BR-03: asks for each undecided request, goes on after one that fails, and stops when nothing answers', async () => {
-    rows.mockResolvedValue([{ tenant_id: 'a' }, { tenant_id: 'b' }, { tenant_id: 'c' }]);
-    service.on('entitlement', ({ claims }) => (claims.organization === 'a' ? { status: 429, body: { code: 'BILLING_TOO_MANY_CHANGES' } } : 'no answer'));
+  const asked = () => service.received.splice(0).map((r) => r.claims.organization);
+  const undecided = (...ids: string[]) => rows.mockResolvedValue(ids.map((tenant_id) => ({ tenant_id })));
+  const decided = { status: 429, body: { code: 'BILLING_TOO_MANY_CHANGES' } };
+  /** The organizations named are never answered; each other one is. */
+  const unanswered = (...ids: string[]) => service.on('entitlement', ({ claims }) => (ids.includes(claims.organization as string) ? 'no answer' : decided));
+
+  it('BR-03: goes on with the next organization after one without an answer, and after a refusal', async () => {
+    undecided('a', 'b', 'c');
+    unanswered('a');
     await jobs().askForUndecided();
-    expect(service.received.map((r) => r.claims.organization)).toEqual(['a', 'b']);
-    expect(alert.mock.calls).toEqual([['billing.job_failed', { service: 'BillingJobs', data: { job: 'undecided', code: 'BILLING_TOO_MANY_CHANGES', organization: 'a' } }]]);
+    expect(asked()).toEqual(['a', 'b', 'c']);
+    expect(alert.mock.calls).toEqual(['b', 'c'].map((organization) => ['billing.job_failed', { service: 'BillingJobs', data: { job: 'undecided', code: 'BILLING_TOO_MANY_CHANGES', organization } }]));
+  });
+
+  it('BR-03: stops after 3 organizations in a row without an answer', async () => {
+    undecided('a', 'b', 'c', 'd', 'e', 'f', 'g');
+    unanswered('a', 'b', 'd', 'e', 'f', 'g'); // the answer for c starts the count again
+    await jobs().askForUndecided();
+    expect(asked()).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+  });
+
+  it('BR-03: organizations that are never answered do not keep the others waiting in later runs', async () => {
+    undecided('a', 'b', 'c', 'd');
+    const job = jobs();
+    service.on('entitlement', 'no answer'); // an outage
+    await job.askForUndecided();
+    expect(asked()).toEqual(['a', 'b', 'c']);
+    await job.askForUndecided();
+    expect(asked()).toEqual(['d', 'a', 'b']);
+    unanswered('a', 'b', 'c'); // it is over, but not for these three
+    await job.askForUndecided();
+    expect(asked()).toEqual(['c', 'd', 'a', 'b']);
+    await job.askForUndecided();
+    expect(asked()).toEqual(['d', 'c', 'a', 'b']);
+  });
+
+  it('AC-09, AC-18, BR-03: runs at these times, the daily ones in UTC', () => {
+    const schedule = (name: 'sendPaidOrganizations' | 'reportStale' | 'askForUndecided') => {
+      const { cronTime, timeZone } = (Reflect.getMetadata('SCHEDULE_CRON_OPTIONS', BillingJobs.prototype[name]) ?? {}) as { cronTime?: string; timeZone?: string };
+      return [cronTime, timeZone];
+    };
+    expect(schedule('sendPaidOrganizations')).toEqual(['17 4 * * *', 'UTC']);
+    expect(schedule('reportStale')).toEqual(['27 4 * * *', 'UTC']);
+    expect(schedule('askForUndecided')).toEqual(['*/5 * * * *', undefined]);
   });
 
   it('does nothing while another instance does it', async () => {
