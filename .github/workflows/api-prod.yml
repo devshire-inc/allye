@@ -68,6 +68,31 @@ jobs:
       - name: Build application
         run: bun run build
 
+      # All four or none. Only for these four a missing name counts as unset, with a warning: billing is then off. The values get the
+      # same check as at the start of the API, from the build above; it names a setting and never its value.
+      - name: Check billing deploy settings
+        env:
+          BILLING_URL: ${{ vars.BILLING_URL }}
+          BILLING_ENTITLEMENT_PUBLIC_KEYS: ${{ vars.BILLING_ENTITLEMENT_PUBLIC_KEYS }}
+          BILLING_READ_ONLY_ENFORCED: ${{ vars.BILLING_READ_ONLY_ENFORCED }}
+          BILLING_REQUEST_SIGNING_KEY: ${{ secrets.BILLING_REQUEST_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+
+          for name in BILLING_URL BILLING_ENTITLEMENT_PUBLIC_KEYS BILLING_READ_ONLY_ENFORCED BILLING_REQUEST_SIGNING_KEY; do
+            value="$(printf '%s' "${!name:-}" | tr -d '[:space:]')"
+            if [ -z "$value" ]; then echo "::warning::$name is not in the GitHub environment; it counts as unset"; fi
+            if [ -z "$value" ] || [ "$value" = unset ]; then export "$name="; fi
+          done
+          node -e '
+            try {
+              require("./dist/config/billing.js").parseBillingSettings(process.env);
+            } catch (error) {
+              console.log(`::error::${error.message}`);
+              process.exit(1);
+            }
+          '
+
       # Without it, the value of the repository would count. The word "unset" stands for: use DATABASE_URL_PROD.
       - name: Check the migration address setting
         env:
@@ -129,31 +154,6 @@ jobs:
             echo "::error::Required GitHub environment secret is not configured: SKILL_DISTRIBUTION_EXECUTION_PRIVATE_KEY"
             exit 1
           fi
-
-      # All four or none. Only for these four a missing name counts as unset, with a warning: billing is then off. The values get the
-      # same check as at the start of the API, from the build above; it names a setting and never its value.
-      - name: Check billing deploy settings
-        env:
-          BILLING_URL: ${{ vars.BILLING_URL }}
-          BILLING_ENTITLEMENT_PUBLIC_KEYS: ${{ vars.BILLING_ENTITLEMENT_PUBLIC_KEYS }}
-          BILLING_READ_ONLY_ENFORCED: ${{ vars.BILLING_READ_ONLY_ENFORCED }}
-          BILLING_REQUEST_SIGNING_KEY: ${{ secrets.BILLING_REQUEST_SIGNING_KEY }}
-        run: |
-          set -euo pipefail
-
-          for name in BILLING_URL BILLING_ENTITLEMENT_PUBLIC_KEYS BILLING_READ_ONLY_ENFORCED BILLING_REQUEST_SIGNING_KEY; do
-            value="$(printf '%s' "${!name:-}" | tr -d '[:space:]')"
-            if [ -z "$value" ]; then echo "::warning::$name is not in the GitHub environment; it counts as unset"; fi
-            if [ -z "$value" ] || [ "$value" = unset ]; then export "$name="; fi
-          done
-          node -e '
-            try {
-              require("./dist/config/billing.js").parseBillingSettings(process.env);
-            } catch (error) {
-              console.log(`::error::${error.message}`);
-              process.exit(1);
-            }
-          '
 
       - name: Install Railway CLI
         # The version of the lockfile, installed by bun install. The package downloads the program itself, which no
