@@ -131,6 +131,12 @@ describe('a token', () => {
     await expect(verifierFor().verify(`${header}.${changed}.${signature}`)).rejects.toBeInstanceOf(InvalidTokenError);
   });
 
+  it('takes the organization only from its own claim, never from metadata', async () => {
+    const { tenant_id, ...rest } = CLAIMS;
+    const token = makeToken({ ...rest, app_metadata: { tenant_id } });
+    await expect(verifierFor().verify(token)).rejects.toBeInstanceOf(InvalidTokenError);
+  });
+
   it.each([{ alg: 'RS512' }, { use: 'enc' }, { kty: 'EC' }])('is refused when its key is for something else: %o', async (change) => {
     const verifier = verifierFor({ body: { keys: [{ ...publicKey('key-1'), ...change }] } });
     await expect(verifier.verify(makeToken(CLAIMS))).rejects.toBeInstanceOf(InvalidTokenError);

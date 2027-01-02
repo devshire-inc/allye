@@ -3,8 +3,7 @@
 Connects coding agents to Allye over the Model Context Protocol. TypeScript on Node, with the official MCP TypeScript SDK
 ([why](../../docs/adr/mcp-typescript-sdk.md)).
 
-Staging and production run this server. The Python server in [`apps/mcp-py`](../mcp-py/README.md) is deployed no more
-and will be deleted.
+Staging and production run this server.
 
 ## Use the hosted server
 
@@ -84,7 +83,8 @@ bun run --cwd apps/mcp build
 docker build -f apps/mcp/Dockerfile -t allye-mcp .   # the production image
 ```
 
-`contract/` holds tool definitions, calls and HTTP exchanges recorded from the Python server against a fake API with invented
-data. `test/contract.test.ts` replays them. The recorder is `apps/mcp-py/scripts/record_contract.py`.
+`contract/` holds tool definitions, calls and HTTP exchanges recorded against a fake API with invented data from the server
+that this one replaced. `test/contract.test.ts` replays them. There is no recorder any more: change a file only together with
+the behaviour that it describes.
 
 Deploy, rollback and log searches: [docs/runbooks/deploy.md](../../docs/runbooks/deploy.md).

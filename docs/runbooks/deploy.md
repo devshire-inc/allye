@@ -33,8 +33,7 @@ node scripts/start-image.mjs allye-api postgresql://postgres:test@127.0.0.1:5432
 
 ## The MCP server
 
-Staging and production run `apps/mcp`. The Python server in `apps/mcp-py` is deleted after seven days of production without a
-rollback.
+Staging and production run `apps/mcp`.
 
 A deploy sets the variables of the service ([what they mean](../../apps/mcp/docs/configuration.md)) and uploads the
 root, limited by `.railwayignore`. The workflow also starts for the shared files of the root, `.dockerignore` and
