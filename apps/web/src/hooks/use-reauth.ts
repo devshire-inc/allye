@@ -2,6 +2,7 @@ import { isAxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/contexts/auth.context";
+import { getAuthBridgeCode } from "@/lib/api/auth-bridge";
 import { clearReauthReturn, storeReauthReturn, type ReauthIntent } from "@/lib/reauth-return";
 
 // Headless fresh re-authentication (ALY-246.1, BR-03; shared by Settings and Live, ALY-291.6, D-38 as amended).
@@ -10,7 +11,8 @@ import { clearReauthReturn, storeReauthReturn, type ReauthIntent } from "@/lib/r
 // `oauth-pkce` and `desktop` load through dynamic import only when the prompt opens, so a consumer's chunk gains
 // nothing until then. A password or code is only the argument of one call: never stored, logged or kept here.
 
-export type ReauthStep = "loading" | "password" | "code" | "provider";
+/** `code` is the second factor, `mail-code` a code by e-mail. */
+export type ReauthStep = "loading" | "failed" | "password" | "code" | "mail-code" | "provider";
 export type ReauthProvider = "google" | "github";
 
 /** Plain data and intents; structurally the props of the `ReauthPrompt` pattern. */
@@ -19,16 +21,25 @@ export interface ReauthPromptData {
   step: ReauthStep;
   providers: readonly ReauthProvider[];
   offerProviderRedirect: boolean;
+  offerMailCode: boolean;
+  offerPassword: boolean;
+  email: string;
+  askAgainAt: number;
   busy: boolean;
   error?: unknown;
+  mailCodeFailed: boolean;
   submitPassword: (password: string) => Promise<void>;
   submitCode: (code: string) => Promise<void>;
   signInWithProvider: (provider: ReauthProvider) => Promise<void>;
+  askMailCode: () => Promise<void>;
+  submitMailCode: (code: string) => Promise<void>;
+  choosePassword: () => void;
+  retry: () => void;
   onClose: (confirmed: boolean) => void;
 }
 
 export interface UseReauthOptions {
-  /** False (Live): never redirect to a provider; a social-only account gets the guidance text and Cancel only. */
+  /** False (Live): never redirect to a provider; a social-only account gets the code by e-mail only. */
   providerRedirect?: boolean;
 }
 
@@ -43,6 +54,8 @@ export interface UseReauthResult {
 interface Loaded {
   accountService: typeof import("@/services/account.service").accountService;
   pkce?: typeof import("@/lib/oauth-pkce");
+  /** Absent in the desktop build: no code by e-mail there. */
+  codes?: typeof import("@/lib/api/confirm-code");
 }
 
 /**
@@ -71,8 +84,11 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<ReauthStep>("loading");
   const [offer, setOffer] = useState(false);
+  const [offerMailCode, setOfferMailCode] = useState(false);
+  const [askAgainAt, setAskAgainAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
+  const [mailCodeFailed, setMailCodeFailed] = useState(false);
 
   const pending = useRef<Promise<boolean> | null>(null);
   const settle = useRef<((confirmed: boolean) => void) | null>(null);
@@ -80,6 +96,8 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
   const mounted = useRef(true);
   const ticket = useRef<string | undefined>(undefined);
   const loaded = useRef<Loaded | null>(null);
+  /** The prompt that has a call about a code by e-mail on its way: one entry is sent once. */
+  const mailing = useRef(0);
 
   const alive = (id: number) => mounted.current && session.current === id;
 
@@ -104,31 +122,53 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
         import("@/lib/desktop"),
         import("@/services/account.service"),
       ]);
-      const socialOnly = authRef.current.hasPassword === false;
-      if (redirectRef.current && intentRef.current !== undefined && socialOnly) {
-        const pkce = await import("@/lib/oauth-pkce");
-        if (!alive(id)) return;
-        loaded.current = { accountService, pkce };
-        setOffer(!isElectron());
-        setStep("provider");
-        return;
-      }
       const { mfaService } = await import("@/services/mfa.service");
-      let enrolled = false;
+      let enrolled: boolean;
       try {
         enrolled = (await mfaService.getStatus()).enrolled;
-      } catch {
-        // A failed status read is treated as not enrolled.
+        if (typeof enrolled !== "boolean") throw new Error("Malformed second-factor status");
+      } catch (cause) {
+        // Never taken for "no second factor"
+        if (!alive(id)) return;
+        setError(cause);
+        setStep("failed");
+        return;
       }
+      if (enrolled) {
+        if (!alive(id)) return;
+        loaded.current = { accountService };
+        setStep("code");
+        return;
+      }
+      const socialOnly = authRef.current.hasPassword === false;
+      const redirect = socialOnly && redirectRef.current && intentRef.current !== undefined && !isElectron();
+      const [pkce, codes] = await Promise.all([
+        redirect ? import("@/lib/oauth-pkce") : undefined,
+        isElectron() ? undefined : import("@/lib/api/confirm-code"),
+      ]);
       if (!alive(id)) return;
-      loaded.current = { accountService };
-      setOffer(false);
-      if (enrolled) setStep("code");
-      else if (socialOnly && !redirectRef.current) setStep("provider");
-      else setStep("password");
+      loaded.current = { accountService, pkce, codes };
+      setOffer(redirect);
+      setOfferMailCode(codes !== undefined);
+      setStep(socialOnly ? "provider" : "password");
     } catch {
       if (alive(id)) close(false);
     }
+  };
+
+  const start = () => {
+    setStep("loading");
+    setOffer(false);
+    setOfferMailCode(false);
+    setBusy(false);
+    setError(undefined);
+    setMailCodeFailed(false);
+  };
+
+  const retry = () => {
+    if (step !== "failed") return;
+    start();
+    void begin(session.current);
   };
 
   const requestReauth = useCallback((): Promise<boolean> => {
@@ -139,14 +179,11 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
     });
     pending.current = prompt;
     session.current += 1;
-    setStep("loading");
-    setOffer(false);
-    setBusy(false);
-    setError(undefined);
+    start();
     setOpen(true);
     void begin(session.current);
     return prompt;
-    // `begin` only reads refs and stable setters.
+    // `start` and `begin` only read refs and stable setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [close]);
 
@@ -160,6 +197,7 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
 
   const fail = (id: number, cause: unknown) => {
     if (!alive(id)) return;
+    setMailCodeFailed(false);
     setError(scrubbed(cause));
     setBusy(false);
   };
@@ -200,6 +238,61 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
     }
   };
 
+  const person = () => authRef.current.user?.id ?? "";
+
+  /** One call about a code by e-mail. An account that has a second factor by now goes on with that one. */
+  const withMailCode = async (run: (id: number, service: Loaded) => Promise<void>) => {
+    const id = session.current;
+    const service = loaded.current;
+    if (!service?.codes || busy || mailing.current === id) return;
+    mailing.current = id;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await run(id, service);
+    } catch (cause) {
+      if (!alive(id)) return;
+      if (isAxiosError(cause) && getAuthBridgeCode(cause) === "SECOND_FACTOR_REQUIRED") {
+        setOffer(false);
+        setOfferMailCode(false);
+        setStep("code");
+      } else {
+        setMailCodeFailed(true);
+        setError(scrubbed(cause));
+      }
+    } finally {
+      if (mailing.current === id) mailing.current = 0;
+      if (alive(id)) setBusy(false);
+    }
+  };
+
+  const askMailCode = () =>
+    withMailCode(async (id, { codes }) => {
+      if (!codes) return;
+      const who = person();
+      try {
+        await codes.askConfirmCode(who);
+      } finally {
+        // Also after a refused request: a code that came earlier still works
+        if (alive(id) && codes.hasConfirmCode(who)) {
+          setAskAgainAt(codes.confirmCodeAskAgainAt(who));
+          setStep("mail-code");
+        }
+      }
+    });
+
+  const submitMailCode = (code: string) =>
+    withMailCode(async (id, { accountService }) => {
+      await accountService.mailCodeReauth(person(), code, () => alive(id));
+      if (alive(id)) close(true);
+    });
+
+  const choosePassword = () => {
+    if (busy || authRef.current.hasPassword === false) return;
+    setError(undefined);
+    setStep("password");
+  };
+
   const signInWithProvider = async (provider: ReauthProvider) => {
     const id = session.current;
     const pkce = loaded.current?.pkce;
@@ -230,11 +323,20 @@ export function useReauth(intent?: ReauthIntent, options?: UseReauthOptions): Us
       step,
       providers,
       offerProviderRedirect: offer,
+      offerMailCode,
+      offerPassword: auth.hasPassword !== false,
+      email: auth.user?.email ?? "",
+      askAgainAt,
       busy,
       error,
+      mailCodeFailed,
       submitPassword,
       submitCode,
       signInWithProvider,
+      askMailCode,
+      submitMailCode,
+      choosePassword,
+      retry,
       onClose: close,
     },
   };

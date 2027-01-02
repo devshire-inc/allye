@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { isAxiosError } from "axios";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { runWithSudoRetry, toUserError, type UserError } from "@v2/ui";
+import { runWithReauthRetry, runWithSudoRetry, toUserError, type UserError } from "@v2/ui";
 
+import { useAuth } from "@/contexts/auth.context";
 import { useSudo } from "@/contexts/sudo.context";
 import { getAuthBridgeCode, mfaEnroll, mfaSetupSession, mfaUnenroll, mfaVerifyEnrollment } from "@/lib/api/auth-bridge";
+import { accountService } from "@/services/account.service";
+import { setAuthRecoverySuspended } from "@/services/api";
 import { mfaService } from "@/services/mfa.service";
 import type { MfaStatus } from "@/types/auth";
+
+import { useReauth } from "./use-reauth";
 
 const CODE_LENGTH = 6;
 
@@ -42,6 +48,52 @@ export function useMfaStatus() {
 export function useMfaDisable() {
   const { requestSudo } = useSudo();
   return (password: string): Promise<void> => runWithSudoRetry(() => mfaService.disable(password), requestSudo);
+}
+
+const NOT_EVERYTHING_ENDED: UserError = {
+  title: "Not everything was signed out",
+  message: "Some sign-ins, tokens or connections may still be open. Try again.",
+  status: 503,
+  isUnexpected: false,
+};
+
+export interface SignOutEverywhere {
+  pending: boolean;
+  error: UserError | null;
+  /** Ends every sign-in, token and connection of the account, then signs out here too. */
+  run: () => Promise<void>;
+  /** The re-authentication prompt: render it once next to the button. */
+  dialog: ReactNode;
+}
+
+/** "Sign out everywhere": one request, repeated once after the confirmation the API asks for. A failure stays here. */
+export function useSignOutEverywhere(): SignOutEverywhere {
+  const { logout } = useAuth();
+  const { requestReauth, dialog } = useReauth({ tab: "security", action: "end-all" });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<UserError | null>(null);
+  const busy = useRef(false);
+
+  const run = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      await runWithReauthRetry(() => accountService.endAllSessions(), requestReauth);
+      // This session is over on the server: no refresh of it and no second redirect while the sign-out runs
+      setAuthRecoverySuspended(true);
+      logout();
+    } catch (cause) {
+      const unfinished = isAxiosError(cause) && cause.response?.status === 503;
+      setError(unfinished ? NOT_EVERYTHING_ENDED : toUserError(cause, { operation: "settings.end-all-sessions" }));
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  };
+
+  return { pending, error, run, dialog };
 }
 
 export type EnrollStep = "password" | "scan" | "verify";

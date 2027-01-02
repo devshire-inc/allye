@@ -3,7 +3,7 @@
 // of that tab reads it once. Nothing typed (email, password, code) is ever stored here.
 
 export type ReauthTab = "security" | "profile";
-export type ReauthAction = "delete" | "export";
+export type ReauthAction = "delete" | "export" | "end-all";
 export interface ReauthIntent {
   tab: ReauthTab;
   action: ReauthAction;
@@ -39,23 +39,32 @@ export function clearReauthReturn(): void {
   }
 }
 
-/** The stored intent, removed on read. Missing, malformed or unknown values give null (and are removed). */
-export function takeReauthReturn(): ReauthIntent | null {
+/**
+ * The stored intent, removed on read. Missing, malformed or unknown values give null (and are removed). `card`: who
+ * reads; the intent of another card gives null too, and is left for that one when it is on the same tab.
+ */
+export function takeReauthReturn(card?: ReauthIntent): ReauthIntent | null {
   const storage = area();
   if (!storage) return null;
   let raw: string | null = null;
   try {
     raw = storage.getItem(KEY);
-    storage.removeItem(KEY);
   } catch {
     return null;
   }
   if (raw === null) return null;
+  const intent = parse(raw);
+  const ofAnother = card !== undefined && intent?.action !== card.action;
+  if (!ofAnother || intent?.tab !== card.tab) clearReauthReturn();
+  return ofAnother ? null : intent;
+}
+
+function parse(raw: string): ReauthIntent | null {
   try {
     const value: unknown = JSON.parse(raw);
     if (typeof value !== "object" || value === null) return null;
     const { tab, action } = value as Record<string, unknown>;
-    if ((tab === "security" || tab === "profile") && (action === "delete" || action === "export")) {
+    if ((tab === "security" || tab === "profile") && (action === "delete" || action === "export" || action === "end-all")) {
       return { tab, action };
     }
   } catch {

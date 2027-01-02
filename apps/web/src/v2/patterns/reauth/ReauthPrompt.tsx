@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   Button,
@@ -13,11 +13,26 @@ import {
   toUserError,
 } from "@v2/ui";
 
-import type { ReauthPromptProps, ReauthProvider } from "./types";
+import { CodeInput } from "../code-input";
+import type { ReauthPromptProps, ReauthProvider, ReauthStep } from "./types";
 
 const CODE_LENGTH = 6;
+const MAIL_CODE_LENGTH = 8;
+const ASK_AGAIN_SECONDS = 60;
+const SENT_ID = "reauth-mail-code-sent";
+const HINT_ID = "reauth-mail-code-hint";
 const PROVIDER_GUIDANCE =
   "Signed up with Google or GitHub and have no password? Sign in again with your provider, then retry within 5 minutes.";
+
+const CONFIRM_AGAIN = "Confirm your password or MFA code again to continue.";
+const DESCRIPTIONS: Record<ReauthStep, string> = {
+  loading: CONFIRM_AGAIN,
+  failed: "We could not check how your account confirms this.",
+  password: CONFIRM_AGAIN,
+  code: `${CONFIRM_AGAIN} Enter the code from your authenticator app.`,
+  "mail-code": "Confirm with a code by e-mail to continue.",
+  provider: "Sign in again with your provider to continue.",
+};
 
 function GithubMark() {
   return (
@@ -43,20 +58,101 @@ export function ReauthPrompt(props: ReauthPromptProps) {
   );
 }
 
+function secondsUntil(time: number): number {
+  return Math.min(Math.max(Math.ceil((time - Date.now()) / 1000), 0), ASK_AGAIN_SECONDS);
+}
+
+function useSecondsUntil(time: number): number {
+  const [, tick] = useState(0);
+  const left = secondsUntil(time);
+  const waiting = left > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => tick((count) => count + 1), 1000);
+    return () => clearInterval(timer);
+  }, [waiting, time]);
+  return left;
+}
+
+type MailCodeStepProps = Pick<ReauthPromptProps, "email" | "askAgainAt" | "busy" | "offerPassword" | "askMailCode" | "choosePassword"> & {
+  value: string;
+  onChange: (value: string) => void;
+  onComplete: (value: string) => void;
+  message?: string;
+};
+
+function MailCodeStep({ email, askAgainAt = 0, busy, offerPassword, askMailCode, choosePassword, value, onChange, onComplete, message }: MailCodeStepProps) {
+  const field = useRef<HTMLInputElement>(null);
+  const wait = useSecondsUntil(askAgainAt);
+  // Also after each try and each new request: the field is off meanwhile and loses the focus
+  useEffect(() => {
+    if (!busy) field.current?.focus();
+  }, [busy]);
+  return (
+    <>
+      <p id={SENT_ID} className="m-ay-0 break-words text-ay-base text-ay-t2">
+        We sent a code to <strong className="text-ay-t">{email || "your e-mail"}</strong>
+      </p>
+      <CodeInput
+        ref={field}
+        id="reauth-mail-code"
+        length={MAIL_CODE_LENGTH}
+        value={value}
+        onChange={onChange}
+        onComplete={onComplete}
+        disabled={busy}
+        error={message}
+        describedBy={`${SENT_ID} ${HINT_ID}`}
+      />
+      <p id={HINT_ID} className="m-ay-0 text-ay-sm text-ay-m">
+        No code? Check your spam folder. Codes can be limited for a while{offerPassword ? ": your password still works." : "."}
+      </p>
+      <div className="flex flex-wrap justify-center gap-ay-8">
+        <Button type="button" variant="ghost" disabled={busy || wait > 0} onClick={() => void askMailCode?.()}>
+          {wait > 0 ? `Send again in ${wait} s` : "Send again"}
+        </Button>
+        {offerPassword ? (
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => choosePassword?.()}>
+            Use password instead
+          </Button>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 function ReauthForm({
   step,
   providers,
   offerProviderRedirect,
+  offerMailCode,
+  offerPassword,
+  email,
+  askAgainAt,
   busy,
   error,
+  mailCodeFailed,
   submitPassword,
   submitCode,
   signInWithProvider,
+  askMailCode,
+  submitMailCode,
+  choosePassword,
+  retry,
   onClose,
 }: ReauthPromptProps) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const message = error === undefined ? undefined : toUserError(error, { operation: "account-reauth" })?.title;
+  const [mailCode, setMailCode] = useState("");
+  // A code by e-mail has the same texts here as at sign-in
+  const operation = mailCodeFailed ? "enter-sign-in-code" : "account-reauth";
+  const failure = error === undefined ? undefined : toUserError(error, { operation });
+  const message = failure?.title;
+  // A code that was wrong is gone; after any other failure the same one can be sent again
+  const wrongCode = failure?.code === "CODE_INVALID";
+  useEffect(() => {
+    if (wrongCode) setMailCode("");
+  }, [error, wrongCode]);
 
   const submit = () => {
     if (busy) return;
@@ -68,10 +164,41 @@ function ReauthForm({
       const value = code;
       setCode("");
       void submitCode(value);
+    } else if (step === "mail-code") {
+      void submitMailCode?.(mailCode);
     }
   };
 
-  const ready = step === "password" ? password.length > 0 : step === "code" && code.length === CODE_LENGTH;
+  const ready =
+    step === "password"
+      ? password.length > 0
+      : step === "mail-code"
+        ? mailCode.length === MAIL_CODE_LENGTH
+        : step === "code" && code.length === CODE_LENGTH;
+  const mailCodeButton = offerMailCode ? (
+    <Button type="button" variant="secondary" disabled={busy} onClick={() => void askMailCode?.()}>
+      {step === "password" ? "E-mail me a code instead" : "E-mail me a code"}
+    </Button>
+  ) : null;
+  const providerButtons = offerProviderRedirect
+    ? providers.map((provider: ReauthProvider) => (
+        <Button
+          key={provider}
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void signInWithProvider(provider)}
+          leadingIcon={provider === "google" ? <span className="font-mono font-bold">G</span> : <GithubMark />}
+        >
+          {provider === "google" ? "Continue with Google" : "Continue with GitHub"}
+        </Button>
+      ))
+    : null;
+  const alert = message ? (
+    <p role="alert" className="text-ay-sm text-ay-red">
+      {message}
+    </p>
+  ) : null;
 
   return (
     <form
@@ -85,11 +212,7 @@ function ReauthForm({
       <DialogHeader>
         <DialogTitle>Confirm it is you</DialogTitle>
         <DialogDescription>
-          {step === "provider"
-            ? "Sign in again with your provider to continue."
-            : step === "code"
-              ? "Confirm your password or MFA code again to continue. Enter the code from your authenticator app."
-              : "Confirm your password or MFA code again to continue."}
+          {DESCRIPTIONS[step === "provider" && offerMailCode ? "mail-code" : step]}
         </DialogDescription>
       </DialogHeader>
       {step === "password" ? (
@@ -103,33 +226,37 @@ function ReauthForm({
               onChange={(event) => setPassword(event.target.value)}
             />
           </Field>
-          <p className="text-ay-sm text-ay-t2">{PROVIDER_GUIDANCE}</p>
+          {mailCodeButton ?? <p className="text-ay-sm text-ay-t2">{PROVIDER_GUIDANCE}</p>}
         </>
       ) : null}
       {step === "provider" ? (
-        offerProviderRedirect ? (
+        providerButtons || mailCodeButton ? (
           <div className="flex flex-col gap-ay-10">
-            {providers.map((provider: ReauthProvider) => (
-              <Button
-                key={provider}
-                type="button"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void signInWithProvider(provider)}
-                leadingIcon={provider === "google" ? <span className="font-mono font-bold">G</span> : <GithubMark />}
-              >
-                {provider === "google" ? "Continue with Google" : "Continue with GitHub"}
-              </Button>
-            ))}
-            {message ? (
-              <p role="alert" className="text-ay-sm text-ay-red">
-                {message}
-              </p>
-            ) : null}
+            {mailCodeButton}
+            {providerButtons}
+            {alert}
           </div>
         ) : (
           <p className="text-ay-sm text-ay-t2">{PROVIDER_GUIDANCE}</p>
         )
+      ) : null}
+      {step === "failed" ? alert : null}
+      {step === "mail-code" ? (
+        <>
+          <MailCodeStep
+            email={email}
+            askAgainAt={askAgainAt}
+            busy={busy}
+            offerPassword={offerPassword}
+            askMailCode={askMailCode}
+            choosePassword={choosePassword}
+            value={mailCode}
+            onChange={setMailCode}
+            onComplete={(value) => void submitMailCode?.(value)}
+            message={message}
+          />
+          {providerButtons ? <div className="flex flex-col gap-ay-10">{providerButtons}</div> : null}
+        </>
       ) : null}
       {step === "code" ? (
         <Field label="Authentication code" error={message}>
@@ -147,7 +274,11 @@ function ReauthForm({
         <Button type="button" variant="secondary" onClick={() => onClose(false)}>
           Cancel
         </Button>
-        {step === "provider" ? null : (
+        {step === "failed" ? (
+          <Button type="button" autoFocus onClick={() => retry?.()}>
+            Try again
+          </Button>
+        ) : step === "provider" ? null : (
           <Button type="submit" disabled={!ready} loading={busy}>
             Confirm
           </Button>

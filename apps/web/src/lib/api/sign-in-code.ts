@@ -12,7 +12,7 @@ const KEY = 'allye_sign_in_code'
 export const CODE_TTL_MS = 10 * 60 * 1000
 /** The API mails one code a minute to an address, and does not say so when it sends none. */
 export const ASK_AGAIN_MS = 60 * 1000
-const MAX_REQUESTS = 3
+export const MAX_REQUESTS = 3
 
 export interface SignInRequest {
   requestId: string
@@ -29,7 +29,7 @@ interface Kept {
 let memory: Kept | null = null
 
 // A clock that was set back must neither end a request nor keep it for hours
-const isOpen = ({ askedAt }: SignInRequest) => Math.abs(Date.now() - askedAt) < CODE_TTL_MS
+export const isOpen = ({ askedAt }: SignInRequest) => Math.abs(Date.now() - askedAt) < CODE_TTL_MS
 const keyOf = (email: string) => email.trim().toLowerCase()
 
 function parse(raw: string): Kept | null {
@@ -155,21 +155,31 @@ export function isCodeUsedUp(error: unknown): boolean {
 }
 
 /**
- * Signs in with the code: once with each open request of the address, the newest first, because a limited request
- * mails nothing and the code is then one of an earlier request. An accepted code ends them all.
+ * Sends a code once with each open request, the newest first, because a limited request mails nothing and the code is
+ * then one of an earlier request. `wanted`: whether somebody still waits for the answer.
  */
-export async function verifySignInCode({ email, code, inviteLinkToken }: SignInCodeEntry, wanted: () => boolean): Promise<SignInAnswer> {
-  for (const { requestId } of openSignInRequests(email)) {
+export async function tryEachRequest<T>(requests: SignInRequest[], wanted: () => boolean, send: (requestId: string) => Promise<T>): Promise<T> {
+  for (const { requestId } of requests) {
     if (!wanted()) throw new CanceledError()
     try {
-      const answer = await post('/api/auth/code/verify', { requestId, code, ...(inviteLinkToken ? { inviteLinkToken } : {}) })
-      forgetSignInCodes()
-      return answer as SignInAnswer
+      return await send(requestId)
     } catch (error) {
-      if (getAuthBridgeCode(error) === 'CODE_INVALID') continue
-      if (isCodeUsedUp(error)) forgetSignInCodes(email)
-      throw error
+      if (getAuthBridgeCode(error) !== 'CODE_INVALID') throw error
     }
   }
   throw noOpenRequest()
+}
+
+/** Signs in with the code. An accepted code ends every open request. */
+export async function verifySignInCode({ email, code, inviteLinkToken }: SignInCodeEntry, wanted: () => boolean): Promise<SignInAnswer> {
+  try {
+    const answer = await tryEachRequest(openSignInRequests(email), wanted, (requestId) =>
+      post('/api/auth/code/verify', { requestId, code, ...(inviteLinkToken ? { inviteLinkToken } : {}) }),
+    )
+    forgetSignInCodes()
+    return answer as SignInAnswer
+  } catch (error) {
+    if (isCodeUsedUp(error)) forgetSignInCodes(email)
+    throw error
+  }
 }
