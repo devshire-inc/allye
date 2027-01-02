@@ -9,7 +9,8 @@ holds every part of it:
 | `apps/desktop` | Electron shell around the web app | this file |
 | `apps/mobile` | Placeholder, not configured | |
 | `apps/api` | NestJS API with Prisma and PostgreSQL | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
-| `apps/mcp-py` | MCP server in Python | [apps/mcp-py/README.md](apps/mcp-py/README.md) |
+| `apps/mcp` | MCP server in TypeScript; tools in `src/tools` | [apps/mcp/README.md](apps/mcp/README.md) |
+| `apps/mcp-py` | Former MCP server in Python, to be deleted | [apps/mcp-py/README.md](apps/mcp-py/README.md) |
 
 The TypeScript apps are one **Bun** workspace with one lockfile, `bun.lock`; `apps/mcp-py` uses Python and is installed from its
 own folder. How to test: [TESTING.md](TESTING.md).
@@ -17,8 +18,9 @@ own folder. How to test: [TESTING.md](TESTING.md).
 - **Bun installs and starts scripts, Node runs the programs** and the tests: never `bun <file>`, `--bun`, npm or npx (`bunx` for
   a tool of the lockfile). Why: [docs/adr/node-26-and-bun.md](docs/adr/node-26-and-bun.md).
 - **The Node version is only in `.node-version`, the Bun version only in `packageManager` of the root `package.json`.** Only
-  the Dockerfile of the API repeats them, and `node scripts/check-tools.mjs --repository` compares.
-- **Shared versions** (TypeScript, Zod, Node types, ESLint) are in the `catalog` of the root `package.json`; an app writes `catalog:`.
+  the Dockerfiles of the API and of the MCP server repeat them, and `node scripts/check-tools.mjs --repository` compares.
+- **Shared versions** (TypeScript, Zod, Node types, ESLint) are in the `catalog` of the root `package.json`; an app writes `catalog:`
+  (`apps/mcp` has its own `zod`: [why](docs/adr/mcp-typescript-sdk.md)).
   Version overrides are there too, each under the package that needs it.
 - **Install scripts** run only for `trustedDependencies`. A new name there needs a reason and a change of `scripts/check-tools.test.mjs`.
 
@@ -33,6 +35,7 @@ bun run dev:desktop      # Electron and the web dev server
 bun run build:web        # build the web app
 bun run --cwd apps/desktop pack   # the packed desktop app of this system, in apps/desktop/dist-electron
 bun run check:push       # before a push: lint, types, affected tests, build of what changed
+bun run --cwd apps/mcp test      # tests of the MCP server
 
 # From apps/web:
 bun run lint             # ESLint, includes the layer rule of src/v2

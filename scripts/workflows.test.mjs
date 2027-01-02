@@ -120,7 +120,7 @@ test('check: the last job waits for all others and fails when one failed, was ca
   const { check: last, ...others } = checkWorkflow.jobs;
   assert.deepEqual([last.if, [...last.needs].sort()], ['always()', Object.keys(others).sort()]);
   const [decide] = last.steps;
-  const parts = { api: 'api', 'api-unit': 'api', 'api-integration': 'api', image: 'api', web: 'web', 'web-test': 'web', desktop: 'desktop' };
+  const parts = { api: 'api', 'api-unit': 'api', 'api-integration': 'api', image: 'api', web: 'web', 'web-test': 'web', desktop: 'desktop', mcp: 'mcp', 'mcp-image': 'mcp' };
   for (const [name, part] of Object.entries(parts)) assert.equal(others[name].if, `contains(needs.parts.outputs.parts, ' ${part} ')`, name);
   assert.deepEqual(Object.keys(others).filter(name => !(name in parts)).sort(), ['parts', 'repository'], 'only these run always');
   /** The jobs of a run in which `changed` are the parts, with other results on top. */
@@ -130,10 +130,10 @@ test('check: the last job waits for all others and fails when one failed, was ca
       outputs: name === 'parts' && results.parts === undefined ? { parts: ` ${changed.join(' ')} ` } : {},
     }]))),
   });
-  for (const changed of [['api', 'desktop', 'scripts', 'web'], ['web'], []]) assert.equal(result(changed).status, 0, changed.join());
+  for (const changed of [['api', 'desktop', 'mcp', 'scripts', 'web'], ['web'], ['mcp-py'], []]) assert.equal(result(changed).status, 0, changed.join());
   for (const [changed, results] of [
     [['web'], { 'web-test': 'failure' }], [['web'], { web: 'cancelled' }], [['web'], { 'web-test': 'skipped' }], [['web'], { repository: 'skipped' }],
-    [['api'], { image: 'skipped' }], [['web'], { api: 'failure' }], [[], { parts: 'failure' }], [[], { parts: 'cancelled', repository: 'success' }],
+    [['api'], { image: 'skipped' }], [['mcp'], { mcp: 'skipped' }], [['mcp'], { 'mcp-image': 'failure' }], [['web'], { mcp: 'cancelled' }], [['web'], { api: 'failure' }], [[], { parts: 'failure' }], [[], { parts: 'cancelled', repository: 'success' }],
   ]) {
     const r = result(changed, results);
     assert.equal(r.status, 1, JSON.stringify([changed, results]));
@@ -146,7 +146,7 @@ test('check: the parts are those of the local check; a push checks everything', 
   const script = { 'scripts/check-push.sh': '#!/bin/sh\necho "$*" >> "$LOG"\nprintf "api\\nweb\\n"\n' };
   const request = run(find, { EVENT: 'pull_request' }, script);
   assert.deepEqual([request.status, request.output, request.log], [0, 'parts= api web  \n', 'parts HEAD^1\n']);
-  assert.equal(run(find, { EVENT: 'push' }, script).output, 'parts= api desktop scripts web \n');
+  assert.equal(run(find, { EVENT: 'push' }, script).output, 'parts= api desktop mcp scripts web \n');
 });
 
 test('check: lint, types, tests and build of each app, all scripts tests, and the image with files that must stay out', () => {
@@ -155,10 +155,41 @@ test('check: lint, types, tests and build of each app, all scripts tests, and th
     [['api', 'api-unit', 'api-integration'], [/bun run lint$/m, /bun run typecheck$/m, /bun run build$/m, /bun run test:unit /, /bun run test:integration /]],
     [['web', 'web-test'], [/bun run lint$/m, /bun run typecheck$/m, /bun run build$/m, /bun run test /]],
     [['desktop'], [/bun run lint$/m, /bun run typecheck$/m, /bun run build$/m]],
+    [['mcp'], [/^bun run lint$/m, /^bun run typecheck$/m, /^bun run test$/m, /^bun run build$/m]],
+    [['mcp-image'], [/docker build --file apps\/mcp\/Dockerfile --tag allye-mcp /, /in \.env apps\/mcp\/\.env \S+ \S+\.pem \S+\.key;/, /docker run --detach --cpus 1 --memory 1g /]],
     [['repository'], [/^node scripts\/check-tools\.mjs --repository$/m, /^node --test scripts\/\*\.test\.mjs$/m]],
     [['image'], [/docker build --file apps\/api\/Dockerfile /, /\.env apps\/api\/\.env \S+\.pem \S+\.key;/, /node scripts\/check-image\.mjs /, /node scripts\/start-image\.mjs allye-api /]],
   ]) for (const pattern of wanted) assert.match(commands(names), pattern, names.join());
   for (const [name, job] of Object.entries(checkWorkflow.jobs)) if (job.strategy) assert.match(commands([name]), new RegExp(`--shard="\\$SHARD/${job.strategy.matrix.shard.length}"`), name);
+});
+
+test('check: the image of the MCP server holds only its packages and its compiled code, and its build sees no secret file', () => {
+  const look = step(checkWorkflow.jobs['mcp-image'], 'Check the files');
+  const packages = ['@hono/node-server', '@modelcontextprotocol/core', '@modelcontextprotocol/node', '@modelcontextprotocol/server', '@opentelemetry/api', 'hono', 'jose', 'zod'];
+  const code = ['etc/ssl/certs/a.pem', 'usr/local/lib/node_modules/npm/package.json', 'app/', 'app/apps/', 'app/apps/mcp/', 'app/apps/mcp/package.json', 'app/apps/mcp/node_modules/', 'app/apps/mcp/dist/', 'app/apps/mcp/dist/tools/', 'app/apps/mcp/dist/tools/user-config.js', 'app/apps/mcp/dist/main.js'];
+  const right = [...code, 'app/node_modules/@allye-core/mcp', 'app/node_modules/zod/v4/package.json', ...packages.map(name => `app/node_modules/${name}/package.json`)];
+  const building = ['app/package.json', 'app/apps/mcp/src/main.ts', 'app/apps/mcp/dist/main.js', 'app/node_modules/vitest/package.json', 'app/node_modules/vitest/a.pem'];
+  // The stand-in of docker names the container like the image, and "exports" the list of files that tar then prints.
+  const tools = { 'bin/docker': '#!/bin/sh\ncase "$1" in create) echo "$2" ;; export) cat "$2.list" ;; esac\n', 'bin/tar': '#!/bin/sh\ncat\n' };
+  const check = (image, build = building) => {
+    const temp = fs.mkdtempSync(path.join(base, 'image-'));
+    return run(look, { ...look.env, RUNNER_TEMP: temp }, { ...tools, 'allye-mcp.list': `${image.join('\n')}\n`, 'allye-mcp-build.list': `${build.join('\n')}\n` });
+  };
+  const ok = check(right);
+  assert.deepEqual([ok.status, ok.out], [0, '']);
+  for (const file of [
+    'app/.env', 'app/apps/mcp/.env', 'app/apps/mcp/dist/.env', 'app/apps/mcp/dist/marker.pem', 'app/apps/mcp/src/main.ts', 'app/apps/mcp/test/a.test.ts', 'app/apps/mcp/contract/calls.json', 'app/apps/api/package.json', 'app/package.json', 'app/.git/config',
+    'app/node_modules/typescript/package.json', 'app/node_modules/@types/node/package.json', 'app/node_modules/hono/node_modules/react/package.json',
+  ]) {
+    const r = check([...right, file]);
+    assert.equal(r.status, 1, file);
+    assert.ok(r.out.includes(/node_modules\/(?:.*\/node_modules\/)?(.+)\/package\.json$/.exec(file)?.[1] ?? file), `${file}: ${r.out}`);
+  }
+  for (const file of ['app/.env', 'app/apps/mcp/src/.env.local', 'app/apps/mcp/src/marker.pem', 'app/apps/mcp/src/marker.key']) {
+    const r = check(right, [...building, file]);
+    assert.equal(r.status, 1, file);
+    assert.ok(r.out.includes(file), r.out);
+  }
 });
 
 test('audit: every day, and it fails on a high or critical weakness only', async () => {
@@ -188,9 +219,9 @@ test('code scanning: pull requests, develop and main, the TypeScript code and th
   assert.deepEqual(analyze.strategy.matrix.language, ['javascript-typescript', 'actions']);
 });
 
-test('updates: grouped, every month, to develop, for the packages, the actions and the images of the API', () => {
+test('updates: grouped, every month, to develop, for the packages, the actions and the images of the API and the MCP server', () => {
   const { updates } = yaml.load(fs.readFileSync(path.join(root, '.github/dependabot.yml'), 'utf8'));
-  assert.deepEqual(updates.map(item => [item['package-ecosystem'], item.directory]), [['bun', '/'], ['github-actions', '/'], ['docker', '/apps/api']]);
+  assert.deepEqual(updates.map(item => [item['package-ecosystem'], item.directory]), [['bun', '/'], ['github-actions', '/'], ['docker', '/apps/api'], ['docker', '/apps/mcp']]);
   for (const item of updates) {
     assert.deepEqual([item.schedule.interval, item['target-branch'], Object.values(item.groups)], ['monthly', 'develop', [{ patterns: ['*'] }]]);
   }

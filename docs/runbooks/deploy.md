@@ -6,7 +6,8 @@ its files changes:
 | Part | Workflow | Runs on |
 | --- | --- | --- |
 | API | `api-hml.yml`, `api-prod.yml` | Railway, from the image of `apps/api/Dockerfile` |
-| MCP server | `mcp-hml.yml`, `mcp-prod.yml` | Railway |
+| MCP server, staging | `mcp-hml.yml` | Railway, from the image of `apps/mcp/Dockerfile` |
+| MCP server, production | `mcp-prod.yml` | Railway, from the image of `apps/mcp/Dockerfile` |
 | Web app | `web.yml` | Cloudflare Pages |
 
 The API and the web app also deploy when a shared file of the root changes (`package.json`, `bun.lock`, `bunfig.toml`,
@@ -30,6 +31,27 @@ docker build -f apps/api/Dockerfile -t allye-api .
 node scripts/start-image.mjs allye-api postgresql://postgres:test@127.0.0.1:5432/postgres
 ```
 
+## The MCP server
+
+Staging and production run `apps/mcp`. The Python server in `apps/mcp-py` is deleted after seven days of production without a
+rollback.
+
+A deploy sets the variables of the service ([what they mean](../../apps/mcp/docs/configuration.md)) and uploads the
+root, limited by `.railwayignore`. The workflow also starts for the shared files of the root, `.dockerignore` and
+`.railwayignore`. Build the image from the root with `docker build -f apps/mcp/Dockerfile -t allye-mcp .`.
+
+### Once, before the first deploy of `apps/mcp` to an environment
+
+A person with access changes the settings of the service of that environment by hand, directly before the merge. No other MCP
+deploy may run in between.
+
+1. Check out the commit that will be merged and run `bun install` in the root.
+2. In `apps/mcp`, choose the environment, and set `RAILWAY_PROJECT_NAME` to the name of the project.
+3. `bunx railway config plan`. The only change expected is `dockerfilePath`. Stop when it shows anything else.
+4. `bunx railway config apply`, then merge directly.
+
+To go back, use the rollback in Railway ([The way back](#the-way-back)).
+
 ## What a deploy of the API does
 
 1. Builds the API once, so that a broken commit stops before the database changes.
@@ -37,7 +59,7 @@ node scripts/start-image.mjs allye-api postgresql://postgres:test@127.0.0.1:5432
 3. Sets the variables of the service, uploads the root, and waits for the build on Railway.
 4. When a later migration is pending: waits until `/health` answers with the new commit, then applies it.
 
-## Change the settings of the service on Railway
+## Change the settings of the API service on Railway
 
 They are in `apps/api/.railway/railway.ts`. A deploy does not apply them: a person with access does, staging first. No other API
 deploy may run in between.
@@ -52,12 +74,38 @@ deploy may run in between.
 
 ## Check a deploy
 
+For the API and the web app:
+
 1. `/health` answers `status: ok`, the commit in `release`, and the major version of Node in `node`. The start log has the exact
    version (`node_version`).
 2. Sign in to the web app, and call one MCP tool that reads and one that writes.
 3. The logs since the deploy show no new error and no restart.
 
-Production comes only after staging passed all three.
+For the MCP server:
+
+1. `/health` answers `{"status":"ok","transport":"http"}`. For `apps/mcp`, the log has `Allye MCP server <version> started`.
+2. With a client that is already signed in, call `initialize`, one tool that reads and one that writes.
+3. The logs since the deploy show no new error and no restart.
+
+Production comes only after staging passed these checks.
+
+## Search the logs of the MCP server
+
+These are the lines of `apps/mcp`, typed into the log search of Railway. A request line has the `route` (such as `/mcp`, or
+`unmatched`), never the full path.
+
+| Search | What it finds |
+| --- | --- |
+| `@level:error` | Errors |
+| `"MCP 503"` | Each 503 that the server created, with `site`, `cause`, `request_id` and, for API calls, the route in `endpoint` |
+| `"allye_503_total"` | The counter line of each of them |
+| `@cause:connect_error` | One cause; also `@site:api_client` |
+| `@request_id:<id>` | The request id that a 503 answer gave |
+| `@route:/mcp @status:401` | Requests by route and status |
+| `@correlation_id:<id>` | A request that sent `X-Correlation-ID` or `X-Request-ID` |
+| `"A tool call failed"` | Tool errors, with `tool`, `error_type` and `status` |
+
+A start that fails writes `Allye MCP server cannot start:` and the reason.
 
 ## The way back
 

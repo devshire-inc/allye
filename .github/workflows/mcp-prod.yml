@@ -6,9 +6,17 @@ on:
     # Only this part. Docs do not change the running service; other .md files stay in, the build may read them.
     # GitHub compares at most 300 changed files: after a larger push, start the workflow by hand.
     paths:
-      - "apps/mcp-py/**"
-      - "!apps/mcp-py/docs/**"
-      - "!apps/mcp-py/*.md"
+      - "apps/mcp/**"
+      - "!apps/mcp/docs/**"
+      - "!apps/mcp/*.md"
+      # What the image of the server is built from, outside its folder.
+      - "package.json"
+      - "bun.lock"
+      - "bunfig.toml"
+      - ".node-version"
+      - "tsconfig.base.json"
+      - ".dockerignore"
+      - ".railwayignore"
       - ".github/workflows/mcp-prod.yml"
   workflow_dispatch:
 
@@ -117,11 +125,12 @@ jobs:
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_PROD }}
           RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_MCP_SERVICE_ID }}
+        # Uploads the root, limited by .railwayignore, because apps/mcp/Dockerfile needs the lockfile.
         # The build output stays out of the public log: it is in the deployment on Railway.
         working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
-          railway up apps/mcp-py --path-as-root --service "$RAILWAY_SERVICE_ID" --ci > "$RUNNER_TEMP/railway-up.log" 2>&1 || {
+          railway up . --path-as-root --service "$RAILWAY_SERVICE_ID" --ci > "$RUNNER_TEMP/railway-up.log" 2>&1 || {
             status=$?
             echo "::error::Railway production deploy failed with exit status $status; read the build log of the deployment on Railway."
             exit "$status"

@@ -18,8 +18,8 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  # The digests of the base images of the API. The versions of Node and Bun are also in .node-version and package.json,
-  # which scripts/check-tools.mjs compares: change them together.
+  # The digests of the base images of the API and of the MCP server. The versions of Node and Bun are also in .node-version
+  # and package.json, which scripts/check-tools.mjs compares: change them together.
   - package-ecosystem: docker
     directory: /apps/api
     target-branch: develop
@@ -27,4 +27,12 @@ updates:
       interval: monthly
     groups:
       images:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /apps/mcp
+    target-branch: develop
+    schedule:
+      interval: monthly
+    groups:
+      mcp-images:
         patterns: ["*"]

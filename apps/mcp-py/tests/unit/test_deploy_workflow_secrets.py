@@ -238,31 +238,6 @@ def test_secret_handling_is_identical_in_both_workflows() -> None:
     assert hml == prod
 
 
-@pytest.mark.parametrize(
-    ("workflow", "environment", "branch"),
-    [("mcp-hml.yml", "hml", "develop"), ("mcp-prod.yml", "prod", "main")],
-)
-def test_deploys_only_the_mcp_folder_and_hides_its_private_address(
-    workflow: str, environment: str, branch: str
-) -> None:
-    """ALY-368 AC-03, AC-06 and BR-09, in a repository with public logs."""
-    text = (WORKFLOWS / workflow).read_text()
-    assert f'branches: ["{branch}"]' in text
-    assert re.findall(r'^      - "(.*)"$', text, re.M) == [
-        "apps/mcp-py/**",
-        "!apps/mcp-py/docs/**",
-        "!apps/mcp-py/*.md",
-        f".github/workflows/{workflow}",
-    ]
-    assert f"    environment: {environment}\n" in text
-    assert "pull_request" not in text
-    assert "vars." not in text
-    assert re.findall(r"railway up .*", text) == [
-        'railway up apps/mcp-py --path-as-root --service "$RAILWAY_SERVICE_ID" --ci'
-        ' > "$RUNNER_TEMP/railway-up.log" 2>&1 || {'
-    ]
-
-
 def test_railway_command_comes_from_the_lockfile_with_an_exact_version() -> None:
     package = json.loads((ROOT / "package.json").read_text())
     version = package["devDependencies"].get("@railway/cli", "missing")

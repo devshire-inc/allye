@@ -1,9 +1,21 @@
 # Testing (web and desktop)
 
-Every pull request runs all tests of the parts that it changes (`.github/workflows/check.yml`). The API and the MCP server have their own guides: [apps/api/TESTING.md](apps/api/TESTING.md) and
-[apps/mcp-py/TESTING.md](apps/mcp-py/TESTING.md).
+Every pull request runs all tests of the parts that it changes (`.github/workflows/check.yml`). The API and the MCP servers have their own guides: [apps/api/TESTING.md](apps/api/TESTING.md),
+[apps/mcp/README.md](apps/mcp/README.md#test) and, for the Python server, [apps/mcp-py/TESTING.md](apps/mcp-py/TESTING.md).
 
 The scripts and the workflows have tests too: `node --test scripts/*.test.mjs` from the root.
+
+## Sign-in across the API and the MCP server
+
+`apps/api/scripts/oauth-v2/cross-repo.test.cjs` runs the built API against the built `apps/mcp`. It needs the database of the
+[integration tests of the API](apps/api/TESTING.md#integration-tests-with-a-database), with both variables set, and is run by hand:
+
+```bash
+bun run --cwd apps/api build && bun run --cwd apps/mcp build
+cd apps/api
+node scripts/oauth-v2/database.cjs prepare && node scripts/oauth-v2/database.cjs seed
+node --test scripts/oauth-v2/cross-repo.test.cjs
+```
 
 ## What to test
 

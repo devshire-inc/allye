@@ -20,6 +20,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/desktop/package.json apps/desktop/
 COPY apps/mobile/package.json apps/mobile/
+COPY apps/mcp/package.json apps/mcp/
 
 FROM manifests AS build
 COPY apps/api/prisma/schema.prisma apps/api/prisma/
