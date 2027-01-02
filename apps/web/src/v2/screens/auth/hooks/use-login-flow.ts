@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast, toUserError, type UserError } from '@v2/ui'
 
-import { useAuth } from '@/contexts/auth.context'
+import { useAuth, type SignInResult } from '@/contexts/auth.context'
+import { getAuthBridgeCode } from '@/lib/api/auth-bridge'
+import { isCodeUsedUp } from '@/lib/api/sign-in-code'
 import { prepareWebSocialLogin, takeReturnPath, takeVerifier } from '@/lib/oauth-pkce'
 import api from '@/services/api'
 
@@ -15,8 +17,14 @@ import { useDesktopOAuth } from './use-desktop-oauth'
 
 const RESEND_COOLDOWN_SECONDS = 30
 
+/** `invalid`: not a right code; `failed`: the same code may be sent again; `used`: it was right but is gone, start again. */
+export type CodeOutcome = 'accepted' | 'invalid' | 'failed' | 'used'
+
 export interface LoginFlow {
   submit: (email: string, password: string) => Promise<void>
+  submitCode: (email: string, code: string) => Promise<CodeOutcome>
+  /** Shows an error of another part of the sign-in, or clears what is shown. */
+  showError: (error: UserError | null) => void
   signInWithProvider: (provider: 'google' | 'github') => Promise<void>
   pending: boolean
   error: UserError | null
@@ -32,9 +40,19 @@ function emailFromBody(error: unknown): string | undefined {
   return typeof email === 'string' && email.length > 0 ? email : undefined
 }
 
-export function useLoginFlow({ redirect }: { redirect: string | null }): LoginFlow {
+export function useLoginFlow({
+  redirect,
+  onSignupClosed,
+  onSignedIn,
+}: {
+  redirect: string | null
+  /** The code was right, but nobody has an account with this address and sign-ups are closed. */
+  onSignupClosed?: () => void
+  /** The screen that asked for the sign-in goes on by itself: no message, no navigation. */
+  onSignedIn?: () => void
+}): LoginFlow {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, loginWithCode } = useAuth()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<UserError | null>(null)
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
@@ -65,28 +83,37 @@ export function useLoginFlow({ redirect }: { redirect: string | null }): LoginFl
     }, 1000)
   }, [])
 
+  /** Opens what comes after an accepted password or code. */
+  const signInWith = useCallback(
+    async (send: (invite: { inviteLinkToken?: string }) => Promise<SignInResult>) => {
+      const target = safeReturnPath(redirect)
+      const inviteLinkToken = inviteLinkTokenFor(target)
+      const result = await send(inviteLinkToken ? { inviteLinkToken } : {})
+      if (inviteLinkToken && result.joinPass) {
+        // No session (ALY-332 AC-18): the accept page joins with the pass
+        holdJoinPass(inviteLinkToken, result.joinPass)
+        navigate(target, { replace: true })
+        return
+      }
+      if (result.mfaRequired) {
+        const mfaPath = result.mfaEnrolled ? '/mfa/verify' : '/mfa/setup'
+        navigate(target === '/' ? mfaPath : `${mfaPath}?redirect=${encodeURIComponent(target)}`, { replace: !onSignedIn })
+        return
+      }
+      if (onSignedIn) return onSignedIn()
+      toast.success('You have been signed in successfully.')
+      navigate(target, { replace: true })
+    },
+    [navigate, onSignedIn, redirect],
+  )
+
   const submit = useCallback(
     async (email: string, password: string) => {
       setPending(true)
       setError(null)
       setUnverifiedEmail(null)
       try {
-        const target = safeReturnPath(redirect)
-        const inviteLinkToken = inviteLinkTokenFor(target)
-        const result = await login(inviteLinkToken ? { email, password, inviteLinkToken } : { email, password })
-        if (inviteLinkToken && result.joinPass) {
-          // No session (ALY-332 AC-18): the accept page joins with the pass
-          holdJoinPass(inviteLinkToken, result.joinPass)
-          navigate(target, { replace: true })
-          return
-        }
-        if (result.mfaRequired) {
-          const mfaPath = result.mfaEnrolled ? '/mfa/verify' : '/mfa/setup'
-          navigate(target === '/' ? mfaPath : `${mfaPath}?redirect=${encodeURIComponent(target)}`, { replace: true })
-          return
-        }
-        toast.success('You have been signed in successfully.')
-        navigate(target, { replace: true })
+        await signInWith((invite) => login({ email, password, ...invite }))
       } catch (caught) {
         const userError = toUserError(caught, { operation: 'login' })
         if (userError?.code === 'EMAIL_NOT_VERIFIED') {
@@ -98,7 +125,32 @@ export function useLoginFlow({ redirect }: { redirect: string | null }): LoginFl
         setPending(false)
       }
     },
-    [login, navigate, redirect],
+    [login, signInWith],
+  )
+
+  const showError = useCallback((next: UserError | null) => {
+    setError(next)
+    setUnverifiedEmail(null)
+  }, [])
+
+  const submitCode = useCallback(
+    async (email: string, code: string): Promise<CodeOutcome> => {
+      setPending(true)
+      showError(null)
+      try {
+        await signInWith((invite) => loginWithCode({ email, code, ...invite }))
+        return 'accepted'
+      } catch (caught) {
+        const bridgeCode = getAuthBridgeCode(caught)
+        if (bridgeCode === 'SIGNUP_CLOSED' && onSignupClosed) onSignupClosed()
+        else showError(toUserError(caught, { operation: 'enter-sign-in-code' }))
+        if (bridgeCode === 'CODE_INVALID') return 'invalid'
+        return isCodeUsedUp(caught) ? 'used' : 'failed'
+      } finally {
+        setPending(false)
+      }
+    },
+    [loginWithCode, onSignupClosed, showError, signInWith],
   )
 
   const signInWithProvider = useCallback(
@@ -134,5 +186,5 @@ export function useLoginFlow({ redirect }: { redirect: string | null }): LoginFl
     }
   }, [resendCooldown, startCooldown, unverifiedEmail])
 
-  return { submit, signInWithProvider, pending, error, unverifiedEmail, resend, resendCooldown }
+  return { submit, submitCode, showError, signInWithProvider, pending, error, unverifiedEmail, resend, resendCooldown }
 }

@@ -250,7 +250,7 @@ describe("useReauth without a provider redirect (Live)", () => {
     await waitFor(() => expect(state()).toBe("true:code:false:false"));
   });
 
-  it("a social-only account without MFA shows the guidance, no redirect and no password step", async () => {
+  it("a social-only account without MFA gets the provider step without a redirect, and no password step", async () => {
     const user = userEvent.setup();
     render(<Harness intent={intent} providerRedirect={false} />);
     await start(user);
@@ -259,13 +259,6 @@ describe("useReauth without a provider redirect (Live)", () => {
     expect(pkce.prepareWebSocialLogin).not.toHaveBeenCalled();
   });
 
-  it("a failed MFA status read shows the guidance", async () => {
-    svc.mfa.getStatus.mockRejectedValue(new Error("down"));
-    const user = userEvent.setup();
-    render(<Harness intent={intent} providerRedirect={false} />);
-    await start(user);
-    await waitFor(() => expect(state()).toBe("true:provider:false:false"));
-  });
 
   it("an account with a password keeps the password step", async () => {
     auth.current = { user: { email: "bento@example.com" }, hasPassword: true };
@@ -280,6 +273,35 @@ describe("useReauth without a provider redirect (Live)", () => {
     render(<Harness intent={intent} />);
     await start(user);
     await waitFor(() => expect(state()).toBe("true:provider:true:false"));
-    expect(svc.mfa.getStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe("useReauth and the second factor", () => {
+  it.each([
+    ["an account with a password", { hasPassword: true }],
+    ["a social-only account", { hasPassword: false, authProviders: ["google"] }],
+  ])("%s: a status that cannot be read is an error with another try, never another way to confirm", async (_who, profile) => {
+    auth.current = { user: { email: "bento@example.com" }, ...profile };
+    svc.mfa.getStatus.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce({}).mockResolvedValueOnce({ enrolled: true });
+    const user = userEvent.setup();
+    render(<Harness intent={{ tab: "security", action: "delete" }} />);
+    await start(user);
+    for (const _ of [1, 2]) {
+      await waitFor(() => expect(state()).toBe("true:failed:false:false"));
+      expect(latest.promptProps.offerMailCode).toBe(false);
+      expect(screen.getByTestId("error")).toHaveTextContent("error");
+      act(() => latest.promptProps.retry());
+    }
+    await waitFor(() => expect(state()).toBe("true:code:false:false"));
+    expect(latest.promptProps.offerMailCode).toBe(false);
+  });
+
+  it("the desktop build offers no code by e-mail", async () => {
+    Object.assign(window, { electronAPI: {} });
+    const user = userEvent.setup();
+    render(<Harness />);
+    await start(user);
+    await waitFor(() => expect(state()).toContain("password"));
+    expect(latest.promptProps.offerMailCode).toBe(false);
   });
 });

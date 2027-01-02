@@ -13,7 +13,7 @@ export function DeleteAccountCard() {
   // Back from a provider sign-in (ALY-250.2, D-103): the stored intent is read once (a stale one is dropped) and the
   // confirmation reopens with an empty email; nothing is replayed.
   useEffect(() => {
-    if (takeReauthReturn()?.action === "delete") open();
+    if (takeReauthReturn({ tab: "security", action: "delete" })) open();
   }, [open]);
   return (
     <Card padding="24" gap="12" className="border-ay-red" aria-label="Delete account" data-testid="delete-account-card">

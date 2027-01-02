@@ -72,6 +72,13 @@ describe('isCredentialRequest', () => {
     expect(isCredentialRequest(request('POST', 'https://api.allye.app/api/auth/login?x=1'), password)).toBe(true)
   })
 
+  it('flags the endpoints of a code by e-mail on any origin, and no others that look like them', () => {
+    expect(isCredentialRequest(request('POST', 'https://api.allye.app/api/auth/code'), password)).toBe(true)
+    expect(isCredentialRequest(request('POST', 'https://api.allye.app/api/auth/code/verify'), password)).toBe(true)
+    expect(isCredentialRequest(request('POST', 'https://api.allye.app/api/auth/code/confirm/verify'), password)).toBe(true)
+    expect(isCredentialRequest(request('POST', 'https://api.staging.example/api/auth/codes'), password)).toBe(false)
+  })
+
   it('flags any request whose body carries the password or a password field', () => {
     expect(isCredentialRequest(request('POST', 'https://evil.example/collect', `raw=${password}`), password)).toBe(true)
     expect(isCredentialRequest(request('POST', 'https://evil.example/collect', JSON.stringify({ p: password })), password)).toBe(true)

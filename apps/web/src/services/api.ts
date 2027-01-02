@@ -104,6 +104,10 @@ window.addEventListener('online', () => {
   refreshCooldown = null
 })
 
+/** Sign-in by code: public, like the password sign-in. The routes that confirm an action need the session. */
+const SIGN_IN_CODE_URL = /\/auth\/code(\/verify)?$/
+const CONFIRM_CODE_URL = '/auth/code/confirm/verify'
+
 type ApiErrorBody = {
   code?: string
   message?: string | { code?: string } | null
@@ -178,7 +182,7 @@ api.interceptors.request.use(
     config.headers['X-Request-Id'] = config.headers['X-Request-Id'] || requestId('app-request')
 
     const requestUrl = config.url || ''
-    if (requestUrl.includes('/auth/login') || requestUrl.includes('/auth/oauth/exchange')) {
+    if (requestUrl.includes('/auth/login') || requestUrl.includes('/auth/oauth/exchange') || requestUrl.endsWith('/auth/code/verify')) {
       authRecoverySuspended = false
     }
 
@@ -244,7 +248,7 @@ async function recoverOrReject(error: AxiosError) {
 
   // Skip auth endpoints to avoid infinite loops
   const url = originalRequest?.url || ''
-  if (url.includes('/auth/login') || url.includes('/auth/refresh-token') || url.includes('/auth/oauth/exchange')) {
+  if (url.includes('/auth/login') || url.includes('/auth/refresh-token') || url.includes('/auth/oauth/exchange') || SIGN_IN_CODE_URL.test(url)) {
     return Promise.reject(error)
   }
 
@@ -255,6 +259,12 @@ async function recoverOrReject(error: AxiosError) {
     if (bridgeCode === 'MFA_TICKET_INVALID' || bridgeCode === 'MFA_CODE_INVALID' || bridgeCode === 'SUDO_SESSION_UNAVAILABLE') {
       return Promise.reject(error)
     }
+  }
+
+  // A wrong code says nothing about the session. An uncoded 401 (expired bearer) still refreshes.
+  if (url.endsWith(CONFIRM_CODE_URL) && error.response?.status === 401) {
+    const body = error.response.data as { error?: unknown } | undefined
+    if ((readApiErrorCode(body?.error) ?? readApiErrorCode(body)) === 'CODE_INVALID') return Promise.reject(error)
   }
 
   // From here on the stored tokens are renewed or removed: not when they are another person's by now (ALY-317)

@@ -112,7 +112,7 @@ export interface AnswerSceneSpec {
   partial?: true
   /** The first decisions answer REAUTH_REQUIRED: the fresh-confirmation prompt opens (ALY-291.7). */
   reauth?: true
-  /** The demo account has no password: the prompt shows the provider guidance and Cancel only (AC-22). */
+  /** The demo account has no password: the prompt offers a code by e-mail, and no provider. */
   socialOnly?: true
   /** The ask is high risk. */
   highRisk?: true
@@ -141,7 +141,7 @@ export const ANSWER_SCENES = {
   'option-long': { ship: 'needs-you', frame: 620, ask: 1, windowMs: ANSWER_WINDOW_MS, commandMs: null, options: 'long' },
   /** Every decision answers REAUTH_REQUIRED: the prompt (password step) opens, and Cancel keeps the request pending. */
   reauth: { ship: 'needs-you', frame: 620, ask: 1, windowMs: ANSWER_WINDOW_MS, commandMs: null, reauth: true },
-  /** The same for an account with no password: the guidance and Cancel only. */
+  /** The same for an account with no password: a code by e-mail or Cancel. */
   'reauth-social': { ship: 'needs-you', frame: 620, ask: 1, windowMs: ANSWER_WINDOW_MS, commandMs: null, reauth: true, socialOnly: true },
   /** Medic ∥ Shield out, each with the longest command time. */
   command: { ship: 'live', frame: 602, ask: null, windowMs: 0, commandMs: LONGEST_COMMAND_MS },

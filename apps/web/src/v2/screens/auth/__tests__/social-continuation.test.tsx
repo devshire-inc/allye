@@ -239,7 +239,7 @@ describe('social continuation', () => {
       expect(readSocialIntent()).toBeNull()
       expect(errorToast).not.toHaveBeenCalled()
       await userEvent.setup().click(screen.getByRole('button', { name: /sign in/i }))
-      expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+      expect(await screen.findByLabelText('Email')).toBeInTheDocument()
     })
 
     it('locks the submit while a completion is in flight', async () => {

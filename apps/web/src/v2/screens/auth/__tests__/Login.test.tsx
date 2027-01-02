@@ -50,9 +50,17 @@ function renderLogin(url: string | { pathname: string; search?: string; state: u
   )
 }
 
-async function fill(email = 'a@b.co', password = 'secret123') {
+/** Goes to the password step. */
+async function toPassword(email = 'a@b.co') {
   const user = userEvent.setup()
   await user.type(screen.getByLabelText('Email'), email)
+  await user.click(screen.getByRole('button', { name: 'Continue' }))
+  await user.click(await screen.findByRole('button', { name: 'Enter your password' }))
+  return user
+}
+
+async function fill(email = 'a@b.co', password = 'secret123') {
+  const user = await toPassword(email)
   await user.type(screen.getByLabelText('Password'), password)
   return user
 }
@@ -75,16 +83,17 @@ describe('Login', () => {
     expect(screen.getByText('Enter your credentials to access your workspace')).toBeInTheDocument()
   })
 
-  it('renders email and password fields', () => {
+  it('asks for the e-mail first, then for the password, with the focus on the field of the step', async () => {
     renderLogin()
     const email = screen.getByLabelText('Email')
     expect(email).toHaveAttribute('autocomplete', 'email')
     expect(email).toHaveFocus()
-    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password')
-  })
-
-  it('renders the sign in button', () => {
-    renderLogin()
+    expect(screen.queryByLabelText('Password')).toBeNull()
+    await toPassword()
+    expect(screen.getByText('a@b.co')).toBeInTheDocument()
+    const password = screen.getByLabelText('Password')
+    expect(password).toHaveAttribute('autocomplete', 'current-password')
+    expect(password).toHaveFocus()
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 
@@ -110,8 +119,6 @@ describe('Login', () => {
       screen.getByText("Social sign-in isn't available in the installed app on this device. Use your email and password."),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
-    expect(screen.getByLabelText('Password')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 
   it('shows the signup closed state alone, without the standalone notice, when both apply', () => {
@@ -130,8 +137,9 @@ describe('Login', () => {
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
   })
 
-  it('renders the forgot password link', () => {
+  it('renders the forgot password link in the password step', async () => {
     renderLogin()
+    await toPassword()
     expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password')
   })
 
@@ -152,8 +160,8 @@ describe('Login', () => {
   })
 
   it('toggles password visibility', async () => {
-    const user = userEvent.setup()
     renderLogin()
+    const user = await toPassword()
     const password = screen.getByLabelText('Password')
     expect(password).toHaveAttribute('type', 'password')
     await user.click(screen.getByRole('button', { name: 'Show password' }))
@@ -166,10 +174,13 @@ describe('Login', () => {
     const user = userEvent.setup()
     renderLogin()
     await user.type(screen.getByLabelText('Email'), 'not-an-email')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByText('Please enter a valid email address')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Email'))
+    await toPassword()
     await user.type(screen.getByLabelText('Password'), 'short')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByText('Please enter a valid email address')).toBeInTheDocument()
-    expect(screen.getByText('Password must be at least 8 characters')).toBeInTheDocument()
+    expect(await screen.findByText('Password must be at least 8 characters')).toBeInTheDocument()
     expect(mocks.login).not.toHaveBeenCalled()
     await user.clear(screen.getByLabelText('Password'))
     await user.type(screen.getByLabelText('Password'), 'abcdefgh')
