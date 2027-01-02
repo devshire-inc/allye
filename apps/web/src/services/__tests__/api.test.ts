@@ -342,6 +342,38 @@ describe('api response interceptor', () => {
     },
   )
 
+  describe('codes by e-mail', () => {
+    const coded = { error: { statusCode: 401, message: { statusCode: 401, code: 'CODE_INVALID', message: 'This code is not valid.' } } }
+
+    it.each([
+      ['/api/auth/code/verify', coded],
+      ['/api/auth/code/verify', { error: { statusCode: 401, message: 'User not found or inactive' } }],
+      ['/api/auth/code/confirm/verify', coded],
+    ])('a 401 of %s with %j keeps the session and the page, with no second request', async (url, data) => {
+      const { errorHandler, mod } = await getErrorHandler()
+      const adapter = vi.fn()
+      mod.api.defaults.adapter = adapter
+      const refresh = vi.spyOn(axios, 'post')
+      mockStorage.store.access_token = 'at'
+      mockStorage.store.refresh_token = 'rt'
+      const error = makeAxiosError({ status: 401, url, data })
+      await expect(errorHandler(error)).rejects.toBe(error)
+      expect(refresh).not.toHaveBeenCalled()
+      expect(adapter).not.toHaveBeenCalled()
+      expect(mockStorage.store).toMatchObject({ access_token: 'at', refresh_token: 'rt' })
+      expect(window.location.href).toBe('')
+    })
+
+    it('an expired session on the confirmation still refreshes and repeats the request', async () => {
+      const { errorHandler } = await getErrorHandler({ status: 200, data: 'ok' })
+      const refresh = vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: { accessToken: 'new', refreshToken: 'r2' } } })
+      mockStorage.store.refresh_token = 'rt'
+      const error = makeAxiosError({ status: 401, url: '/api/auth/code/confirm/verify', data: { error: { statusCode: 401, message: 'Unauthorized' } } })
+      await expect(errorHandler(error)).resolves.toMatchObject({ data: 'ok' })
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('passes /auth/oauth/exchange errors through without refresh', async () => {
     const { errorHandler } = await getErrorHandler()
     const error = makeAxiosError({ status: 401, url: '/api/auth/oauth/exchange' })

@@ -1,5 +1,6 @@
 import { AxiosError, CanceledError } from 'axios'
 
+import { verifyConfirmCode } from '@/lib/api/confirm-code'
 import { mfaComplete, mfaSudoStart, mfaSudoVerify, mfaVerify } from '@/lib/api/auth-bridge'
 import { forgetOrganization, keepOrganization, type SessionTokens } from '@/lib/keep-organization'
 import { endReplacedSession } from '@/lib/replaced-session'
@@ -154,6 +155,17 @@ export const accountService = {
     }
     await replaceSignIn(data)
     return { done: true }
+  },
+
+  /** Step with a code by e-mail: the same sign-in goes on with new tokens. `wanted`: whether the prompt still waits. */
+  async mailCodeReauth(person: string, code: string, wanted: () => boolean): Promise<{ done: true }> {
+    continueSignIn(await verifyConfirmCode(person, code, wanted))
+    return { done: true }
+  },
+
+  /** POST /api/auth/sessions/end-all: every sign-in, personal token and AI-tool connection, this session too. */
+  async endAllSessions(): Promise<void> {
+    await api.post('/api/auth/sessions/end-all', undefined, { skipTeamHeader: true })
   },
 
   /** TOTP step: with the login ticket verify and complete it; without one use a sudo ticket for the signed-in user. */

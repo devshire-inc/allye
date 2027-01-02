@@ -105,8 +105,8 @@ const PREREQUISITE: Record<Exclude<Landing, 'app'>, string> = {
 }
 
 /**
- * Signs in through the login form already on screen and waits for the app shell. While the form is
- * submitted, every request that carries the credentials (the login endpoint on any origin, or any body
+ * Signs in with the password through the login steps already on screen and waits for the app shell. While the form is
+ * submitted, every request that carries the credentials (the endpoints of the sign-in on any origin, or any body
  * holding the password or a `password` field: safety.ts) gets the PROD host check before it leaves the
  * browser; a refused one is aborted and the run stops. The bodies are only matched, never logged.
  * Redirects: `route.fallback()` does not re-intercept a 307/308 hop of an allowed request. That path is
@@ -141,6 +141,8 @@ export async function signInThroughForm(page: Page): Promise<string> {
   await page.route(anyRequest, guardCredentials)
   try {
     await fillSecret(page.getByLabel('Email', { exact: true }), email)
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByRole('button', { name: 'Enter your password', exact: true }).click()
     await fillSecret(page.getByLabel('Password', { exact: true }), password)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect

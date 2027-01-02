@@ -842,7 +842,7 @@ function captureTest(layout: Layout, theme: Theme, capture: Capture) {
 }
 
 const PROMPT_TITLE = 'Confirm it is you'
-const REAUTH_COPY = 'Confirm your password or MFA code again to continue.'
+const REAUTH_COPY = 'Confirm that it is you to continue.'
 const FAKE_FIELD = 'fake-demo-value'
 
 /**
@@ -873,9 +873,9 @@ function promptTest(layout: Layout, theme: Theme, social: boolean) {
 
     if (social) {
       const text = (await prompt.textContent()) ?? ''
-      ledger.check('the social-only account sees the guidance and no password field', text.includes('retry within 5 minutes') && (await prompt.locator('input').count()) === 0, text)
+      ledger.check('the social-only account is offered a code by e-mail and no password field', text.includes('code by e-mail') && (await prompt.locator('input').count()) === 0, text)
       const buttons = await prompt.getByRole('button').allInnerTexts()
-      ledger.check('with Cancel only: no Confirm and no provider button', buttons.length === 1 && buttons[0] === 'Cancel', buttons)
+      ledger.check('with the code and Cancel only: no Confirm and no provider button', buttons.join() === 'E-mail me a code,Cancel', buttons)
     } else {
       const field = prompt.getByLabel('Password')
       await expect(field).toBeVisible()

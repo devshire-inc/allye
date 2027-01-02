@@ -133,8 +133,24 @@ const BRIDGE_COPY: Partial<Record<AuthBridgeErrorCode, BridgeCopy>> = {
   INVITE_OTHER_PERSON: { title: "This invitation was sent to another person. Sign in with the account that received it." },
   INVITE_STEP_CHANGED: { title: "Your account changed since this page was opened. Load the invitation again." },
   INVITE_TENANT_GONE: { title: "This invitation is no longer valid because the organization was deleted." },
+  CODE_INVALID: { title: "That code is not right or has expired" },
+  INVITE_PENDING: { title: "Open the invitation in your e-mail first" },
   JOIN_PASS_INVALID: { title: "Your sign-in for this invitation has expired. Sign in again to join." },
 };
+
+// Sign-in with a code by e-mail: the same status says something else when a code is asked for and when it is entered.
+const CODE_LIMIT_COPY: Readonly<Record<string, string>> = {
+  "ask-sign-in-code": "Too many requests from your network. Try again in an hour, or use your password, Google or GitHub.",
+  "enter-sign-in-code": "Too many tries. Wait a minute and try again.",
+};
+
+function signInCodeError(error: AxiosError, operation: string | undefined): UserError | null {
+  const status = error.response?.status;
+  if (!operation || !Object.hasOwn(CODE_LIMIT_COPY, operation)) return null;
+  if (status === 429) return { title: CODE_LIMIT_COPY[operation], status, isUnexpected: false };
+  if (status === 503) return { title: getHttpErrorMessage(502), message: "Try again in a moment.", status, isUnexpected: false };
+  return null;
+}
 
 /** Where "Request a new link" leads: a reset link is requested on /forgot-password, the others from the login page. */
 function newLinkPath(operation: string | undefined): string {
@@ -167,7 +183,7 @@ const ACCOUNT_COPY: Readonly<Record<string, string>> = {
   ACCOUNT_DELETE_CONFIRMATION_MISMATCH: "The email you typed does not match your account email.",
   ACCOUNT_DELETE_SHARED_TENANT:
     "Your workspace still has other members or pending invitations. Remove them before deleting your account.",
-  REAUTH_REQUIRED: "Confirm your password or MFA code again to continue.",
+  REAUTH_REQUIRED: "Confirm that it is you to continue.",
   TEAM_HEADER_REJECTED: "This was meant for a team you are no longer in. Check the selected team and try again.",
 };
 
@@ -391,6 +407,9 @@ function convert(error: unknown, ctx: UserErrorContext, state: LogState): UserEr
     };
     return mapped ? withDetail(base, server) : base;
   }
+
+  const codeError = isAxiosError(error) ? signInCodeError(error, ctx.operation) : null;
+  if (codeError) return codeError;
 
   const failure = classifyFailure(error);
   if (failure) return expectedFailure(failure, error);

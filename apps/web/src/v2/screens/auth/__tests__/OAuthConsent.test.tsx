@@ -12,12 +12,14 @@ const ORIGINAL_TOP = Object.getOwnPropertyDescriptor(window, 'top') as PropertyD
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   login: vi.fn(),
+  loginWithCode: vi.fn(),
+  get: vi.fn(),
+  post: vi.fn(),
   logout: vi.fn(),
   details: vi.fn(),
   decide: vi.fn(),
   setupSession: vi.fn(),
   sudoStart: vi.fn(),
-  factors: vi.fn(),
   assign: vi.fn(),
 }))
 let authState = { isAuthenticated: true, isLoading: false }
@@ -30,6 +32,7 @@ vi.mock('@/contexts/auth.context', () => ({
     ...authState,
     user: { id: 'user-1', name: 'Test User', email: 'test@example.invalid' },
     login: mocks.login,
+    loginWithCode: mocks.loginWithCode,
     logout: mocks.logout,
   }),
 }))
@@ -37,14 +40,15 @@ vi.mock('@/lib/api/auth-bridge', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   mfaSetupSession: mocks.setupSession,
   mfaSudoStart: mocks.sudoStart,
-  mfaFactors: mocks.factors,
 }))
 vi.mock('@/services/oauth.service', async (original) => ({
   ...(await original<typeof OAuthModule>()),
   oauthService: { getConsentInteraction: mocks.details, decideConsent: mocks.decide },
 }))
-vi.mock('@/services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@/services/api', () => ({ default: { get: mocks.get, post: mocks.post } }))
 
+import { clearMfaTicket, getMfaTicket } from '@/lib/mfa-ticket-store'
+import { takeReturnPath } from '@/lib/oauth-pkce'
 import { OAuthInteractionError } from '@/services/oauth.service'
 import OAuthConsent from '../OAuthConsent'
 
@@ -93,15 +97,18 @@ describe('OAuthConsent', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     sessionStorage.clear()
+    localStorage.clear()
+    clearMfaTicket()
     authState = { isAuthenticated: true, isLoading: false }
     vi.stubGlobal('location', { ...window.location, origin: 'https://app.allye.test', assign: mocks.assign })
     mocks.details.mockResolvedValue(view)
     mocks.decide.mockResolvedValue({ redirect_uri: REDIRECT })
-    mocks.sudoStart.mockResolvedValue('sudo-1')
-    mocks.factors.mockResolvedValue([])
+    // What the API answers after a sign-in without a second factor
+    mocks.sudoStart.mockRejectedValue(axiosError(401, { error: { message: { code: 'SUDO_SESSION_UNAVAILABLE', message: 'x' } } }))
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+    Reflect.deleteProperty(window, 'electronAPI')
     Object.defineProperty(window, 'top', ORIGINAL_TOP)
   })
 
@@ -121,15 +128,62 @@ describe('OAuthConsent', () => {
     expect(document.body.textContent).not.toMatch(/Evil|admin/)
   })
 
-  it('renders the inline sign in form when unauthenticated', async () => {
+  async function typeEmail() {
+    await userEvent.type(await screen.findByLabelText('Email'), 'a@b.co')
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  }
+
+  it('offers the shared sign-in and goes on with the same request after it', async () => {
+    authState = { isAuthenticated: false, isLoading: false }
+    mocks.post.mockResolvedValue({ data: { data: { requestId: 'r1' } } })
+    mocks.loginWithCode.mockImplementation(async () => {
+      authState = { isAuthenticated: true, isLoading: false }
+      return {}
+    })
+    renderConsent()
+    await typeEmail()
+    expect(screen.getByRole('button', { name: 'Enter your password' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /GitHub/ })).toBeInTheDocument()
+    expect(mocks.details).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'E-mail me a code' }))
+    await userEvent.type(await screen.findByLabelText('8-digit code'), '01234567')
+    expect(await screen.findByRole('heading', { name: 'Authorize Registered Client' })).toBeInTheDocument()
+    expect(mocks.loginWithCode).toHaveBeenCalledWith({ email: 'a@b.co', code: '01234567' })
+    expect(mocks.details).toHaveBeenCalledWith('abc_1')
+    expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
+  it('signs in with a provider that comes back to this request', async () => {
+    authState = { isAuthenticated: false, isLoading: false }
+    renderConsent()
+    await userEvent.click(await screen.findByRole('button', { name: /Google/ }))
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith(expect.stringContaining('/api/auth/oauth/google/start?')))
+    expect(takeReturnPath()).toBe(CONSENT)
+  })
+
+  it('says that sign-ups are closed without leaving the request', async () => {
+    authState = { isAuthenticated: false, isLoading: false }
+    mocks.post.mockResolvedValue({ data: { data: { requestId: 'r1' } } })
+    mocks.loginWithCode.mockRejectedValue(axiosError(403, { error: { message: { code: 'SIGNUP_CLOSED', message: 'x' } } }))
+    renderConsent()
+    await typeEmail()
+    await userEvent.click(screen.getByRole('button', { name: 'E-mail me a code' }))
+    await userEvent.type(await screen.findByLabelText('8-digit code'), '01234567')
+    expect(await screen.findByRole('heading', { name: 'Sign-ups are closed' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to sign in' }))
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(mocks.navigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps one form with e-mail and password and no code in the desktop build', async () => {
+    const auth = { onOAuthCode: () => () => {}, onOAuthIgnored: () => () => {}, rendererReady: () => {}, rendererNotReady: () => {} }
+    Object.assign(window, { electronAPI: { auth, platform: 'linux', isMaximized: async () => false, onMaximizedChange: () => () => {} } })
     authState = { isAuthenticated: false, isLoading: false }
     renderConsent()
     expect(await screen.findByLabelText('Email')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /GitHub/ })).toBeInTheDocument()
-    expect(mocks.details).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /code/i })).toBeNull()
   })
 
   it('loads the server label and permits a tenant even when the web session has no team', async () => {
@@ -225,7 +279,8 @@ describe('OAuthConsent', () => {
       axiosError(401, { error: { message: { code: 'INVALID_CREDENTIALS', message: 'Bad credentials' } } }),
     )
     renderConsent()
-    await userEvent.type(await screen.findByLabelText('Email'), 'a@b.co')
+    await typeEmail()
+    await userEvent.click(screen.getByRole('button', { name: 'Enter your password' }))
     await userEvent.type(screen.getByLabelText('Password'), 'secret123')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await screen.findByText('Bad credentials')).toBeInTheDocument()
@@ -376,52 +431,41 @@ describe('OAuthConsent', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Loading authorization...')
   })
 
-  it('shows the inline login validation messages', async () => {
-    authState = { isAuthenticated: false, isLoading: false }
-    renderConsent()
-    await userEvent.type(await screen.findByLabelText('Email'), 'not-an-email')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByText('Please enter a valid email address')).toBeInTheDocument()
-    expect(screen.getByText('Password is required')).toBeInTheDocument()
-    expect(mocks.login).not.toHaveBeenCalled()
-  })
+  describe('an organization that demands a second factor the person does not have', () => {
+    const reauthRequired = () => axiosError(403, { error: { message: { code: 'REAUTH_REQUIRED', message: 'server text' } } })
 
-  async function reachPasswordPrompt() {
-    mocks.details.mockResolvedValue(twoTenants)
-    mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
-    renderConsent()
-    const select = await screen.findByLabelText('Tenant')
-    await userEvent.selectOptions(select, 'tenant-b')
-    await userEvent.click(approve())
-    return screen.findByLabelText('Current password')
-  }
+    async function approveWithMfa() {
+      mocks.details.mockResolvedValue(twoTenants)
+      mocks.decide.mockRejectedValue(new OAuthInteractionError(403, 'mfa_required'))
+      mocks.setupSession.mockRejectedValueOnce(reauthRequired()).mockResolvedValueOnce('setup-1')
+      mocks.get.mockResolvedValue({ data: { data: { enrolled: false } } })
+      renderConsent()
+      await userEvent.selectOptions(await screen.findByLabelText('Tenant'), 'tenant-b')
+      await userEvent.click(approve())
+      return screen.findByLabelText('Password')
+    }
 
-  it('clears the password prompt and the typed password when the tenant changes', async () => {
-    const input = await reachPasswordPrompt()
-    await userEvent.type(input, 'secret123')
-    expect(approve()).toBeDisabled()
-    await userEvent.selectOptions(screen.getByLabelText('Tenant'), 'tenant-a')
-    expect(screen.queryByLabelText('Current password')).toBeNull()
-    expect(approve()).toBeEnabled()
-  })
+    it('asks for the confirmation, then opens the set-up that returns to this request', async () => {
+      const password = await approveWithMfa()
+      expect(mocks.navigate).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'E-mail me a code instead' })).toBeInTheDocument()
+      mocks.post.mockResolvedValue({ data: { data: { accessToken: 'new', refreshToken: 'new-r' } } })
+      await userEvent.type(password, 'secret123{Enter}')
+      await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(`/mfa/setup?redirect=${encodeURIComponent(CONSENT)}`))
+      expect(mocks.setupSession).toHaveBeenCalledTimes(2)
+      expect(getMfaTicket()).toEqual({ ticket: 'setup-1', purpose: 'setup' })
+      expect(mocks.decide).toHaveBeenCalledTimes(1)
+    })
 
-  it('shows the password confirm form copy and disables continue while empty', async () => {
-    const input = await reachPasswordPrompt()
-    expect(
-      screen.getByText('Confirm your password to start two-factor authentication for this tenant.'),
-    ).toBeInTheDocument()
-    const next = screen.getByRole('button', { name: /Continue with two-factor authentication/ })
-    expect(next).toBeDisabled()
-    await userEvent.type(input, 'secret123')
-    expect(next).toBeEnabled()
-    expect(mocks.navigate).not.toHaveBeenCalled()
-  })
-
-  it('explains how to set up MFA when the user has no password', async () => {
-    await reachPasswordPrompt()
-    expect(
-      screen.getByText('No password? Sign in again with Google or GitHub to set up your authenticator.'),
-    ).toBeInTheDocument()
+    it('keeps the request and the chosen organization when the person cancels', async () => {
+      await approveWithMfa()
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(await screen.findByText('Confirm that it is you to continue.')).toBeInTheDocument()
+      expect(screen.getByLabelText('Tenant')).toHaveValue('tenant-b')
+      expect(approve()).toBeEnabled()
+      expect(mocks.setupSession).toHaveBeenCalledTimes(1)
+      expect(mocks.navigate).not.toHaveBeenCalled()
+    })
   })
 
   it('shows no retry for an invalid interaction uid', async () => {
@@ -436,17 +480,5 @@ describe('OAuthConsent', () => {
     expect(
       screen.getByText('This connection stays in the selected tenant. Teams are selected separately for each operation.'),
     ).toBeInTheDocument()
-  })
-
-  it('shows the coded server message when the password MFA session cannot be created', async () => {
-    const input = await reachPasswordPrompt()
-    mocks.setupSession.mockRejectedValue(
-      axiosError(401, { error: { message: { code: 'INVALID_CREDENTIALS', message: 'Wrong password' } } }),
-    )
-    await userEvent.type(input, 'secret123')
-    await userEvent.click(screen.getByRole('button', { name: /Continue with two-factor authentication/ }))
-    expect(await screen.findByText('Wrong password')).toBeInTheDocument()
-    expect(mocks.navigate).not.toHaveBeenCalled()
-    expect(mocks.assign).not.toHaveBeenCalled()
   })
 })

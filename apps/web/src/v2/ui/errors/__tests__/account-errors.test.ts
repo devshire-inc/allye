@@ -47,7 +47,7 @@ describe("account error copy", () => {
       "ACCOUNT_DELETE_SHARED_TENANT",
       "Your workspace still has other members or pending invitations. Remove them before deleting your account.",
     ],
-    [403, "REAUTH_REQUIRED", "Confirm your password or MFA code again to continue."],
+    [403, "REAUTH_REQUIRED", "Confirm that it is you to continue."],
   ])("maps %s %s to the exact sentence, known and not logged", (status, code, title) => {
     const u = toUserError(coded(status, code), { operation: "account-delete" });
     expect(u).toMatchObject({ title, code, status, isUnexpected: false });

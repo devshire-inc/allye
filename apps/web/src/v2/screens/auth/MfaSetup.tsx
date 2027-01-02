@@ -1,10 +1,10 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { PixelIcon } from '@v2/assets'
+import { CodeInput } from '@v2/patterns/code-input'
 import { Button, ErrorState } from '@v2/ui'
 
 import { AuthScreen, useFrameGuard } from './AuthScreen'
-import { CodeInput } from './CodeInput'
 import { useMfaSetup } from './hooks/use-mfa-setup'
 
 // v2 MFA setup (ALY-77.7, AC-06, AC-13). Copy, steps and requests as v1 MfaSetup; the hook owns

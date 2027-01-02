@@ -24,6 +24,15 @@ describe("reauth-return", () => {
     },
   );
 
+  it("leaves the intent of another card on the same tab for that card", () => {
+    storeReauthReturn({ tab: "security", action: "end-all" });
+    expect(takeReauthReturn({ tab: "security", action: "delete" })).toBeNull();
+    expect(takeReauthReturn({ tab: "security", action: "end-all" })).toEqual({ tab: "security", action: "end-all" });
+    storeReauthReturn({ tab: "profile", action: "export" });
+    takeReauthReturn({ tab: "security", action: "delete" });
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
   it("drops extra fields and can be cleared", () => {
     window.sessionStorage.setItem(KEY, '{"tab":"profile","action":"export","email":"a@b.c"}');
     expect(takeReauthReturn()).toEqual({ tab: "profile", action: "export" });

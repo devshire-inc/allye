@@ -139,7 +139,7 @@ describe("AC-09 re-authentication", () => {
     await user.click(confirmButton());
     await screen.findByLabelText(/password/i);
     await user.keyboard("{Escape}");
-    expect(await screen.findByRole("alert")).toHaveTextContent(/confirm your password or mfa code again/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/confirm that it is you to continue/i);
     expect(dialog()).toBeInTheDocument();
     expect(svc.account.deleteAccount).toHaveBeenCalledTimes(1);
     expect(setAuthRecoverySuspended).toHaveBeenLastCalledWith(false);

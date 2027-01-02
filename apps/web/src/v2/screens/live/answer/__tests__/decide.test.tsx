@@ -101,7 +101,7 @@ describe('useDecide: expected API errors (AC-07)', () => {
     ['invalid_answer', 400, 'This answer does not fit the question. Check your choices and try again.'],
     ['invalid_request', 400, 'This answer could not be read. Check it and try again.'],
     ['option_not_offered', 409, 'This option is no longer offered. Answer in the terminal.'],
-    ['REAUTH_REQUIRED', 403, 'Confirm your password or MFA code again to continue.'],
+    ['REAUTH_REQUIRED', 403, 'Confirm that it is you to continue.'],
     ['not_answerable', 409, 'This request can no longer be answered here. Answer in the terminal.'],
     ['not_found', 404, 'This request is no longer available. Answer in the terminal.'],
   ])('%s shows its own message, never the server text, and logs nothing', async (code, status, title) => {
