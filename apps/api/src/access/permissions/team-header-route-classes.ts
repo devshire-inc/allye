@@ -63,7 +63,7 @@ export const TEAM_HEADER_ROUTE_CLASSES: Readonly<Record<string, TeamHeaderClass>
   "GET /api/api-catalog/semantic/apis": HEADER,
   "GET /api/api-catalog/semantic/endpoints": HEADER,
   "PATCH /api/api-catalog/:id": HEADER,
-  "PATCH /api/api-catalog/:id/endpoints/:method/*": HEADER,
+  "PATCH /api/api-catalog/:id/endpoints/:method/{*path}": HEADER,
   "PATCH /api/api-catalog/:id/environments/reorder": HEADER,
   "PATCH /api/api-catalog/:id/restore": HEADER,
   "PATCH /api/api-catalog/:id/versions/:versionId/activate": HEADER,

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-NestJS 10 backend API on Node (version: `.node-version` of the root), installed with Bun with Prisma 6 ORM, PostgreSQL (Supabase), multi-tenancy, RBAC permissions, and AI features (embeddings and user-configured LLM providers). TypeScript strict mode, CommonJS output.
+NestJS 11 (Express 5) backend API on Node (version: `.node-version` of the root), installed with Bun with Prisma 6 ORM, PostgreSQL (Supabase), multi-tenancy, RBAC permissions, and AI features (embeddings and user-configured LLM providers). TypeScript strict mode, CommonJS output.
 
 See also: [testing](TESTING.md), [migrations](db/migrations/README.md), and `env.example` for every setting.
 

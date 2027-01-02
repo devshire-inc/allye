@@ -5,7 +5,7 @@
 import { isObject, type Json } from '../api/client.ts';
 import { teamLabel } from './text.ts';
 
-// Values as the Python server showed them ---------------------------------------------------------
+// Values as the recorded answers show them ---------------------------------------------------------
 
 export const str = (value: unknown): string => {
   if (value === null || value === undefined) return 'None';

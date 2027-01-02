@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma, PrismaClient, TodoPriority, TodoStatus } from '@prisma/client';
 import { Pool } from 'pg';
 import request from 'supertest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { applyRequestDefaults } from '../../../../config/request-defaults.js';
 import { AuthGuard } from '../../../../access/permissions/guards/auth.guard.js';
 import { PermissionsModule } from '../../../../access/permissions/permissions.module.js';
 import { createValidationPipe } from '../../../../common/http/api-error.js';
@@ -68,7 +70,7 @@ class DbAuthGuard implements CanActivate {
 describeDb('todo-items v2 on PostgreSQL: views, manual order, checklist, spec link (two tenants)', () => {
   let prisma: PrismaClient;
   let pool: Pool;
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let seedX: ProjectsDbSeed;
   let seedY: ProjectsDbSeed;
   const extraUsers: string[] = [];
@@ -168,7 +170,8 @@ describeDb('todo-items v2 on PostgreSQL: views, manual order, checklist, spec li
       .overrideGuard(AuthGuard)
       .useClass(DbAuthGuard)
       .compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    applyRequestDefaults(app);
     app.useGlobalPipes(createValidationPipe());
     app.useGlobalFilters(new GlobalExceptionsFilter());
     await app.init();

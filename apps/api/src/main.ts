@@ -16,6 +16,7 @@ import { OAuthProviderService } from "./modules/oauth/oauth-provider.service.js"
 import { OAuthInteractionsService } from "./modules/oauth/oauth-interactions.service.js";
 import { mountAuthorizeTokenLimits, mountDcrLimits } from "./modules/oauth/oauth-dcr-limits.middleware.js";
 import { createCorsOptions } from "./config/cors.js";
+import { applyRequestDefaults } from "./config/request-defaults.js";
 import { applyIngestBodyLimit, applyJsonBodyLimit } from "./config/body-parser.js";
 import { applyTrustProxy } from "./config/trust-proxy.js";
 import { createEdgeProxyMiddleware, edgeProxyStartupWarning } from "./config/edge-proxy.js";
@@ -61,6 +62,7 @@ async function bootstrap() {
   // Per-address limits on /oauth/v2/authorize and /oauth/v2/token, also ahead of the provider.
   mountAuthorizeTokenLimits(app.getHttpAdapter().getInstance());
   await app.get(OAuthProviderService).mount(app.getHttpAdapter().getInstance());
+  applyRequestDefaults(app);
   // Specs carry large markdown (API-F2-13): raise the JSON limit (OAuth above parses its own bodies).
   // ALY-201 BR-15: the ingest route keeps a 16 KB limit, answered before the global parser and every guard.
   applyIngestBodyLimit(app);

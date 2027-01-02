@@ -198,7 +198,7 @@ it('50 requests of two people at the same time never mix', async () => {
   expect(count('/oauth/v2/jwks') + count('/oauth/v2/token')).toBeLessThanOrEqual(2);
 });
 
-// The Python server reads nothing of these params and opens the session.
+// The server reads nothing of these params and opens the session.
 it.each<[string, object | null | undefined, string]>([
   ['no params', undefined, '2025-06-18'],
   ['null params', null, '2025-06-18'],
@@ -223,6 +223,10 @@ it('works again without a restart after the sign-in service failed', async () =>
     expect(status, broken).toBe(503);
     expect(body.error?.message).toMatchObject({ code: 'MCP_AUTH_UNAVAILABLE', retryable: true });
     expect(body.error?.message?.message).toContain('nothing was saved');
+  }
+  // Each failure is recorded with the place and the reason.
+  for (const record of ['site=transport_auth cause=jwks_unavailable', 'site=token_endpoint cause=token_endpoint_refused', 'site=api_client cause=api_5xx']) {
+    expect(log).toContain(record);
   }
   api.use(respond);
   expect((await ping()).status).toBe(200);

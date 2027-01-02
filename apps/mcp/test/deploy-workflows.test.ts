@@ -239,7 +239,7 @@ describe('the image', () => {
   const files = [...new Set(copied)].map((path) => (/\.[a-z-]+$/.test(path) ? path : `${path}/a.ts`));
   const refused = [
     '.env', '.env.local', 'apps/mcp/.env', 'apps/mcp/src/.env', 'apps/mcp/src/a.pem', 'apps/mcp/src/tools/a.key', 'apps/mcp/test/a.test.ts', 'apps/mcp/test/fixtures/kb/contract.json', 'apps/mcp/contract/calls.json',
-    'apps/mcp/dist/main.js', 'apps/mcp/node_modules/a/index.js', 'apps/mcp/.railway/railway.ts', 'apps/mcp-py/allye_mcp/a.py', 'apps/web/src/a.ts', 'docs/a.md', 'node_modules/a/index.js',
+    'apps/mcp/dist/main.js', 'apps/mcp/node_modules/a/index.js', 'apps/mcp/.railway/railway.ts', 'apps/web/src/a.ts', 'docs/a.md', 'node_modules/a/index.js',
   ];
 
   it('gets every file that it copies, and no secret, test or other app, in the upload to Railway', () => {

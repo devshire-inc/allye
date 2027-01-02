@@ -66,11 +66,9 @@ describe('the image of the API (AC-06)', () => {
     const files = [...new Set(copied())].map((file) => (/\.[a-z-]+$|\.node-version$/.test(file) ? file : `${file}/a.ts`));
     const refused = [
       '.env', 'apps/api/.env', 'apps/api/.env.local', 'apps/api/certs/a.pem', 'apps/api/src/a.key', 'apps/api/src/test/a.ts', 'apps/api/db/migrations/a/00.sql',
-      'apps/api/scripts/a.ts', 'apps/web/src/a.ts', 'apps/mcp-py/main.py', '.github/workflows/a.yml', 'docs/a.md', 'node_modules/a/index.js', 'apps/api/node_modules/a/index.js',
+      'apps/api/scripts/a.ts', 'apps/web/src/a.ts', '.github/workflows/a.yml', 'docs/a.md', 'node_modules/a/index.js', 'apps/api/node_modules/a/index.js',
     ];
     expect(uploaded([...files, 'apps/api/Dockerfile', '.dockerignore', ...refused])).toEqual([...files, 'apps/api/Dockerfile', '.dockerignore'].sort());
-    // The upload of apps/mcp-py also reads the file of the root: a pattern for every app would empty it.
-    expect(readFileSync(join(ROOT, '.railwayignore'), 'utf8')).not.toMatch(/^\/?(apps\/)?\*\*?\/\*/m);
     const ignored = readFileSync(join(ROOT, '.dockerignore'), 'utf8').split('\n').filter((line) => line && !line.startsWith('#'));
     expect(ignored[0]).toBe('*');
     const literal = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

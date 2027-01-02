@@ -52,7 +52,7 @@ function setup(opts: { codeAgeMs?: number; tenants?: Array<{ id: string; status:
     service.decide({
       params: { uid: 'uid-1' }, get: () => 'Bearer token',
       body: { decision, csrf_token: 'c'.repeat(43), ...(decision === 'approve' && { tenant_id: 'tenant-1' }) },
-    } as unknown as Request, {} as Response);
+    } as unknown as Request<{ uid: string }>, {} as Response);
   return { decide, grants, listMfaFactors };
 }
 

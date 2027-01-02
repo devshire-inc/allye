@@ -39,6 +39,9 @@ export function redirectHostOf(redirectUri: unknown): string {
 
 export type ConsentDecision = { decision: 'approve'; tenant_id: string; csrf_token: string } | { decision: 'deny'; csrf_token: string };
 
+type InteractionParams = { uid: string };
+type InteractionRequest = Request<InteractionParams>;
+
 @Injectable()
 export class OAuthInteractionsService {
   constructor(
@@ -74,17 +77,17 @@ export class OAuthInteractionsService {
     };
     app.options(`${base}/details`, cors);
     app.options(`${base}/decision`, cors);
-    app.get(base, cors, async (req, res) => {
+    app.get<InteractionParams>(base, cors, async (req, res) => {
       try {
         await this.interaction(req, res);
         res.redirect(303, `${this.keys.config.frontendOrigin}/hq/oauth/consent?interaction_uid=${encodeURIComponent(req.params.uid)}`);
       } catch (error) { await this.respondError(error, res); }
     });
-    app.get(`${base}/details`, cors, async (req, res) => {
+    app.get<InteractionParams>(`${base}/details`, cors, async (req, res) => {
       try { res.json(await this.details(req, res)); }
       catch (error) { await this.respondError(error, res); }
     });
-    app.post(`${base}/decision`, cors, (req, res, next) => {
+    app.post<InteractionParams>(`${base}/decision`, cors, (req, res, next) => {
       if (!req.is('application/json')) { res.status(400).json({ error: 'invalid_request' }); return; }
       next();
     }, json({ limit: '16kb' }), async (req, res) => {
@@ -98,7 +101,7 @@ export class OAuthInteractionsService {
     });
   }
 
-  private async interaction(req: Request, res: Response): Promise<Interaction> {
+  private async interaction(req: InteractionRequest, res: Response): Promise<Interaction> {
     if (!/^[A-Za-z0-9_-]{1,256}$/.test(req.params.uid)) throw new BadRequestException('interaction_invalid');
     const provider = await this.providerService.getProvider();
     const interaction = await provider.interactionDetails(req, res);
@@ -118,7 +121,7 @@ export class OAuthInteractionsService {
     return { resource, scopes, clientId };
   }
 
-  async details(req: Request, res: Response): Promise<ConsentInteractionView> {
+  async details(req: InteractionRequest, res: Response): Promise<ConsentInteractionView> {
     const identity = await this.identity.authenticate(req.get('Authorization') ?? '');
     return this.tx.run(async () => {
       const interaction = await this.interaction(req, res);
@@ -136,7 +139,7 @@ export class OAuthInteractionsService {
     });
   }
 
-  async decide(req: Request, res: Response): Promise<{ redirect_uri: string }> {
+  async decide(req: InteractionRequest, res: Response): Promise<{ redirect_uri: string }> {
     const body: unknown = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) || !('decision' in body) || !('csrf_token' in body) || typeof body.csrf_token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.csrf_token)) throw new BadRequestException('invalid_request');
     if (body.decision !== 'approve' && body.decision !== 'deny') throw new BadRequestException('invalid_request');

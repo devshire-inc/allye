@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { APP_INTERCEPTOR, APP_FILTER } from "@nestjs/core";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { RollingWindowThrottlerStorage } from "./common/security/rolling-window-throttler.storage.js";
 import { env } from "./config/environments.js";
 import { GeminiRateLimiterModule } from "./modules/gemini-rate-limiter/gemini-rate-limiter.module.js";
 import {
@@ -66,13 +67,16 @@ import { AccountModule } from "./modules/account/account.module.js";
     GeminiRateLimiterModule,
     ScheduleModule.forRoot(),
     SecurityModule,
-    ThrottlerModule.forRoot([
-      {
-        name: "default",
-        ttl: env.RATE_LIMIT_WINDOW,
-        limit: env.RATE_LIMIT_MAX,
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          name: "default",
+          ttl: env.RATE_LIMIT_WINDOW,
+          limit: env.RATE_LIMIT_MAX,
+        },
+      ],
+      storage: new RollingWindowThrottlerStorage(),
+    }),
     LoggerModule,
     PlanLimitsModule,
     DatabaseModule,
@@ -139,6 +143,6 @@ import { AccountModule } from "./modules/account/account.module.js";
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(CorrelationMiddleware).forRoutes("*");
+    consumer.apply(CorrelationMiddleware).forRoutes("{*splat}");
   }
 }

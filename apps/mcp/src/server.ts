@@ -12,7 +12,7 @@ const logger = getLogger('allye_mcp');
 export const SESSION_REVISIONS = ['2025-06-18', '2025-11-25'];
 
 /**
- * The Python server reads nothing of the params of `initialize`, and the SDK refuses a message without all
+ * This server reads nothing of the params of `initialize`, but the SDK refuses a message without all
  * of them. This adds what is missing, and never replaces a value. A message of revision 2026-07-28 and
  * every other method stay as they are.
  */

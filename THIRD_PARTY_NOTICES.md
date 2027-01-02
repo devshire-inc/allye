@@ -1,7 +1,7 @@
 # Third-party notices
 
-The packages that Allye installs keep their own licences: read them in `node_modules` and in the Python environment, or in the
-lockfiles. This file covers material from other projects that is part of the source code here.
+The packages that Allye installs keep their own licences: read them in `node_modules` or in the
+lockfile. This file covers material from other projects that is part of the source code here.
 
 ## Code written after other projects
 

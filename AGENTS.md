@@ -10,10 +10,8 @@ holds every part of it:
 | `apps/mobile` | Placeholder, not configured | |
 | `apps/api` | NestJS API with Prisma and PostgreSQL | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
 | `apps/mcp` | MCP server in TypeScript; tools in `src/tools` | [apps/mcp/README.md](apps/mcp/README.md) |
-| `apps/mcp-py` | Former MCP server in Python, to be deleted | [apps/mcp-py/README.md](apps/mcp-py/README.md) |
 
-The TypeScript apps are one **Bun** workspace with one lockfile, `bun.lock`; `apps/mcp-py` uses Python and is installed from its
-own folder. How to test: [TESTING.md](TESTING.md).
+The apps are one **Bun** workspace with one lockfile, `bun.lock`. How to test: [TESTING.md](TESTING.md).
 
 - **Bun installs and starts scripts, Node runs the programs** and the tests: never `bun <file>`, `--bun`, npm or npx (`bunx` for
   a tool of the lockfile). Why: [docs/adr/node-26-and-bun.md](docs/adr/node-26-and-bun.md).
@@ -21,7 +19,7 @@ own folder. How to test: [TESTING.md](TESTING.md).
   the Dockerfiles of the API and of the MCP server repeat them, and `node scripts/check-tools.mjs --repository` compares.
 - **Shared versions** (TypeScript, Zod, Node types, ESLint) are in the `catalog` of the root `package.json`; an app writes `catalog:`
   (`apps/mcp` has its own `zod`: [why](docs/adr/mcp-typescript-sdk.md)).
-  Version overrides are there too, each under the package that needs it.
+  Version overrides are there too.
 - **Install scripts** run only for `trustedDependencies`. A new name there needs a reason and a change of `scripts/check-tools.test.mjs`.
 
 ## Commands
