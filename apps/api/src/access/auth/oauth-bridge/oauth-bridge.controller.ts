@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req, R
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { OAuthExchangeDto, OAuthStartWithLinkDto } from './oauth-bridge.dto.js';
+import { OAuthExchangeDto } from './oauth-bridge.dto.js';
 import { OB_STATE_COOKIE, obStateClearOptions, obStateCookieOptions, readCookie } from './cookie.util.js';
 import { OAuthBridgeService, webOrigin } from './oauth-bridge.service.js';
 
@@ -38,7 +38,7 @@ export class OAuthBridgeController {
 
   @Get(':provider/start')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
-  @ApiOperation({ summary: 'Start a social sign-in: sets the ob_state cookie and redirects to the provider' })
+  @ApiOperation({ summary: 'Start a social sign-in: sets the __Host-ob_state cookie and redirects to the provider' })
   @ApiResponse({ status: 302, description: 'Redirect to the provider' })
   @ApiResponse({ status: 400, description: 'OAUTH_REDIRECT_NOT_ALLOWED or an invalid code_challenge' })
   async start(
@@ -58,39 +58,15 @@ export class OAuthBridgeController {
     res.redirect(HttpStatus.FOUND, providerUrl);
   }
 
-  @Post(':provider/start-with-link')
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Start a social sign-in from an access link: the link goes in the body, only its hash is stored' })
-  @ApiResponse({ status: 200, description: '{ authorizationUrl }; sets the ob_state cookie' })
-  @ApiResponse({ status: 400, description: 'OAUTH_REDIRECT_NOT_ALLOWED, an invalid code_challenge or LINK_INVALID_TYPE' })
-  @ApiResponse({ status: 410, description: 'LINK_EXPIRED' })
-  async startWithLink(
-    @Param('provider') provider: string,
-    @Query("code_challenge") codeChallenge: string | undefined,
-    @Query("target") target: string | undefined,
-    @Query("redirect") redirect: string | undefined,
-    @Body() body: OAuthStartWithLinkDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const { providerUrl, stateId } = await this.oauth.start({
-      provider,
-      codeChallenge,
-      target,
-      redirect,
-      linkToken: body.linkToken,
-    });
-    res.cookie(OB_STATE_COOKIE, stateId, obStateCookieOptions());
-    return { authorizationUrl: providerUrl };
-  }
-
   @Post('exchange')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Redeem the one-time code with the PKCE verifier; same payload as POST /auth/login (joinPass included), or queued / terms_required for an email with no account' })
-  @ApiResponse({ status: 400, description: 'OAUTH_CODE_INVALID' })
-  @ApiResponse({ status: 403, description: 'ACCESS_EMAIL_MISMATCH' })
+  @ApiOperation({ summary: 'Redeem the one-time code with the PKCE verifier; same payload as POST /auth/login (joinPass included), or terms_required for an email with no account' })
+  @ApiResponse({ status: 400, description: 'OAUTH_CODE_INVALID, or INTENT_EXPIRED: start again' })
+  @ApiResponse({ status: 403, description: 'SIGNUP_CLOSED or SIGNUP_EMAIL_NOT_ACCEPTED' })
+  @ApiResponse({ status: 409, description: 'SIGNUP_MAILBOX_IN_USE' })
+  @ApiResponse({ status: 429, description: 'SIGNUP_LIMITED' })
   exchange(@Body() body: OAuthExchangeDto, @Req() req: Request & { correlationId?: string }) {
-    return this.oauth.exchange(body.code, body.codeVerifier, req.correlationId, body.inviteLinkToken);
+    return this.oauth.exchange(body.code, body.codeVerifier, req.correlationId, body.inviteLinkToken, req.ip);
   }
 }

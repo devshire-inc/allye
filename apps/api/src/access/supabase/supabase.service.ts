@@ -57,6 +57,7 @@ export class SupabaseService {
   private adminClient: SupabaseClient;
   private readonly supabaseUrl: string;
   private readonly supabaseAnonKey: string;
+  private readonly supabaseServiceKey: string;
   private publicClient: SupabaseClient;
 
   constructor(private configService: ConfigService) {
@@ -70,6 +71,7 @@ export class SupabaseService {
 
     this.supabaseUrl = supabaseUrl;
     this.supabaseAnonKey = supabaseAnonKey;
+    this.supabaseServiceKey = supabaseServiceKey;
 
     // ✅ Admin Client - Para operações administrativas (update password, etc)
     this.adminClient = createClient(supabaseUrl, supabaseServiceKey, {
@@ -289,7 +291,7 @@ export class SupabaseService {
     try {
       LoggerService.logInfo('Supabase signInWithPassword initiated', { user: { email } });
       
-      const { data, error } = await this.publicClient.auth.signInWithPassword({
+      const { data, error } = await this.passwordClient().auth.signInWithPassword({
         email,
         password,
       });
@@ -337,7 +339,7 @@ export class SupabaseService {
 
   async verifyPassword(email: string, password: string) {
     try {
-      const { error } = await this.publicClient.auth.signInWithPassword({
+      const { error } = await this.passwordClient().auth.signInWithPassword({
         email,
         password,
       });
@@ -453,8 +455,16 @@ export class SupabaseService {
     LoggerService.logWarn(`auth_bridge_event type=mfa_supabase_error op=${op} status=${typeof status === 'number' ? status : 'unknown'}`);
   }
 
-  private throwawayClient(): SupabaseClient {
-    return createClient(this.supabaseUrl, this.supabaseAnonKey, {
+  /**
+   * For the sign-in with a password: the provider asks public callers for its own human check, and a caller with the secret key
+   * not. A client of its own for each call, because the signed-in session would replace the key of a shared one.
+   */
+  private passwordClient(): SupabaseClient {
+    return this.throwawayClient(this.supabaseServiceKey);
+  }
+
+  private throwawayClient(key = this.supabaseAnonKey): SupabaseClient {
+    return createClient(this.supabaseUrl, key, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
       global: { fetch: withForwardedIp() },
     });

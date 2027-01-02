@@ -9,8 +9,9 @@ import { OAuthBridgeService, validateRedirect, webOrigin } from '../../../../acc
 import { OAuthBridgeController } from '../../../../access/auth/oauth-bridge/oauth-bridge.controller.js';
 import { OB_STATE_COOKIE, OB_STATE_COOKIE_PATH, readCookie } from '../../../../access/auth/oauth-bridge/cookie.util.js';
 import { LoggerService } from '../../../../common/logging/logger.service.js';
-import { DisposableDomains } from '../../../../access/gate/disposable-domains.js';
-import { QUEUED_MESSAGE, SocialGateService } from '../../../../access/gate/social-gate.service.js';
+import type { SignupSettings } from '../../../../access/gate/gate.config.js';
+import { SocialGateService } from '../../../../access/gate/social-gate.service.js';
+import { OPEN, buildSignup, refusal } from '../gate/signup.harness.js';
 
 jest.mock('../../../../config/environments.js', () => ({ getFrontendUrl: jest.fn().mockReturnValue('https://app.test.com/') }));
 jest.spyOn(LoggerService, 'logWarn').mockImplementation(() => {});
@@ -63,7 +64,6 @@ class FakeStore {
   hmac(label: string, value: string) {
     return `h(${label},${value})`;
   }
-  hit = jest.fn(async () => ({ count: 1, allowed: true }));
   kinds(kind: BridgeKind) {
     return [...this.rows.values()].filter((r) => r.kind === kind).length;
   }
@@ -119,15 +119,6 @@ class FakeSupabase {
     this.issued.set(code, verifier);
   }
   emails = new Map<string, string>(); // userId -> email the validated token reports
-  gotrueUsers = new Map<string, string>(); // email -> id
-  deleted: string[] = [];
-  async findUserIdByEmail(email: string) {
-    return this.gotrueUsers.get(email) ?? null;
-  }
-  async deleteUser(id: string) {
-    this.deleted.push(id);
-    return true;
-  }
   async validateSupabaseTokenAndGetAal(token: string) {
     const userId = token.replace('at-', '');
     return { userId, email: this.emails.get(userId) ?? `${userId}@x.test`, aal: 'aal1', amr: this.amr };
@@ -144,10 +135,7 @@ const mkUser = (id: string, status = 'active') => ({
 });
 
 interface BuildOpts {
-  room?: number;
-  age?: boolean | null;
-  entries?: Record<string, any>;
-  linkEntry?: { id: string; email: string; status?: string; access_not_expired?: boolean } | null;
+  settings?: SignupSettings;
 }
 
 function build(o: BuildOpts = {}) {
@@ -156,46 +144,11 @@ function build(o: BuildOpts = {}) {
   const users = new Map<string, any>();
   const prisma = { user: { findUnique: jest.fn(async ({ where }: any) => users.get(where.email) ?? null), findMany: jest.fn(async () => []) } };
   const authentication = { buildLoginResult: jest.fn(async (user: any, session: any) => ({ loggedIn: user.id, session })) };
-  const entries: Record<string, any> = { ...(o.entries ?? {}) };
-  const repository = {
-    findUserByIdentity: jest.fn(async (email: string) => users.get(email) ?? null),
-    findEntryByIdentityKey: jest.fn(async (key: string) => entries[key] ?? null),
-    insertPending: jest.fn(async (i: any) => {
-      if (entries[i.identityKey]) return { inserted: false };
-      entries[i.identityKey] = { id: 'e-new', email: i.email, status: 'pending', source: i.source };
-      return { inserted: true };
-    }),
-    findById: jest.fn(async (id: string) => (o.linkEntry && o.linkEntry.id === id ? { status: 'approved', access_not_expired: true, ...o.linkEntry } : null)),
-    claimMail: jest.fn(async () => true),
-    markMailSent: jest.fn(async () => undefined),
-  };
-  const capacity = { room: jest.fn(async () => o.room ?? 5) };
-  const githubAge = { isOldEnough: jest.fn(async (..._a: unknown[]) => (o.age === undefined ? true : o.age)) };
-  const mail = { send: jest.fn(async (..._a: unknown[]) => ({ ok: true })) };
-  const deferred: Array<Promise<void>> = [];
-  const social = new SocialGateService(
-    repository as any,
-    capacity as any,
-    DisposableDomains.fromList(['mailinator.com']),
-    store as any,
-    githubAge as any,
-    { getCurrentVersions: () => ({ terms: 'T1', privacy: 'P1' }) } as any,
-    supabase as any,
-    mail as any,
-    (task) => {
-      deferred.push(task());
-    },
-  );
-  const accessLinks = {
-    peekEntryId: jest.fn(async (token: string) => {
-      if (token !== 'LINK') throw new HttpException({ statusCode: 410, code: 'LINK_EXPIRED', message: 'x' }, 410);
-      return o.linkEntry?.id ?? 'e1';
-    }),
-  };
-  const service = new OAuthBridgeService(store as any, supabase as any, prisma as any, authentication as unknown as AuthenticationService, social, accessLinks as any);
+  const signup = buildSignup({ settings: o.settings ?? OPEN });
+  const social = new SocialGateService(signup.gate, signup.cleanup);
+  const service = new OAuthBridgeService(store as any, supabase as any, prisma as any, authentication as unknown as AuthenticationService, social);
   const addUser = (id: string, status = 'active') => users.set(`${id}@x.test`, mkUser(id, status));
-  if (o.linkEntry) store.rows.set(sha('LINK'), { kind: 'link_access', userId: o.linkEntry.id, payload: undefined, expiresAt: 1 });
-  return { store, supabase, prisma, authentication, service, social, addUser, repository, capacity, githubAge, mail, accessLinks, entries, flush: () => Promise.all(deferred) };
+  return { store, supabase, prisma, authentication, service, social, addUser, signup };
 }
 
 /** Runs start and returns the state id (the cookie value) and the verifier Supabase stored for it. */
@@ -595,7 +548,7 @@ describe('exchange reuses the login payload, MFA branch included', () => {
     real.supabaseService = { listMfaFactors: async () => ({ factors: [{ factor_type: 'totp', status: 'verified' }] }) };
     real.mfaTickets = tickets;
     real.config = { get: () => 'false' };
-    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social, h.accessLinks as any);
+    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social);
     const f = await startFlow({ ...h, service } as any);
     h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1' }, f.supabaseVerifier);
     const code = codeOf((await service.callback(f.stateId, 'pc')) as string);
@@ -626,7 +579,7 @@ describe('exchange of a person deactivated in one organization (ALY-305 AC-14)',
     real.jwtService = { sign: async () => 'access', signRefreshToken: async () => 'refresh' };
     real.prisma = { user: { update: async () => ({}) } };
     real.permissionsService = { getPermissionsAsStrings: async () => [] };
-    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social, h.accessLinks as any);
+    const service = new OAuthBridgeService(h.store as any, h.supabase as any, { user: h.prisma.user } as any, real, h.social);
     const f = await startFlow({ ...h, service } as any);
     h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1' }, f.supabaseVerifier);
     const code = codeOf((await service.callback(f.stateId, 'pc')) as string);
@@ -640,10 +593,10 @@ describe('exchange of a person deactivated in one organization (ALY-305 AC-14)',
 
 describe('cookie helpers and controller', () => {
   it('readCookie returns a single value and treats absent or duplicate as missing', () => {
-    expect(readCookie('a=1; ob_state=xyz; b=2', OB_STATE_COOKIE)).toBe('xyz');
+    expect(readCookie('a=1; __Host-ob_state=xyz; b=2', OB_STATE_COOKIE)).toBe('xyz');
     expect(readCookie(undefined, OB_STATE_COOKIE)).toBeUndefined();
-    expect(readCookie('ob_state=a; ob_state=b', OB_STATE_COOKIE)).toBeUndefined();
-    expect(readCookie('xob_state=a', OB_STATE_COOKIE)).toBeUndefined();
+    expect(readCookie('__Host-ob_state=a; __Host-ob_state=b', OB_STATE_COOKIE)).toBeUndefined();
+    expect(readCookie('x__Host-ob_state=a', OB_STATE_COOKIE)).toBeUndefined();
   });
 
   const res = () => {
@@ -657,7 +610,7 @@ describe('cookie helpers and controller', () => {
     const r = res();
     await controller.start('google', challengeOf(newVerifier()), target, undefined, r);
     const [name, value, options] = r.cookie.mock.calls[0];
-    expect(name).toBe('ob_state');
+    expect(name).toBe('__Host-ob_state');
     expect(value).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(options).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: OB_STATE_COOKIE_PATH });
     expect(r.redirect).toHaveBeenCalledWith(302, expect.stringContaining('https://sb.test/authorize'));
@@ -670,10 +623,10 @@ describe('cookie helpers and controller', () => {
     h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1' }, f.supabaseVerifier);
     const bad = res();
     await controller.callback('pc', { headers: {}, query: { state: f.stateId } } as any, bad);
-    expect(bad.clearCookie).toHaveBeenCalledWith('ob_state', expect.objectContaining({ path: OB_STATE_COOKIE_PATH }));
+    expect(bad.clearCookie).toHaveBeenCalledWith('__Host-ob_state', expect.objectContaining({ path: OB_STATE_COOKIE_PATH }));
     expect(bad.redirect).toHaveBeenCalledWith(303, `${webOrigin()}/hq/login?reason=sign_in_failed`);
     const ok = res();
-    await controller.callback('pc', { headers: { cookie: `ob_state=${f.stateId}` } } as any, ok);
+    await controller.callback('pc', { headers: { cookie: `__Host-ob_state=${f.stateId}` } } as any, ok);
     expect(ok.redirect).toHaveBeenCalledWith(302, expect.stringMatching(/^allye:\/\/auth\/callback\?code=/));
     expect(ok.clearCookie).toHaveBeenCalled();
   });
@@ -683,7 +636,7 @@ describe('cookie helpers and controller', () => {
     const controller = new OAuthBridgeController(h.service);
     const f = await startFlow(h, { target: 'web' });
     const r = res();
-    await controller.callback(undefined, { headers: { cookie: `ob_state=${f.stateId}` }, query: { error: 'access_denied', error_description: 'Secret provider text' } } as any, r);
+    await controller.callback(undefined, { headers: { cookie: `__Host-ob_state=${f.stateId}` }, query: { error: 'access_denied', error_description: 'Secret provider text' } } as any, r);
     const [status, location] = r.redirect.mock.calls[0];
     expect(status).toBe(303);
     expect(location).toBe(`${webOrigin()}/hq/login?reason=sign_in_failed`);
@@ -696,7 +649,7 @@ describe('cookie helpers and controller', () => {
     const controller = new OAuthBridgeController(h.service);
     const f = await startFlow(h, { target: 'web' });
     const r = res();
-    await controller.callback(undefined, { headers: { cookie: `ob_state=${f.stateId}` } } as any, r, 'signup_disabled');
+    await controller.callback(undefined, { headers: { cookie: `__Host-ob_state=${f.stateId}` } } as any, r, 'signup_disabled');
     expect(r.redirect).toHaveBeenCalledWith(303, `${webOrigin()}/hq/login?reason=signup_closed`);
     expect(r.clearCookie).toHaveBeenCalled();
   });
@@ -744,214 +697,64 @@ async function socialExchange(
   return { f, code, out: (await h.service.exchange(code, f.clientVerifier)) as any };
 }
 
-describe('social gate (ALY-247.3)', () => {
-  const ghUser = (email = 'jane@corp.test') => gotrueUser('github', email);
+const intentsOf = (h: ReturnType<typeof build>) => [...h.signup.store.rows.values()].filter((r) => r.kind === 'social_intent');
 
-  it('AC-01: unknown verified old github account with room gets terms_required and no local rows or login', async () => {
-    const h = build({ age: true });
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', user: ghUser() });
-    expect(out).toMatchObject({ outcome: 'terms_required', email: 'jane@corp.test', name: 'Jane Doe', termsVersion: 'T1', privacyVersion: 'P1' });
-    expect(h.githubAge.isOldEnough).toHaveBeenCalledWith({ providerToken: PROVIDER_TOKEN, identityProviderId: '4242' });
+describe('somebody without an account (ALY-377)', () => {
+  it.each(['google', 'github'] as const)('from %s gets the terms step, and nobody is signed in', async (provider) => {
+    const h = build();
+    const { f, out } = await socialExchange(h, { email: 'jane@corp.test', user: gotrueUser(provider, 'jane@corp.test') });
+    expect(out).toMatchObject({ outcome: 'terms_required', email: 'jane@corp.test', name: 'Jane Doe' });
+    expect(intentsOf(h).map((r) => r.payload)).toEqual([
+      { email: 'jane@corp.test', challenge: challengeOf(f.clientVerifier), social: { provider, name: 'Jane Doe', session: { access_token: 'at-gt-new', refresh_token: 'rt-gt-new' } } },
+    ]);
     expect(h.authentication.buildLoginResult).not.toHaveBeenCalled();
-    expect(h.store.puts.some((p) => p.kind === 'social_intent')).toBe(true);
-    expect(h.repository.insertPending).not.toHaveBeenCalled();
   });
 
-  it('AC-03: unknown google account with a verified non-disposable email gets terms_required', async () => {
+  it('a refusal tells the real reason, and deletes the provider user of this session', async () => {
+    const h = build({ settings: { open: false, limits: null } });
+    h.signup.provider.users.set('gt-new', 'jane@corp.test');
+    expect(await refusal(socialExchange(h, { email: 'jane@corp.test', user: gotrueUser('google', 'jane@corp.test') }))).toEqual([403, 'SIGNUP_CLOSED']);
+    expect(h.signup.provider.users.size).toBe(0);
+    expect(intentsOf(h)).toEqual([]);
+  });
+
+  it('counts for the network address of the request', async () => {
     const h = build();
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', user: gotrueUser('google', 'jane@corp.test') });
-    expect(out.outcome).toBe('terms_required');
-    expect(h.githubAge.isOldEnough).not.toHaveBeenCalled();
+    const check = jest.spyOn(h.signup.gate, 'check');
+    const f = await startFlow(h);
+    h.supabase.grant('pc', { email: 'jane@corp.test', userId: 'gt-new', user: gotrueUser('google', 'jane@corp.test') }, f.supabaseVerifier);
+    const code = codeOf((await h.service.callback(f.stateId, 'pc')) as string);
+    const controller = new OAuthBridgeController(h.service);
+    await controller.exchange({ code, codeVerifier: f.clientVerifier } as never, { ip: '203.0.113.7' } as never);
+    expect(check).toHaveBeenCalledWith('jane@corp.test', '203.0.113.7');
   });
 
-  it('AC-02: new github account on a disposable domain is queued with one pending social entry and one mail', async () => {
-    const h = build({ age: false });
-    const { out } = await socialExchange(h, { email: 'jane@mailinator.com', user: ghUser('jane@mailinator.com') });
-    expect(out).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-    expect(h.repository.insertPending).toHaveBeenCalledWith(expect.objectContaining({ source: 'social', identityKey: 'jane@mailinator.com' }));
-    await h.flush();
-    expect(h.mail.send).toHaveBeenCalledTimes(1);
-  });
-
-  it('AC-02: a full wave queues', async () => {
-    const h = build({ room: 0 });
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', user: gotrueUser('google', 'jane@corp.test') });
-    expect(out.outcome).toBe('queued');
-    expect(h.repository.insertPending).toHaveBeenCalledTimes(1);
-  });
-
-  it('AC-04: an unverified provider email is queued, stores nothing, sends nothing', async () => {
+  it('a provider user that was there before is never adopted', async () => {
     const h = build();
-    const user = gotrueUser('google', 'jane@corp.test', {
-      identities: [{ provider: 'google', id: '1', identity_data: { email: 'jane@corp.test', email_verified: false } }],
-    });
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', user });
-    expect(out).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-    expect(h.repository.insertPending).not.toHaveBeenCalled();
-    expect(h.store.puts.some((p) => p.kind === 'social_intent')).toBe(false);
-    await h.flush();
-    expect(h.mail.send).not.toHaveBeenCalled();
+    h.signup.provider.users.set('gt-new', 'jane@corp.test');
+    const user = gotrueUser('google', 'jane@corp.test', { created_at: '2020-01-01T00:00:00.000Z' });
+    expect(await refusal(socialExchange(h, { email: 'jane@corp.test', user }))).toEqual([400, 'INTENT_EXPIRED']);
+    expect(h.signup.provider.users.size).toBe(0);
   });
 
-  it('a provider that is not google or github is queued', async () => {
-    const h = build();
-    const user = gotrueUser('google', 'jane@corp.test', { app_metadata: { provider: 'facebook' } });
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', user });
-    expect(out).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-  });
-
-  it('BR-07: queued outcomes have an identical shape whatever the reason', async () => {
-    const reasons: Array<[BuildOpts, string, any]> = [
-      [{ room: 0 }, 'jane@corp.test', gotrueUser('google', 'jane@corp.test')],
-      [{}, 'jane@mailinator.com', gotrueUser('google', 'jane@mailinator.com')],
-      [{}, 'jane@corp.test', gotrueUser('google', 'jane@corp.test', { identities: [{ provider: 'google', id: '1', identity_data: { email: 'jane@corp.test', email_verified: false } }] })],
-      [{ entries: { 'jane@corp.test': { id: 'e', email: 'jane@corp.test', status: 'rejected', access_not_expired: false } } }, 'jane@corp.test', gotrueUser('google', 'jane@corp.test')],
-    ];
-    const outs: any[] = [];
-    for (const [opts, email, user] of reasons) outs.push((await socialExchange(build(opts), { email, user })).out);
-    for (const o of outs) expect(o).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-  });
-
-  it('ALY-247.5 AC-11: a queued first attempt deletes the callback session GoTrue user (its own id), body unchanged', async () => {
-    const h = build({ room: 0 });
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', userId: 'gt-session-1', user: gotrueUser('google', 'jane@corp.test', { id: 'gt-session-1' }) });
-    expect(out).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-    await h.flush();
-    expect(h.supabase.deleted).toEqual(['gt-session-1']);
-  });
-
-  it('ALY-247.5: an admitted exchange keeps its GoTrue user', async () => {
-    const h = build();
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', userId: 'gt-session-2', user: gotrueUser('google', 'jane@corp.test', { id: 'gt-session-2' }) });
-    expect(out.outcome).toBe('terms_required');
-    await h.flush();
-    expect(h.supabase.deleted).toEqual([]);
-  });
-
-  it('AC-09: an existing active user gets the same session response, no age lookup, no intent', async () => {
-    const h = build();
+  it('AC-09: an existing active user gets the same session response and no intent, also while sign-up is closed', async () => {
+    const h = build({ settings: { open: false, limits: null } });
     h.addUser('u1');
     const { out } = await socialExchange(h, { email: 'u1@x.test', userId: 'u1', user: gotrueUser('github', 'u1@x.test', { id: 'u1' }) });
     expect(out).toEqual({ loggedIn: 'u1', session: { access_token: 'at-u1', refresh_token: 'rt-u1' } });
-    expect(h.githubAge.isOldEnough).not.toHaveBeenCalled();
-    expect(h.store.puts.some((p) => p.kind === 'social_intent')).toBe(false);
+    expect(intentsOf(h)).toEqual([]);
   });
 
-  it('AC-21: an approved unexpired entry is admitted without a cap check; a rejected one is queued and unchanged', async () => {
-    const approved = build({ room: 0, entries: { 'jane@mailinator.com': { id: 'e1', email: 'jane@mailinator.com', status: 'approved', access_not_expired: true } } });
-    const a = await socialExchange(approved, { email: 'jane@mailinator.com', user: gotrueUser('google', 'jane@mailinator.com') });
-    expect(a.out.outcome).toBe('terms_required');
-    expect(approved.capacity.room).not.toHaveBeenCalled();
-    const rejected = build({ entries: { 'jane@corp.test': { id: 'e2', email: 'jane@corp.test', status: 'rejected', access_not_expired: false } } });
-    const r = await socialExchange(rejected, { email: 'jane@corp.test', user: gotrueUser('google', 'jane@corp.test') });
-    expect(r.out.outcome).toBe('queued');
-    expect(rejected.repository.insertPending).not.toHaveBeenCalled();
-    expect(rejected.repository.claimMail).not.toHaveBeenCalled();
-  });
-
-  it('AC-25 / BR-14: a GoTrue user this callback did not create is deleted by its looked-up id and never adopted', async () => {
+  it('AC-18 / BR-04: no record, answer or log holds a provider token, and only the flags are stored besides the existing fields', async () => {
     const h = build();
-    h.supabase.gotrueUsers.set('jane@corp.test', 'gt-looked-up');
-    const user = gotrueUser('google', 'jane@corp.test', {
-      id: 'gt-from-session',
-      created_at: '2020-01-01T00:00:00.000Z',
-      identities: [
-        { provider: 'google', id: '1', identity_data: { email: 'jane@corp.test', email_verified: true } },
-        { provider: 'email', id: '2', identity_data: { email: 'jane@corp.test' } },
-      ],
-    });
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', user });
-    expect(out).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-    expect(h.supabase.deleted).toEqual(['gt-looked-up']);
-    expect(h.store.puts.some((p) => p.kind === 'social_intent')).toBe(false);
-    expect(h.repository.insertPending).toHaveBeenCalledTimes(1); // the retry still owes the pending entry
-  });
-
-  it('AC-18 / BR-04: no stored record holds a provider token, and only the flags are stored besides the existing fields', async () => {
-    const h = build({ age: true });
-    await socialExchange(h, { email: 'jane@corp.test', user: ghUser() });
-    const all = JSON.stringify(h.store.puts);
-    expect(all).not.toContain(PROVIDER_TOKEN);
-    expect(all).not.toContain(PROVIDER_REFRESH);
-    expect(all).not.toContain('provider_token');
-    expect(all).not.toContain('provider_refresh_token');
-    const code = h.store.puts.find((p) => p.kind === 'oauth_code')!.payload;
-    expect(Object.keys(code).sort()).toEqual(['authenticatedAt', 'challenge', 'email', 'flags', 'name', 'session']);
-    expect(code.flags).toEqual({ emailVerified: true, provider: 'github', githubOldEnough: true, createdHere: true });
-    expect(code.session).toEqual({ access_token: 'at-gt-new', refresh_token: 'rt-gt-new' });
-    // the exchange result does not echo a provider token either
-  });
-
-  it('AC-18: the exchange result and the logs carry no provider token', async () => {
-    const h = build({ age: true });
     const warn = LoggerService.logWarn as jest.Mock;
     warn.mockClear();
-    const { out } = await socialExchange(h, { email: 'jane@corp.test', user: ghUser() });
-    expect(JSON.stringify(out)).not.toContain(PROVIDER_TOKEN);
-    expect(JSON.stringify(warn.mock.calls)).not.toContain(PROVIDER_TOKEN);
-  });
-
-  it('a callback with an existing account does not call GitHub (AC-19) but still hands out the code', async () => {
-    const h = build();
-    h.addUser('u1');
-    const f = await startFlow(h);
-    h.supabase.grant('pc', { email: 'u1@x.test', userId: 'u1', user: gotrueUser('github', 'u1@x.test'), providerToken: PROVIDER_TOKEN }, f.supabaseVerifier);
-    await h.service.callback(f.stateId, 'pc');
-    expect(h.githubAge.isOldEnough).not.toHaveBeenCalled();
-  });
-});
-
-describe('start-with-link (AC-08, BR-06)', () => {
-  const link = { id: 'e1', email: 'invited@corp.test' };
-
-  it('stores only the hash of the link in the state record, never the token', async () => {
-    const h = build({ linkEntry: link });
-    const f = await startFlow(h, { linkToken: 'LINK' });
-    const record = h.store.puts.find((p) => p.kind === 'oauth_state')!.payload;
-    expect(record.linkHash).toBe(sha('LINK'));
-    expect(JSON.stringify(h.store.puts)).not.toContain('"LINK"');
-    expect(f.providerUrl).not.toContain('LINK');
-  });
-
-  it('an invalid link token fails with the link error and stores nothing', async () => {
-    const h = build({ linkEntry: link });
-    expect(await errCode(startFlow(h, { linkToken: 'BAD' }))).toMatchObject({ code: 'LINK_EXPIRED' });
-    expect(h.store.puts).toHaveLength(0);
-    await expect(startFlow(h, { linkToken: 42 })).rejects.toMatchObject({ status: 400 });
-  });
-
-  it('a different provider email is 403 ACCESS_EMAIL_MISMATCH and creates nothing', async () => {
-    const h = build({ linkEntry: link });
-    await expect(socialExchange(h, { email: 'other@corp.test', user: gotrueUser('google', 'other@corp.test') }, { linkToken: 'LINK' })).rejects.toMatchObject({
-      status: 403,
-      response: {
-        statusCode: 403,
-        code: 'ACCESS_EMAIL_MISMATCH',
-        message: 'This Google or GitHub account uses a different email than your invitation. Use the invited email, or open the link from your invitation again.',
-      },
-    });
-    expect(h.store.puts.some((p) => p.kind === 'social_intent')).toBe(false);
-    expect(h.repository.insertPending).not.toHaveBeenCalled();
-  });
-
-  it('the matching email is admitted without a cap check', async () => {
-    const h = build({ linkEntry: link, room: 0 });
-    const { out } = await socialExchange(h, { email: 'invited@corp.test', user: gotrueUser('google', 'invited@corp.test') }, { linkToken: 'LINK' });
-    expect(out.outcome).toBe('terms_required');
-    expect(h.capacity.room).not.toHaveBeenCalled();
-  });
-
-  it('the controller route POST :provider/start-with-link sets the ob_state cookie and answers {authorizationUrl}', async () => {
-    const h = build({ linkEntry: link });
-    const controller = new OAuthBridgeController(h.service);
-    const r: any = { cookie: jest.fn(), redirect: jest.fn() };
-    const out = await (controller as any).startWithLink('google', challengeOf(newVerifier()), 'web', undefined, { linkToken: 'LINK' }, r);
-    expect(out.authorizationUrl).toContain('https://sb.test/authorize');
-    expect(r.cookie.mock.calls[0][0]).toBe('ob_state');
-    expect(r.redirect).not.toHaveBeenCalled();
-    const proto = OAuthBridgeController.prototype as any;
-    expect(Reflect.getMetadata('path', proto.startWithLink)).toBe(':provider/start-with-link');
-    expect(Reflect.getMetadata('method', proto.startWithLink)).toBe(1); // RequestMethod.POST
-    expect(Reflect.getMetadata(THROTTLER_LIMIT + 'default', proto.startWithLink)).toBe(20);
+    const { out } = await socialExchange(h, { email: 'jane@corp.test', user: gotrueUser('github', 'jane@corp.test') });
+    const all = JSON.stringify([h.store.puts, intentsOf(h), out, warn.mock.calls]);
+    for (const secret of [PROVIDER_TOKEN, PROVIDER_REFRESH, 'provider_token', 'provider_refresh_token']) expect(all).not.toContain(secret);
+    const code = h.store.puts.find((p) => p.kind === 'oauth_code')!.payload;
+    expect(Object.keys(code).sort()).toEqual(['authenticatedAt', 'challenge', 'email', 'flags', 'name', 'session']);
+    expect(code.flags).toEqual({ emailVerified: true, provider: 'github', createdHere: true });
+    expect(code.session).toEqual({ access_token: 'at-gt-new', refresh_token: 'rt-gt-new' });
   });
 });

@@ -47,7 +47,7 @@ describe("SignupService (signup closed, ALY-237)", () => {
     expect(err).toBeInstanceOf(HttpException);
     expect(err.getStatus()).toBe(403);
     expect(err.getResponse()).toMatchObject({ statusCode: 403, code: "SIGNUP_CLOSED" });
-    expect(err.getResponse().message).toMatch(/waitlist/i);
+    expect(err.getResponse().message).toBe("Sign up is closed.");
   };
 
   const expectNoCollaboratorCalled = () => {

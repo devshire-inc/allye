@@ -175,6 +175,25 @@ describeDb('account deletion: tenant purge, audit scrub, invite revocation (ALY-
     expect(result.counts).toMatchObject({ Project: 1, Team: 1, tenantsCancelled: 1 });
   }, 60_000);
 
+  it('ALY-377: removes the AI use of the organization only; the shared rows of the free organizations do not shrink', async () => {
+    const seeded = await seedPopulatedTenant();
+    const other = await seedUserTenantMembership(prisma, tracker);
+    const day = new Date('2020-02-03T00:00:00Z');
+    const rows = [seeded.tenantId, other.tenantId, 'free', 'free_new'].map((scope, i) => ({ day, scope, tokens: 5_000_000_000n + BigInt(i) }));
+    try {
+      await prisma.aiUsageDaily.createMany({ data: [...rows, { ...rows[0], day: new Date('2020-02-04T00:00:00Z') }] });
+
+      const result = await run(seeded.userId);
+
+      expect(result.counts).toMatchObject({ AiUsageDaily: 2 });
+      const left = await prisma.aiUsageDaily.findMany({ where: { scope: { in: rows.map((r) => r.scope) } } });
+      expect(left).toHaveLength(3);
+      expect(left).toEqual(expect.arrayContaining(rows.slice(1)));
+    } finally {
+      await prisma.aiUsageDaily.deleteMany({ where: { scope: { in: rows.map((r) => r.scope) } } });
+    }
+  }, 60_000);
+
   it('BR-06 / AC-06: scrubs ip, user agent and values of the user audit rows and keeps action, entity and timestamps', async () => {
     const seeded = await seedPopulatedTenant();
     const other = await seedUserTenantMembership(prisma, tracker);

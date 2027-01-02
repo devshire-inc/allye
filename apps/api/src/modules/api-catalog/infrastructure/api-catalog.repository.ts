@@ -9,7 +9,11 @@ import { DraftVisibility } from "../domain/draft-visibility.js";
 import { draftVisibilitySql } from "./draft-visibility.sql.js";
 import { PrismaService } from "../../../database/prisma.service.js";
 import { isTeamDeleted } from "../../../access/identity/open-team.js";
-import { EmbeddingsService } from "../../embeddings/embeddings.service.js";
+import {
+  EmbeddingsService,
+  isAiBudgetRefusal,
+  type EmbeddingCallOptions,
+} from "../../embeddings/embeddings.service.js";
 import {
   V2NullRowsMonitor,
   vectorColumnSql,
@@ -51,6 +55,36 @@ export function buildApiEndpointEmbeddingText(endpoint: ExtractedEndpoint): stri
 
   return parts.filter(Boolean).join("\n");
 }
+
+/** An endpoint row without an embedding, with the fields of its text. */
+export interface PendingEndpoint extends ExtractedEndpoint {
+  id: string;
+}
+
+interface PendingEndpointRow {
+  id: string;
+  path: string;
+  method: string;
+  summary: string | null;
+  description: string | null;
+  operation_id: string | null;
+  tags: string[] | null;
+}
+
+type EndpointVector = { embedding: number[]; model: string };
+
+/**
+ * Endpoints `e` (specification `s`) the daily job embeds: no vector, in an entry and a team that still exist, older
+ * than an hour (a running import embeds its own rows) and not tried in the last 12 hours.
+ */
+const PENDING_EMBEDDING = Prisma.sql`
+  FROM api_endpoint_embeddings e
+  JOIN api_versions v ON v.id = e.version_id
+  JOIN api_specifications s ON s.id = v.specification_id AND s.deleted_at IS NULL
+  JOIN teams tm ON tm.id = s.team_id AND tm.deleted_at IS NULL
+ WHERE e.embedding IS NULL
+   AND e.created_at < (clock_timestamp() AT TIME ZONE 'UTC') - INTERVAL '1 hour'
+   AND (e.embedded_at IS NULL OR e.embedded_at < (clock_timestamp() AT TIME ZONE 'UTC') - INTERVAL '12 hours')`;
 
 export interface ExtractedServer {
   url: string;
@@ -606,6 +640,8 @@ export class ApiCatalogRepository {
   ) {
     const maxRetries = 3;
     const batchSize = 50;
+    // Nobody waits for it: over the daily AI budget it defers (ALY-377 BR-06).
+    const opts = context ? { context: { ...context, background: true } } : undefined;
 
     // Get all endpoint IDs for this version
     const savedEndpoints = await this.prisma.apiEndpointEmbedding.findMany({
@@ -637,23 +673,13 @@ export class ApiCatalogRepository {
       // left with NULL v2 is excluded from v2 search (AC-13, logged) and
       // repaired by the backfill, so a mandatory v2 here would only turn a
       // transient provider failure into a lost catalog import.
-      let v2Leg: Promise<Array<{ embedding: number[]; model: string }> | null> | null =
-        null;
+      let v2Leg: Promise<EndpointVector[] | null> | null = null;
 
       while (!success && retries < maxRetries) {
         try {
           const texts = batchEndpoints.map((ep) => this.buildEmbeddingText(ep));
           if (!v2Leg) {
-            v2Leg = this.embeddingsService
-              .batchGenerateEmbeddingsV2Preflip(
-                texts,
-                EmbeddingTaskType.RETRIEVAL_DOCUMENT,
-                context ? { context } : undefined,
-              )
-              .catch(() => {
-                this.embeddingsService.recordV2WriteFailure("Error");
-                return null;
-              });
+            v2Leg = this.startV2Leg(texts, opts);
           }
           // v1 first: a v1 failure goes to the retry/429/failure path at once,
           // never waiting on v2 (whose leg keeps running under its own bound).
@@ -661,75 +687,29 @@ export class ApiCatalogRepository {
             await this.embeddingsService.batchGenerateEmbeddings(
               texts,
               EmbeddingTaskType.RETRIEVAL_DOCUMENT,
-              context ? { context } : undefined,
+              opts,
             );
           // Already bounded and never rejecting (null = no v2).
           const v2Results = await v2Leg;
 
-          // Update each endpoint with its embedding
-          for (let j = 0; j < batchEndpoints.length; j++) {
-            const endpointId = batchSavedEndpoints[j].id;
-            const embedding = embeddings[j];
-            // D-04: store the label returned with the vector; an unusable
-            // label is not indexed (the id is logged, never the content).
-            if (!isUsableEmbeddingLabel(embedding.model)) {
-              console.error(
-                `[ApiCatalog] Endpoint ${endpointId} not indexed: unusable embedding model label`,
-              );
-              continue;
-            }
-            const embeddingStr = this.embeddingsService.formatEmbeddingForPg(
-              embedding.embedding,
-            );
-
-            let v2: { vector: string; model: string } | null = null;
-            if (v2Results) {
-              const candidate = v2Results[j];
-              try {
-                if (!candidate || !isUsableEmbeddingLabel(candidate.model)) {
-                  throw new Error("unusable v2 result");
-                }
-                v2 = {
-                  vector: vectorLiteral(candidate.embedding, EMBEDDING_DIMENSIONS),
-                  model: candidate.model,
-                };
-              } catch {
-                this.embeddingsService.recordV2WriteFailure("UnusableResult");
-              }
-            }
-
-            // One bound-parameter statement: v1 and v2 land together; without a
-            // usable v2 the v2 columns are NULLed (never left stale).
-            if (v2) {
-              await this.prisma.$executeRaw`
-                UPDATE api_endpoint_embeddings
-                SET embedding = ${embeddingStr}::vector,
-                    embedding_model = ${embedding.model},
-                    embedded_at = now(),
-                    embedding_v2 = ${v2.vector}::vector,
-                    embedding_model_v2 = ${v2.model},
-                    embedded_at_v2 = now()
-                WHERE id = ${endpointId}
-              `;
-            } else {
-              await this.prisma.$executeRaw`
-                UPDATE api_endpoint_embeddings
-                SET embedding = ${embeddingStr}::vector,
-                    embedding_model = ${embedding.model},
-                    embedded_at = now(),
-                    embedding_v2 = NULL,
-                    embedding_model_v2 = NULL,
-                    embedded_at_v2 = NULL
-                WHERE id = ${endpointId}
-              `;
-            }
-          }
+          await this.storeEndpointEmbeddings(
+            batchSavedEndpoints.slice(0, batchEndpoints.length).map((row) => row.id),
+            embeddings,
+            v2Results,
+          );
 
           success = true;
           console.log(
             `[ApiCatalog] Batch ${batchNumber}/${totalBatches} completed successfully`,
           );
         } catch (error: unknown) {
+          if (isAiBudgetRefusal(error)) {
+            // The remaining rows keep a NULL embedding; EndpointEmbeddingJob embeds them on the next day.
+            console.log(
+              `[ApiCatalog] Daily AI budget reached, embeddings of version ${versionId} deferred from batch ${batchNumber}/${totalBatches}`,
+            );
+            return;
+          }
           retries++;
           const err = error as { status?: number; message?: string };
 
@@ -762,6 +742,129 @@ export class ApiCatalogRepository {
     console.log(
       `[ApiCatalog] All embeddings generated for version ${versionId}`,
     );
+  }
+
+  /** Organizations with endpoints that wait for an embedding, in random order (none is always first). */
+  async listTenantsWithPendingEmbeddings(): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<Array<{ tenant_id: string }>>(Prisma.sql`
+      SELECT p.tenant_id FROM (SELECT DISTINCT s.tenant_id ${PENDING_EMBEDDING}) p ORDER BY random()`);
+    return rows.map((row) => row.tenant_id);
+  }
+
+  /**
+   * Takes up to `limit` endpoints without an embedding, never tried ones first. Until the vector
+   * arrives `embedded_at` holds the time of the attempt, so no other instance takes the same rows.
+   */
+  async claimPendingEmbeddings(tenantId: string, limit: number): Promise<PendingEndpoint[]> {
+    const rows = await this.prisma.$queryRaw<PendingEndpointRow[]>(Prisma.sql`
+      WITH picked AS MATERIALIZED (
+        SELECT e.id ${PENDING_EMBEDDING} AND s.tenant_id = ${tenantId}
+         ORDER BY e.embedded_at ASC NULLS FIRST, e.created_at ASC, e.id ASC
+         LIMIT ${limit}::int
+         FOR UPDATE OF e SKIP LOCKED
+      )
+      UPDATE api_endpoint_embeddings t
+         SET embedded_at = (clock_timestamp() AT TIME ZONE 'UTC')
+        FROM picked
+       WHERE t.id = picked.id
+      RETURNING t.id, t.path, t.method, t.summary, t.description, t.operation_id, t.tags`);
+    return rows.map((row) => ({
+      id: row.id,
+      path: row.path,
+      method: row.method,
+      summary: row.summary ?? undefined,
+      description: row.description ?? undefined,
+      operationId: row.operation_id ?? undefined,
+      tags: row.tags ?? [],
+      deprecated: false,
+    }));
+  }
+
+  /** Embeds and stores one claimed batch of an organization, as background work. Returns the rows stored. */
+  async embedPendingEndpoints(tenantId: string, endpoints: PendingEndpoint[]): Promise<number> {
+    const opts = { context: { tenantId, background: true } };
+    const texts = endpoints.map((ep) => this.buildEmbeddingText(ep));
+    const v2Leg = this.startV2Leg(texts, opts);
+    const embeddings = await this.embeddingsService.batchGenerateEmbeddings(texts, EmbeddingTaskType.RETRIEVAL_DOCUMENT, opts);
+    return this.storeEndpointEmbeddings(endpoints.map((ep) => ep.id), embeddings, await v2Leg);
+  }
+
+  /** The best effort v2 leg of a batch: bounded by the service, `null` on any failure, never rejects. */
+  private startV2Leg(texts: string[], opts: EmbeddingCallOptions | undefined): Promise<EndpointVector[] | null> {
+    return this.embeddingsService
+      .batchGenerateEmbeddingsV2Preflip(texts, EmbeddingTaskType.RETRIEVAL_DOCUMENT, opts)
+      .catch(() => {
+        this.embeddingsService.recordV2WriteFailure("Error");
+        return null;
+      });
+  }
+
+  /** Writes the vectors of a batch, one statement per endpoint. Returns how many were stored. */
+  private async storeEndpointEmbeddings(
+    endpointIds: string[],
+    embeddings: EndpointVector[],
+    v2Results: EndpointVector[] | null,
+  ): Promise<number> {
+    let stored = 0;
+    for (let j = 0; j < endpointIds.length; j++) {
+      const endpointId = endpointIds[j];
+      const embedding = embeddings[j];
+      // D-04: store the label returned with the vector; an unusable
+      // label is not indexed (the id is logged, never the content).
+      if (!isUsableEmbeddingLabel(embedding.model)) {
+        console.error(
+          `[ApiCatalog] Endpoint ${endpointId} not indexed: unusable embedding model label`,
+        );
+        continue;
+      }
+      const embeddingStr = this.embeddingsService.formatEmbeddingForPg(
+        embedding.embedding,
+      );
+
+      let v2: { vector: string; model: string } | null = null;
+      if (v2Results) {
+        const candidate = v2Results[j];
+        try {
+          if (!candidate || !isUsableEmbeddingLabel(candidate.model)) {
+            throw new Error("unusable v2 result");
+          }
+          v2 = {
+            vector: vectorLiteral(candidate.embedding, EMBEDDING_DIMENSIONS),
+            model: candidate.model,
+          };
+        } catch {
+          this.embeddingsService.recordV2WriteFailure("UnusableResult");
+        }
+      }
+
+      // One bound-parameter statement: v1 and v2 land together; without a
+      // usable v2 the v2 columns are NULLed (never left stale).
+      if (v2) {
+        await this.prisma.$executeRaw`
+          UPDATE api_endpoint_embeddings
+          SET embedding = ${embeddingStr}::vector,
+              embedding_model = ${embedding.model},
+              embedded_at = now(),
+              embedding_v2 = ${v2.vector}::vector,
+              embedding_model_v2 = ${v2.model},
+              embedded_at_v2 = now()
+          WHERE id = ${endpointId}
+        `;
+      } else {
+        await this.prisma.$executeRaw`
+          UPDATE api_endpoint_embeddings
+          SET embedding = ${embeddingStr}::vector,
+              embedding_model = ${embedding.model},
+              embedded_at = now(),
+              embedding_v2 = NULL,
+              embedding_model_v2 = NULL,
+              embedded_at_v2 = NULL
+          WHERE id = ${endpointId}
+        `;
+      }
+      stored++;
+    }
+    return stored;
   }
 
   private delay(ms: number): Promise<void> {

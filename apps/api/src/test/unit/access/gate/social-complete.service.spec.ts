@@ -1,368 +1,217 @@
-import 'reflect-metadata';
 import { createHash } from 'node:crypto';
-import { HttpException } from '@nestjs/common';
-import { LoggerService } from '../../../../common/logging/logger.service.js';
-import { PRIVACY_VERSION, TERMS_VERSION } from '../../../../config/terms-versions.js';
-import { TermsService } from '../../../../modules/terms/terms.service.js';
-import { SocialCompleteService } from '../../../../access/gate/social-complete.service.js';
-import { QUEUED_MESSAGE } from '../../../../access/gate/social-gate.service.js';
-import { OrphanGotrueCleanup } from '../../../../access/gate/orphan-gotrue.cleanup.js';
 import { OAuthBridgeService } from '../../../../access/auth/oauth-bridge/oauth-bridge.service.js';
+import type { SignupSettings } from '../../../../access/gate/gate.config.js';
+import { SocialCompleteService } from '../../../../access/gate/social-complete.service.js';
+import { PRIVACY_VERSION, TERMS_VERSION } from '../../../../config/terms-versions.js';
+import { captureLogs, type LogCapture } from '../auth-bridge/fake-gotrue.js';
+import { held } from '../sign-in-code/code-flow.harness.js';
+import { IP, LIMITS, buildSignup, refusal, type Person } from './signup.harness.js';
 
-const sha = (v: string) => createHash('sha256').update(v).digest('hex');
-const EMAIL = 'jane@example.com';
-const KEY = 'jane@example.com';
-const GOTRUE_ID = '22222222-2222-4222-8222-222222222222';
-const ENTRY_ID = '11111111-1111-4111-8111-111111111111';
-const INTENT = 'intent-secret-value';
-const ACCESS = 'access-token-secret';
-const REFRESH = 'refresh-token-secret';
+const EMAIL = 'jane@corp.test';
 const VERIFIER = 'v'.repeat(43);
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
-const okBody = (over: Record<string, unknown> = {}) => ({
-  intent: INTENT,
-  acceptedTerms: true,
-  termsVersion: TERMS_VERSION,
-  privacyVersion: PRIVACY_VERSION,
-  ...over,
-});
+const RESTART = [400, 'INTENT_EXPIRED'];
 
-const fail = async (p: Promise<unknown>): Promise<{ status: number; body: any }> => {
-  try {
-    await p;
-  } catch (e) {
-    if (e instanceof HttpException) return { status: e.getStatus(), body: e.getResponse() };
-    throw e;
-  }
-  throw new Error('expected rejection');
-};
-
-class FakeStore {
-  rows = new Map<string, { kind: string; userId?: string; payload: any }>();
-  puts: any[] = [];
-  async put(e: any) {
-    this.puts.push(e);
-    this.rows.set(`${e.kind}:${e.id}`, { kind: e.kind, userId: e.userId, payload: e.payload });
-  }
-  async consume(kind: string, id: string) {
-    const r = this.rows.get(`${kind}:${id}`);
-    if (!r) return null;
-    this.rows.delete(`${kind}:${id}`);
-    return { id, kind, userId: r.userId ?? null, payload: r.payload ?? null, attempts: 0, expiresAt: new Date() };
-  }
-  async peek(kind: string, id: string) {
-    const r = this.rows.get(`${kind}:${id}`);
-    return r ? { id, kind, userId: r.userId ?? null, payload: r.payload ?? null, attempts: 0, expiresAt: new Date() } : null;
-  }
-  async delete(kind: string, id: string) {
-    return this.rows.delete(`${kind}:${id}`);
-  }
-  hmac(label: string, value: string) {
-    return `h(${label},${value})`;
-  }
-  has(kind: string, id: string) {
-    return this.rows.has(`${kind}:${id}`);
-  }
-}
-
-interface Opts {
-  room?: number;
-  entry?: Record<string, unknown> | null;
-  failCreate?: boolean;
-  intentExtra?: Record<string, unknown>;
-  tokenUser?: { userId: string; email: string } | 'invalid';
-  claim?: boolean;
-  existingUser?: boolean;
-}
-
-function build(o: Opts = {}) {
-  const store = new FakeStore();
-  const intentId = sha(INTENT);
-  const pointerId = `ie:h(social-intent-email,${EMAIL})`;
-  store.rows.set(`social_intent:${intentId}`, {
-    kind: 'social_intent',
-    payload: { email: EMAIL, provider: 'google', name: 'Jane G', challenge: CHALLENGE, session: { access_token: ACCESS, refresh_token: REFRESH }, ...(o.intentExtra ?? {}) },
+function build(options: { settings?: SignupSettings; people?: Person[] } = {}) {
+  const h = buildSignup(options);
+  const sessions = new Map<string, string>();
+  const supabase = Object.assign(h.provider, {
+    validateSupabaseTokenAndGetAal: jest.fn(async (token: string) => {
+      const userId = token.replace('at-', '');
+      if (!h.provider.users.has(userId)) throw new Error('invalid');
+      return { userId, email: h.provider.users.get(userId), aal: 'aal1' };
+    }),
+    findUserIdByEmail: jest.fn(async (email: string) => [...h.provider.users].find(([, address]) => address === email)?.[0] ?? null),
+    createConfirmedUser: jest.fn(async (user: { id: string; email: string; password: string; name: string }) => (h.provider.users.set(user.id, user.email), { id: user.id })),
+    createSessionFor: jest.fn(async (id: string) => (sessions.set(id, 'open'), { access_token: `at-${id}`, refresh_token: `rt-${id}` })),
   });
-  store.rows.set(`social_intent:${pointerId}`, { kind: 'social_intent', payload: { intent: intentId } });
-
-  const events: string[] = [];
-  const committed = { users: [] as string[], terms: [] as string[] };
-  const tx = { staged: { users: [] as string[], terms: [] as string[] } };
-  const prisma: any = {
-    $transaction: jest.fn(async (fn: (t: unknown) => Promise<unknown>) => {
-      events.push('tx:begin');
-      tx.staged = { users: [], terms: [] };
-      try {
-        const r = await fn(tx);
-        committed.users.push(...tx.staged.users);
-        committed.terms.push(...tx.staged.terms);
-        events.push('tx:commit');
-        return r;
-      } catch (e) {
-        events.push('tx:rollback');
-        throw e;
-      }
-    }),
-    user: { findUnique: jest.fn(async ({ where }: any) => (committed.users.length && where.email === EMAIL ? { id: GOTRUE_ID, email: EMAIL, status: 'active', tenant_users: [], team_members: [] } : null)) },
+  const authentication = {
+    getUserWithTenant: jest.fn(async (id: string) => h.people.find((p) => p.id === id) ?? null),
+    buildLoginResult: jest.fn(async (...args: unknown[]) => ({ accessToken: `api-${(args[0] as Person).id}` })),
   };
-  const entryState: Record<string, any> | null = o.entry === undefined ? null : o.entry === null ? null : { id: ENTRY_ID, email: EMAIL, status: 'approved', approval_mode: 'manual', access_not_expired: true, user_id: null, ...o.entry };
-  const waitlist: any = {
-    lockWave: jest.fn(async () => {
-      events.push('lock');
-    }),
-    findEntryByIdentityKey: jest.fn(async () => entryState),
-    findById: jest.fn(async () => entryState),
-    findUserByIdentity: jest.fn(async () => (o.existingUser ? { id: 'x', status: 'active' } : null)),
-    claimForRedeem: jest.fn(async () => {
-      events.push('claim');
-      return o.claim === false ? null : { id: ENTRY_ID, email: EMAIL, claim_token: 'ts1' };
-    }),
-    revertClaim: jest.fn(async () => {
-      events.push('revert');
-      return true;
-    }),
-    markRedeemed: jest.fn(async () => {
-      events.push('markRedeemed');
-      return true;
-    }),
-    insertPending: jest.fn(async () => {
-      events.push('insertPending');
-      return { inserted: true };
-    }),
-    deletePending: jest.fn(async () => undefined),
+  const service = new SocialCompleteService(h.prisma as never, h.gate, h.store as never, h.terms, supabase as never, h.users, h.redeem, h.cleanup, authentication as never);
+  const finish = (intent: string, over: Record<string, unknown> = {}) =>
+    service.complete({ intent, acceptedTerms: true, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION, ...over }, { ip: IP, userAgent: 'UA' });
+  const coded = async (challenge?: string, email = EMAIL) => (await h.gate.openIntent({ email, ...(challenge && { challenge }) })).intent;
+  const social = async (email = EMAIL) => {
+    h.provider.users.set('gt-1', email);
+    return (await h.gate.openIntent({ email, challenge: CHALLENGE, social: { provider: 'google', name: 'Jane G', session: { access_token: 'at-gt-1', refresh_token: 'rt-gt-1' } } })).intent;
   };
-  const capacity: any = {
-    snapshot: jest.fn(async () => {
-      events.push('snapshot');
-      const room = o.room ?? 5;
-      return { cap: room, used: 0, reserved: 0, autoReserved: 0, room };
-    }),
-  };
-  const terms = new TermsService({ insertMany: jest.fn() } as any);
-  const redeem: any = {
-    createAccountTx: jest.fn(async (input: any, t: any) => {
-      events.push('createAccount');
-      t.staged.users.push(input.userId);
-      t.staged.terms.push(input.terms.terms);
-      if (o.failCreate) throw new Error('boom after staging');
-      return { userId: input.userId, tenantId: 't1', teamId: 'tm1', adopted: false };
-    }),
-  };
-  const supabase: any = {
-    validateSupabaseTokenAndGetAal: jest.fn(async () => {
-      if (o.tokenUser === 'invalid') throw new Error('invalid');
-      return { aal: 'aal1', ...(o.tokenUser ?? { userId: GOTRUE_ID, email: EMAIL }) };
-    }),
-    deleteUser: jest.fn(async () => undefined),
-  };
-  const mail: any = { send: jest.fn() };
-  const deferred: Array<() => Promise<void>> = [];
-  const schedule = (task: () => Promise<void>) => void deferred.push(task);
-  const orphan = new OrphanGotrueCleanup(waitlist, supabase);
-  const service = new SocialCompleteService(prisma, waitlist, capacity, store as any, terms, supabase, mail, redeem, orphan, schedule);
-  const flush = async () => {
-    while (deferred.length) await deferred.shift()!();
-  };
-  return { service, store, events, committed, prisma, waitlist, capacity, redeem, supabase, mail, flush, intentId, pointerId, terms, tx };
+  const oauth = new OAuthBridgeService(
+    h.store as never,
+    supabase as never,
+    { user: { findUnique: async ({ where }: { where: { email: string } }) => h.people.find((p) => p.email === where.email) ?? null, findMany: async () => [] } } as never,
+    authentication as never,
+    {} as never,
+  );
+  return { ...h, supabase, authentication, finish, coded, social, oauth };
 }
 
-beforeEach(() => {
-  jest.spyOn(LoggerService, 'logInfo').mockImplementation(() => {});
-  jest.spyOn(LoggerService, 'logWarn').mockImplementation(() => {});
-  jest.spyOn(LoggerService, 'logError').mockImplementation(() => {});
-});
-afterEach(() => jest.restoreAllMocks());
+describe('SocialCompleteService (ALY-377)', () => {
+  let logs: LogCapture;
+  beforeEach(() => (logs = captureLogs()));
+  afterEach(() => logs.restore());
 
-describe('SocialCompleteService', () => {
-  it('AC-06: creates the account through the shared transaction, deletes the intent and pointer, mints an oauth_code', async () => {
+  it('after a mailed code: a confirmed provider user with a password nobody knows, the account and a session (AC-01)', async () => {
     const h = build();
-    const out: any = await h.service.complete(okBody(), { userAgent: 'UA' });
-    expect(out.outcome).toBe('created');
-    expect(typeof out.code).toBe('string');
-    expect(h.redeem.createAccountTx).toHaveBeenCalledWith(
-      { email: EMAIL, name: 'Jane G', userId: GOTRUE_ID, terms: { terms: TERMS_VERSION, privacy: PRIVACY_VERSION }, userAgent: 'UA' },
-      h.tx,
-    );
-    expect(h.committed.users).toEqual([GOTRUE_ID]);
-    expect(h.committed.terms).toEqual([TERMS_VERSION]);
-    expect(h.store.has('social_intent', h.intentId)).toBe(false);
-    expect(h.store.has('social_intent', h.pointerId)).toBe(false);
-    const code = h.store.puts.find((p) => p.kind === 'oauth_code');
-    expect(code.id).toBe(sha(out.code));
-    expect(code.userId).toBe(GOTRUE_ID);
-    expect(code.payload).toEqual({
-      challenge: CHALLENGE,
-      email: EMAIL,
-      session: { access_token: ACCESS, refresh_token: REFRESH },
-      flags: { emailVerified: true, provider: 'google', githubOldEnough: null, createdHere: true },
-      name: 'Jane G',
+    const answer = await h.finish(await h.coded(), { name: '  Jane Doe ' });
+    const [person] = h.people;
+    expect(person).toMatchObject({ email: EMAIL, name: 'Jane Doe', status: 'active' });
+    expect(answer).toEqual({ accessToken: `api-${person.id}` });
+    expect(h.tables.made.tenant).toMatchObject([{ user_id: person.id, type: 'individual' }]);
+    expect(h.accepted).toHaveLength(1);
+    expect(h.supabase.createConfirmedUser).toHaveBeenCalledWith({ id: person.id, email: EMAIL, name: 'Jane Doe', password: expect.stringMatching(/^[\w-]{43}$/) });
+    const at = expect.any(Number);
+    expect(h.authentication.buildLoginResult).toHaveBeenCalledWith(person, { access_token: `at-${person.id}`, refresh_token: `rt-${person.id}` }, undefined, at, undefined, at);
+  });
+
+  it('a name is taken from the address when nobody gave one', async () => {
+    const h = build();
+    await h.finish(await h.coded());
+    expect(h.people[0]).toMatchObject({ name: 'jane' });
+  });
+
+  it('for an app with a challenge: only the one-time code, which opens this account with the verifier (AC-19)', async () => {
+    const h = build();
+    const answer = await h.finish(await h.coded(CHALLENGE));
+    expect(answer).toEqual({ code: expect.stringMatching(/^[\w-]{43}$/) });
+    expect(h.authentication.buildLoginResult).not.toHaveBeenCalled();
+    const { code } = answer as { code: string };
+    expect(await h.oauth.exchange(code, VERIFIER)).toEqual({ accessToken: `api-${h.people[0].id}` });
+    await expect(h.oauth.exchange(code, VERIFIER)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('after Google: the provider user of the session gets the account, and the answer is a code', async () => {
+    const h = build();
+    const answer = (await h.finish(await h.social())) as { code: string };
+    expect(Object.keys(answer)).toEqual(['code']);
+    expect(h.people).toMatchObject([{ id: 'gt-1', email: EMAIL, name: 'Jane G' }]);
+    expect(h.supabase.createConfirmedUser).not.toHaveBeenCalled();
+    expect(await h.oauth.exchange(answer.code, VERIFIER)).toEqual({ accessToken: 'api-gt-1' });
+  });
+
+  it('terms that are missing or old do not spend the intent', async () => {
+    const h = build();
+    const intent = await h.coded();
+    expect(await refusal(h.finish(intent, { acceptedTerms: false }))).toEqual([422, 'TERMS_NOT_ACCEPTED']);
+    expect(await refusal(h.finish(intent, { termsVersion: 'old' }))).toEqual([409, 'TERMS_VERSION_STALE']);
+    await expect(h.finish(intent)).resolves.toBeDefined();
+  });
+
+  it('an intent works once, also when it is sent twice at the same time', async () => {
+    const h = build();
+    const intent = await h.coded();
+    const results = await Promise.allSettled([h.finish(intent), h.finish(intent)]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await refusal(h.finish(intent))).toEqual(RESTART);
+    expect(await refusal(h.finish('unknown'))).toEqual(RESTART);
+    expect(h.people).toHaveLength(1);
+  });
+
+  it('two proofs of one address at the same time make one account, and its provider user stays', async () => {
+    const h = build();
+    const [first, second] = [await h.coded(), await h.coded()];
+    const creating = held<void>();
+    const create = h.supabase.createConfirmedUser.getMockImplementation()!;
+    h.supabase.createConfirmedUser.mockImplementationOnce(async (user) => {
+      const made = await create(user);
+      await creating.promise;
+      return made;
     });
+    const slow = h.finish(first);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(await refusal(h.finish(second))).toEqual(RESTART);
+    creating.release();
+    await slow;
+    expect([...h.provider.users.keys()]).toEqual([h.people[0].id]);
   });
 
-  it('uses the name of the body when given (trimmed, <=100)', async () => {
+  it('a leftover provider user is deleted before, never adopted; the one of an account is not touched', async () => {
     const h = build();
-    await h.service.complete(okBody({ name: 'Custom Name' }), {});
-    expect(h.redeem.createAccountTx.mock.calls[0][0].name).toBe('Custom Name');
+    h.provider.users.set('left', EMAIL);
+    await h.finish(await h.coded());
+    expect([...h.provider.users.keys()]).toEqual([h.people[0].id]);
+    expect(h.people[0].id).not.toBe('left');
+
+    const moved = build({ people: [{ id: 'gt-9', email: 'moved@corp.test', status: 'active' }] });
+    moved.provider.users.set('gt-9', EMAIL);
+    expect(await refusal(moved.finish(await moved.coded()))).toEqual([409, 'ACCESS_ALREADY_REDEEMED']);
+    expect([...moved.provider.users.keys()]).toEqual(['gt-9']);
   });
 
-  it('takes the advisory lock before the capacity snapshot', async () => {
+  it.each([
+    ['closed since', { settings: { open: false, limits: null } }, [403, 'SIGNUP_CLOSED']],
+    ['a limit reached since', { settings: { open: true, limits: { ...LIMITS, total: 0 } } }, [429, 'SIGNUP_LIMITED']],
+    ['another spelling got an account since', { people: [{ id: 'a', email: 'jane+1@corp.test', status: 'active' }] }, [409, 'SIGNUP_MAILBOX_IN_USE']],
+    ['the address got an account since', { people: [{ id: 'a', email: 'Jane@corp.test', status: 'active' }] }, [409, 'ACCESS_ALREADY_REDEEMED']],
+  ])('%s: refused, and nothing is left (AC-06)', async (_name, options, expected) => {
+    for (const way of ['coded', 'social'] as const) {
+      const h = build(options);
+      const before = [...h.people];
+      expect(await refusal(h.finish(await h[way]()))).toEqual(expected);
+      expect(h.people).toEqual(before);
+      // the address with an account may be linked to this provider user: then it stays
+      expect(h.provider.users.size).toBe(way === 'social' && expected[1] === 'ACCESS_ALREADY_REDEEMED' ? 1 : 0);
+    }
+  });
+
+  it('the place is lost between the check and the transaction: the new provider user is deleted (AC-08)', async () => {
+    const h = build({ settings: { open: true, limits: { ...LIMITS, total: 1 } } });
+    const [a, b] = [await h.coded(undefined, 'a@one.test'), await h.coded(undefined, 'b@two.test')];
+    const results = await Promise.allSettled([h.finish(a), h.finish(b)]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await refusal(Promise.reject((results.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason))).toEqual([429, 'SIGNUP_LIMITED']);
+    expect([...h.provider.users.keys()]).toEqual(h.people.map((p) => p.id));
+    expect(h.people).toHaveLength(1);
+  });
+
+  it.each(['coded', 'social'] as const)('a failure while the account is written leaves nothing (%s)', async (way) => {
     const h = build();
-    await h.service.complete(okBody(), {});
-    expect(h.events.indexOf('lock')).toBeGreaterThan(h.events.indexOf('tx:begin'));
-    expect(h.events.indexOf('snapshot')).toBeGreaterThan(h.events.indexOf('lock'));
+    h.tables.broken.add('subscription');
+    await expect(h.finish(await h[way]())).rejects.toMatchObject({ status: 500 });
+    expect([h.people, h.provider.users.size]).toEqual([[], 0]);
+    expect([...h.store.rows.values()].filter((r) => r.kind === 'oauth_code' || r.id.startsWith('signup:'))).toEqual([]);
+    h.tables.broken.clear();
+    await expect(h.finish(await h[way]())).resolves.toBeDefined();
   });
 
-  describe('terms errors do not burn the intent', () => {
-    it.each([
-      [{ acceptedTerms: false }, 422, 'TERMS_NOT_ACCEPTED'],
-      [{ termsVersion: 'old' }, 409, 'TERMS_VERSION_STALE'],
-    ])('%j', async (over, status, code) => {
+  it('a lost answer of the provider: the user it made anyway is deleted', async () => {
+    for (const step of ['createConfirmedUser', 'createSessionFor'] as const) {
       const h = build();
-      const r = await fail(h.service.complete(okBody(over), {}));
-      expect(r.status).toBe(status);
-      expect(r.body.code).toBe(code);
-      expect(h.store.has('social_intent', h.intentId)).toBe(true);
-      expect(h.prisma.$transaction).not.toHaveBeenCalled();
-    });
+      const real = h.supabase[step].getMockImplementation() as unknown as (...args: never[]) => Promise<never>;
+      h.supabase[step].mockImplementationOnce((async (...args: never[]) => (await real(...args), Promise.reject(new Error('timeout')))) as never);
+      await expect(h.finish(await h.coded())).rejects.toMatchObject({ status: 500 });
+      expect([h.people, h.provider.users.size]).toEqual([[], 0]);
+    }
   });
 
-  it('unknown, expired or replayed intent -> 400 INTENT_EXPIRED, nothing created', async () => {
+  it('a lost answer to the commit: the account exists, so its provider user stays', async () => {
     const h = build();
-    const r = await fail(h.service.complete(okBody({ intent: 'nope' }), {}));
-    expect(r).toMatchObject({ status: 400, body: { statusCode: 400, code: 'INTENT_EXPIRED' } });
-    await h.service.complete(okBody(), {});
-    const again = await fail(h.service.complete(okBody(), {}));
-    expect(again.body.code).toBe('INTENT_EXPIRED');
-    expect(h.redeem.createAccountTx).toHaveBeenCalledTimes(1);
+    const run = h.prisma.$transaction.getMockImplementation()!;
+    h.prisma.$transaction.mockImplementationOnce(async (work) => (await run(work), Promise.reject(new Error('connection lost'))));
+    await expect(h.finish(await h.coded())).rejects.toMatchObject({ status: 500 });
+    expect([...h.provider.users.keys()]).toEqual(h.people.map((p) => p.id));
   });
 
-  it('concurrent double submit: exactly one wins, the second gets INTENT_EXPIRED', async () => {
+  it('a session that is not valid any more, or of another address, starts again', async () => {
+    const gone = build();
+    const intent = await gone.social();
+    gone.provider.users.clear();
+    expect(await refusal(gone.finish(intent))).toEqual(RESTART);
+    const other = build();
+    const changed = await other.social();
+    other.provider.users.set('gt-1', 'other@corp.test');
+    expect(await refusal(other.finish(changed))).toEqual(RESTART);
+    expect([...gone.people, ...other.people]).toEqual([]);
+  });
+
+  it('logs no address, token, code or intent', async () => {
     const h = build();
-    const results = await Promise.allSettled([h.service.complete(okBody(), {}), h.service.complete(okBody(), {})]);
-    const ok = results.filter((r) => r.status === 'fulfilled');
-    const bad = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
-    expect(ok).toHaveLength(1);
-    expect(bad).toHaveLength(1);
-    expect((bad[0].reason as HttpException).getResponse()).toMatchObject({ code: 'INTENT_EXPIRED' });
-    expect(h.redeem.createAccountTx).toHaveBeenCalledTimes(1);
-  });
-
-  it('an intent whose session is no longer valid answers INTENT_EXPIRED', async () => {
-    const h = build({ tokenUser: 'invalid' });
-    expect((await fail(h.service.complete(okBody(), {}))).body.code).toBe('INTENT_EXPIRED');
-    expect(h.redeem.createAccountTx).not.toHaveBeenCalled();
-  });
-
-  it('a session of another email than the intent answers INTENT_EXPIRED (never adopts)', async () => {
-    const h = build({ tokenUser: { userId: GOTRUE_ID, email: 'other@example.com' } });
-    expect((await fail(h.service.complete(okBody(), {}))).body.code).toBe('INTENT_EXPIRED');
-    expect(h.redeem.createAccountTx).not.toHaveBeenCalled();
-  });
-
-  it('AC-07: a failure inside the transaction leaves no rows, no code, and the intent is spent', async () => {
-    const h = build({ failCreate: true });
-    const err = await h.service.complete(okBody(), {}).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(HttpException);
-    expect((err as HttpException).getStatus()).toBe(500);
-    expect(h.committed).toEqual({ users: [], terms: [] });
-    expect(h.events).toContain('tx:rollback');
-    expect(h.store.puts.some((p) => p.kind === 'oauth_code')).toBe(false);
-    expect(h.store.has('social_intent', h.intentId)).toBe(false);
-  });
-
-  it('AC-07: a failure after claiming an approved entry reverts the claim', async () => {
-    const h = build({ failCreate: true, entry: {} });
-    await h.service.complete(okBody(), {}).catch(() => undefined);
-    expect(h.waitlist.revertClaim).toHaveBeenCalledWith(ENTRY_ID, 'ts1');
-    expect(h.waitlist.markRedeemed).not.toHaveBeenCalled();
-  });
-
-  describe('AC-20 full wave', () => {
-    it('answers queued, stores a pending social entry, creates no account, mails after the response', async () => {
-      const h = build({ room: 0 });
-      const out = await h.service.complete(okBody(), {});
-      expect(out).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-      expect(h.waitlist.insertPending).toHaveBeenCalledWith({ email: EMAIL, identityKey: KEY, source: 'social', priority: false });
-      expect(h.redeem.createAccountTx).not.toHaveBeenCalled();
-      expect(h.store.puts.some((p) => p.kind === 'oauth_code')).toBe(false);
-      expect(h.store.has('social_intent', h.pointerId)).toBe(false);
-      await h.flush();
-      expect(h.supabase.deleteUser).toHaveBeenCalledWith(GOTRUE_ID); // orphan GoTrue user removed after the response
-    });
-  });
-
-  describe('AC-21 approved entry', () => {
-    it('claims it, skips the capacity check, creates the account and marks it redeemed', async () => {
-      const h = build({ room: 0, entry: {} });
-      const out: any = await h.service.complete(okBody(), {});
-      expect(out.outcome).toBe('created');
-      expect(h.redeem.createAccountTx.mock.calls[0][0]).toMatchObject({ entryId: ENTRY_ID, claimToken: 'ts1', userId: GOTRUE_ID });
-      expect(h.waitlist.markRedeemed).toHaveBeenCalledWith(ENTRY_ID);
-      expect(h.events.indexOf('markRedeemed')).toBeGreaterThan(h.events.indexOf('tx:commit'));
-      expect(h.waitlist.insertPending).not.toHaveBeenCalled();
-    });
-
-    it('a lost claim answers ACCESS_ALREADY_REDEEMED and creates nothing', async () => {
-      const h = build({ entry: {}, claim: false });
-      expect((await fail(h.service.complete(okBody(), {}))).body.code).toBe('ACCESS_ALREADY_REDEEMED');
-      expect(h.redeem.createAccountTx).not.toHaveBeenCalled();
-    });
-  });
-
-  it('a rejected entry answers queued and changes nothing', async () => {
-    const h = build({ entry: { status: 'rejected' } });
-    const out = await h.service.complete(okBody(), {});
-    expect(out).toEqual({ outcome: 'queued', message: QUEUED_MESSAGE });
-    expect(h.waitlist.insertPending).not.toHaveBeenCalled();
-    expect(h.redeem.createAccountTx).not.toHaveBeenCalled();
-  });
-
-  it('a pending entry with room creates the account and removes the pending entry', async () => {
-    const h = build({ entry: { status: 'pending' } });
-    const out: any = await h.service.complete(okBody(), {});
-    expect(out.outcome).toBe('created');
-    expect(h.redeem.createAccountTx.mock.calls[0][0].entryId).toBeUndefined();
-    expect(h.waitlist.deletePending).toHaveBeenCalledWith(KEY);
-  });
-
-  it('an existing local account answers ACCESS_ALREADY_REDEEMED', async () => {
-    const h = build({ existingUser: true });
-    expect((await fail(h.service.complete(okBody(), {}))).body.code).toBe('ACCESS_ALREADY_REDEEMED');
-    expect(h.redeem.createAccountTx).not.toHaveBeenCalled();
-  });
-
-  it('a link-bound intent uses the entry of the link and consumes the link', async () => {
-    const h = build({ room: 0, entry: {}, intentExtra: { linkHash: 'lh' } });
-    h.store.rows.set('link_access:lh', { kind: 'link_access', userId: ENTRY_ID, payload: undefined });
-    const out: any = await h.service.complete(okBody(), {});
-    expect(out.outcome).toBe('created');
-    expect(h.redeem.createAccountTx.mock.calls[0][0].entryId).toBe(ENTRY_ID);
-    expect(h.store.has('link_access', 'lh')).toBe(false);
-  });
-
-  it('logs names only: no email, token, code or intent', async () => {
-    const lines: string[] = [];
-    const spies = (['logInfo', 'logWarn', 'logError'] as const).map((m) =>
-      jest.spyOn(LoggerService, m).mockImplementation(((...a: unknown[]) => void lines.push(JSON.stringify(a))) as never),
-    );
-    const h = build();
-    const out: any = await h.service.complete(okBody(), {});
-    const h2 = build({ failCreate: true });
-    await h2.service.complete(okBody(), {}).catch(() => undefined);
-    const text = lines.join('\n');
-    for (const secret of [EMAIL, ACCESS, REFRESH, INTENT, out.code, GOTRUE_ID]) expect(text).not.toContain(secret);
-    spies.forEach((s) => s.mockRestore());
-  });
-
-  it('AC-06: the returned code exchanges into the normal session for the new local user', async () => {
-    const h = build();
-    const out: any = await h.service.complete(okBody(), {});
-    const authentication = { buildLoginResult: jest.fn(async (user: any, session: any) => ({ user: { id: user.id }, accessToken: session.access_token })) };
-    const bridge = new OAuthBridgeService(h.store as any, h.supabase, h.prisma, authentication as any, {} as any, {} as any);
-    // the store fake keys by kind:id; the real exchange consumes oauth_code
-    const result: any = await bridge.exchange(out.code, VERIFIER);
-    expect(result).toEqual({ user: { id: GOTRUE_ID }, accessToken: ACCESS });
-    expect(h.prisma.user.findUnique).toHaveBeenCalled();
-    await expect(bridge.exchange(out.code, VERIFIER)).rejects.toBeInstanceOf(HttpException); // single use
+    const intent = await h.coded(CHALLENGE);
+    const { code } = (await h.finish(intent)) as { code: string };
+    h.tables.broken.add('tenant');
+    await h.finish(await h.coded(undefined, 'ben@corp.test')).catch(() => undefined);
+    expect(logs.text()).toContain('signup.failed');
+    for (const secret of ['corp.test', 'at-', 'rt-', code, intent]) expect(logs.text()).not.toContain(secret);
   });
 });

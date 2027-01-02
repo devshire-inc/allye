@@ -1,5 +1,6 @@
-import { Logger, Module } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { PrismaService } from "../../database/prisma.service.js";
 import { GeminiRateLimiterModule } from "../gemini-rate-limiter/gemini-rate-limiter.module.js";
 import { GeminiRateLimiterService } from "../gemini-rate-limiter/gemini-rate-limiter.service.js";
 import { GeminiLlmAdapter } from "./infrastructure/gemini-llm.adapter.js";
@@ -18,12 +19,12 @@ import { LLM_CONFIG, loadLlmConfig, type LlmConfig } from "./llm.config.js";
 import { LLM_PORT, type LlmPort } from "./ports/llm.port.js";
 import { EMBEDDING_PORT, type EmbeddingPort } from "./ports/embedding.port.js";
 import { RateLimiter } from "./infrastructure/rate-limiter.js";
-import { DailySpendCap, TenantQuota } from "./infrastructure/tenant-quota.js";
+import { AiBudget } from "./infrastructure/ai-budget.js";
+import { TenantQuota } from "./infrastructure/tenant-quota.js";
 import { LimitedLlmPort } from "./infrastructure/limited-llm.port.js";
 import {
   LimitedEmbeddingPort,
   RetryingEmbeddingPort,
-  type EmbeddingTenantCapDeps,
 } from "./infrastructure/retrying-embedding.port.js";
 import {
   VersionedEmbeddingPort,
@@ -33,6 +34,8 @@ import {
 /** Neutral limiter shared by both decorators (process-local, per-key state). */
 export const LLM_RATE_LIMITER = Symbol("LLM_RATE_LIMITER");
 export const LLM_TENANT_QUOTA = Symbol("LLM_TENANT_QUOTA");
+/** The daily AI budget of chat and embeddings together; null on a self-hosted server. PrismaService is global. */
+export const AI_BUDGET = Symbol("AI_BUDGET");
 /**
  * The OpenRouter embedding adapter as its own provider so Nest runs its
  * canary lifecycle (OnModuleInit/OnModuleDestroy). null on the direct path.
@@ -73,7 +76,12 @@ export const OPENROUTER_EMBEDDING_ADAPTER = Symbol("OPENROUTER_EMBEDDING_ADAPTER
       inject: [LLM_CONFIG],
     },
     {
-      // The chosen adapter is wrapped by LimitedLlmPort (cap, quota, limiter,
+      provide: AI_BUDGET,
+      useFactory: (llm: LlmConfig, prisma: PrismaService): AiBudget | null => (llm.aiBudget ? new AiBudget(prisma, llm.aiBudget) : null),
+      inject: [LLM_CONFIG, PrismaService],
+    },
+    {
+      // The chosen adapter is wrapped by LimitedLlmPort (quota, limiter, budget,
       // one retry). The direct Gemini adapter keeps its own internal limiter
       // (AC-05 parity), so direct calls are limited twice: the neutral
       // defaults are generous so the internal one stays the binding limit.
@@ -85,13 +93,8 @@ export const OPENROUTER_EMBEDDING_ADAPTER = Symbol("OPENROUTER_EMBEDDING_ADAPTER
         alerts: LlmGatewayAlerts,
         limiter: RateLimiter,
         quota: TenantQuota,
+        budget: AiBudget | null,
       ): LlmPort => {
-        if (llm.chatProvider === "openrouter" && llm.limits.dailySpendCapUsd === 0) {
-          // Name only, never a value.
-          new Logger("LlmGateway").warn(
-            "LLM_TENANT_DAILY_SPEND_CAP_USD is 0: the per-tenant daily spend cap is disabled while chat runs on OpenRouter",
-          );
-        }
         const adapter: LlmPort =
           llm.chatProvider === "openrouter" && llm.openrouter
             ? new OpenRouterLlmAdapter(llm.openrouter, alerts)
@@ -99,8 +102,7 @@ export const OPENROUTER_EMBEDDING_ADAPTER = Symbol("OPENROUTER_EMBEDDING_ADAPTER
         return new LimitedLlmPort(adapter, {
           limiter,
           quota,
-          cap: new DailySpendCap(llm.limits.dailySpendCapUsd),
-          alerts,
+          budget: budget ?? undefined,
           retryAfterMs: llm.limits.retryAfterMs,
           holdBoundMs: llm.limits.holdBoundMs,
         });
@@ -112,6 +114,7 @@ export const OPENROUTER_EMBEDDING_ADAPTER = Symbol("OPENROUTER_EMBEDDING_ADAPTER
         LLM_GATEWAY_ALERTS,
         LLM_RATE_LIMITER,
         LLM_TENANT_QUOTA,
+        AI_BUDGET,
       ],
     },
     GeminiEmbeddingAdapter,
@@ -140,19 +143,14 @@ export const OPENROUTER_EMBEDDING_ADAPTER = Symbol("OPENROUTER_EMBEDDING_ADAPTER
         openrouter: OpenRouterEmbeddingAdapter | null,
         limiter: RateLimiter,
         quota: TenantQuota,
+        budget: AiBudget | null,
       ): EmbeddingPort => {
-        // One cap shared by v1 and v2: a tenant's day is measured once (BR-03).
-        const tenantCap: EmbeddingTenantCapDeps = {
-          cap: new DailySpendCap(llm.limits.embeddingTenantDailyTokenCap),
-          capTokens: llm.limits.embeddingTenantDailyTokenCap,
-          mode: llm.limits.embeddingTenantCapMode,
-        };
         const v1 = new RetryingEmbeddingPort(
           new LimitedEmbeddingPort(openrouter ?? gemini, {
             limiter,
             quota,
             retryAfterMs: llm.limits.retryAfterMs,
-            tenantCap,
+            budget: budget ?? undefined,
           }),
           {
             boundMs: llm.limits.embeddingBoundMs,
@@ -160,7 +158,7 @@ export const OPENROUTER_EMBEDDING_ADAPTER = Symbol("OPENROUTER_EMBEDDING_ADAPTER
           },
         );
         // Never falls back across versions (D-04): v2 off means v2 requests fail.
-        return new VersionedEmbeddingPort(v1, buildEmbeddingV2Port(llm, { limiter, quota, tenantCap }));
+        return new VersionedEmbeddingPort(v1, buildEmbeddingV2Port(llm, { limiter, quota, budget: budget ?? undefined }));
       },
       inject: [
         LLM_CONFIG,
@@ -168,6 +166,7 @@ export const OPENROUTER_EMBEDDING_ADAPTER = Symbol("OPENROUTER_EMBEDDING_ADAPTER
         OPENROUTER_EMBEDDING_ADAPTER,
         LLM_RATE_LIMITER,
         LLM_TENANT_QUOTA,
+        AI_BUDGET,
       ],
     },
   ],

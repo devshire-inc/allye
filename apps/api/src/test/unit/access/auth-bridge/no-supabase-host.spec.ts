@@ -479,7 +479,7 @@ describe('login, MFA and OAuth responses (AC-18, BR-01, BR-07)', () => {
       const withoutHop = (text: string) => text.split(start.headers.location).join('<provider-hop>');
       expect(findLeaks(withoutHop(serialize({ ...start.headers, location: undefined }) + start.text), hostNeedles())).toEqual([]);
       const cookie = (start.headers['set-cookie'] as unknown as string[])[0];
-      expect(cookie).toMatch(/^ob_state=/);
+      expect(cookie).toMatch(/^__Host-ob_state=/);
       expect(cookie).toMatch(/HttpOnly/i);
 
       const callback = await request(server).get('/api/auth/oauth/callback').query({ code: 'provider-auth-code' }).set('Cookie', cookie.split(';')[0]);

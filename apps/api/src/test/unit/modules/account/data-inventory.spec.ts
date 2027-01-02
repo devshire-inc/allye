@@ -20,6 +20,7 @@ import {
   INVENTORY_CLASSES,
   type InventoryEntry,
 } from "../../../../modules/account/data-inventory.js";
+import { tenantWhere } from "../../../../modules/account/account-export.service.js";
 
 interface ParsedColumn {
   field: string;
@@ -221,6 +222,12 @@ model Note {
     const push = by("LivePushSubscription");
     expect([push.table, push.class, push.scope]).toEqual(["live_push_subscriptions", "delete", "user"]);
     expect(push.secretColumns).toEqual(expect.arrayContaining(["endpoint", "keys"]));
+  });
+
+  it("ALY-377: the daily AI use of an organization is deleted with it, and the shared rows are not", () => {
+    const entry = getInventory().find((e) => e.model === "AiUsageDaily");
+    expect([entry?.table, entry?.class, entry?.scope]).toEqual(["ai_usage_daily", "delete", "tenant"]);
+    expect(tenantWhere("AiUsageDaily", { userId: "u", tenantIds: ["t1", "t2"] })).toEqual({ scope: { in: ["t1", "t2"] } });
   });
 
   it("keeps the registry well formed", () => {

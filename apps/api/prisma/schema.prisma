@@ -2750,3 +2750,14 @@ model EndedSession {
   @@id([user_id, auth_time])
   @@map("ended_sessions")
 }
+
+/// ALY-377 (D-51): estimated AI tokens of one day (UTC). scope is a tenant id, or "free" / "free_new" for the free
+/// organizations together, so it has no relation. Row level security is maintained by db/migrations.
+model AiUsageDaily {
+  day    DateTime @db.Date
+  scope  String
+  tokens BigInt   @default(0)
+
+  @@id([day, scope])
+  @@map("ai_usage_daily")
+}

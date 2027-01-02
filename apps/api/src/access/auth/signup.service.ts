@@ -39,7 +39,7 @@ import { ClientModule, ModuleAction } from "@prisma/client";
 const SIGNUP_NEUTRAL_MESSAGE = "Check your email to verify your account";
 const RESEND_NEUTRAL_MESSAGE = "Verification email sent";
 const SIGNUP_CLOSED_CODE = "SIGNUP_CLOSED";
-const SIGNUP_CLOSED_MESSAGE = "Sign up is closed. Join the waitlist to get access when it reopens.";
+const SIGNUP_CLOSED_MESSAGE = "Sign up is closed.";
 
 /**
  * 📝 SIGNUP SERVICE

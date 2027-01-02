@@ -77,6 +77,8 @@ export interface EmbeddingTarget {
 /** What makes a dirty page "held" (ALY-48 AC-03, C5): the target and the per-tenant daily budget. */
 export interface HeldSpec extends EmbeddingTarget {
   budget: number;
+  /** Tenants whose embedding calls are refused for longer than a tick (ALY-377 AC-11). */
+  pausedTenants?: readonly string[];
 }
 
 export interface ChunkToEmbed {
@@ -133,8 +135,8 @@ function chunkNeedsEmbedding(t: EmbeddingTarget): Prisma.Sql {
 }
 
 /**
- * Page alias `p`: the tenant reached its daily budget today, the chunks are at the page revision and
- * still need embedding, AND either
+ * Page alias `p`: the tenant reached its daily budget today (or is in `pausedTenants`), the chunks are at
+ * the page revision and still need embedding, AND either
  * - attempts = 0 and the chunk write already ran for the CURRENT mark (`index_last_attempt_at =
  *   index_dirty_at`: while attempts are 0 the backoff ignores that column, and the sweeper stamps it
  *   with the mark it wrote for, `markChunksWritten`); a newer mark (edit, rename or move cascade, which
@@ -153,10 +155,12 @@ function chunkNeedsEmbedding(t: EmbeddingTarget): Prisma.Sql {
  * comparisons NULL, and `NOT NULL` would drop it from the candidates and from the oldest age.
  */
 function heldPage(h: HeldSpec, maxAttempts: number): Prisma.Sql {
-  return Prisma.sql`COALESCE((p.deleted_at IS NULL
-    AND EXISTS (SELECT 1 FROM kb_tenant_settings s
+  const spent = Prisma.sql`EXISTS (SELECT 1 FROM kb_tenant_settings s
                  WHERE s.tenant_id = p.tenant_id AND s.embeddings_enabled = true
-                   AND s.embed_day = ${UTC_TODAY} AND s.embed_chunks_day >= ${h.budget}::int)
+                   AND s.embed_day = ${UTC_TODAY} AND s.embed_chunks_day >= ${h.budget}::int)`;
+  const blocked = h.pausedTenants?.length ? Prisma.sql`(${spent} OR p.tenant_id = ANY(${[...h.pausedTenants]}::text[]))` : spent;
+  return Prisma.sql`COALESCE((p.deleted_at IS NULL
+    AND ${blocked}
     AND ((p.index_attempts = 0 AND p.index_last_attempt_at = p.index_dirty_at)
          OR (p.index_attempts > 0 AND p.index_attempts < ${maxAttempts}::int)
              AND (EXTRACT(MILLISECONDS FROM p.index_last_attempt_at)::int % 1000) = ${Prisma.raw(String(EMBED_FAILURE_MS))})

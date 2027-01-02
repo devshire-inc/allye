@@ -6,11 +6,10 @@ export class AskCodeDto {
   @IsEmail({}, { message: 'Email must be a valid format' })
   email!: string;
 
-  @ApiPropertyOptional({ description: 'Reserved for the human check; ignored' })
+  /** Checked in ChallengeService, so every token that proves nothing gets the same CHALLENGE_FAILED. */
+  @ApiPropertyOptional({ type: String, description: 'Token of the human check of GET /auth/challenge; ignored where there is none' })
   @IsOptional()
-  @IsString()
-  @MaxLength(4096)
-  challengeToken?: string;
+  challengeToken?: unknown;
 }
 
 /** Shape is checked in the service, so every code that is not right gets the same CODE_INVALID. */

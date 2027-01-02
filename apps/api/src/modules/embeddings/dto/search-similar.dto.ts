@@ -76,6 +76,6 @@ export class SearchSimilarResponseDto {
   @ApiProperty({ description: 'Content preview' })
   content!: string
 
-  @ApiProperty({ description: 'Similarity score (0.0 to 1.0)' })
+  @ApiProperty({ description: 'Similarity score (0.0 to 1.0); 0 for a text search result' })
   similarity!: number
 }

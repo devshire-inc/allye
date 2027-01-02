@@ -6,6 +6,7 @@
  * Error messages name variables, never values (the API key must not leak).
  */
 import * as path from "node:path";
+import { parseDeploymentMode } from "../../config/deployment.js";
 import type { EmbeddingVersion } from "./ports/embedding.port.js";
 import {
   AttestationError,
@@ -75,22 +76,6 @@ export interface LlmGatewayLimits {
    * indexing); none is left untenanted by design.
    */
   tenantMaxShare: number;
-  /**
-   * Per-tenant daily spend cap in USD (UTC day); 0 disables it (default: a USD
-   * amount is a product decision; a boot WARN is logged when OpenRouter runs
-   * without one). Soft: counted on success only, in memory.
-   */
-  dailySpendCapUsd: number;
-  /**
-   * Per-tenant daily embeddings cap in ESTIMATED tokens (input chars / 4), UTC
-   * day, 0 disables it (ALY-223.5, D-03). Process-local like the other guards.
-   */
-  embeddingTenantDailyTokenCap: number;
-  /**
-   * `log` (default): every request is processed and would-be rejections are
-   * logged. `enforce`: interactive callers get 429, background callers defer.
-   */
-  embeddingTenantCapMode: "log" | "enforce";
   /** Total bound for one embedding call incl. retries when the caller sets none (D-37). */
   embeddingBoundMs: number;
   /** Same, for embedDocuments batches (the adapter had no timeout there before). */
@@ -111,14 +96,28 @@ export interface LlmGatewayLimits {
   holdBoundMs: number;
 }
 
+/** Estimated tokens of one UTC day. */
+export interface AiBudgetLimits {
+  free: number;
+  /** A free organization in its first 7 days. */
+  freeNew: number;
+  /** All free organizations together. */
+  freeTotal: number;
+  /** A paying organization, for each active or invited person. */
+  perPerson: number;
+}
+
+export interface AiBudgetConfig {
+  mode: "count" | "enforce";
+  /** Null only in "count", when the numbers are not decided yet. */
+  limits: AiBudgetLimits | null;
+}
+
 export const DEFAULT_GATEWAY_LIMITS: LlmGatewayLimits = {
   maxConcurrent: 32,
   maxQueue: 64,
   retryAfterMs: 1000,
   tenantMaxShare: 0.5,
-  dailySpendCapUsd: 0,
-  embeddingTenantDailyTokenCap: 2_000_000,
-  embeddingTenantCapMode: "log",
   embeddingBoundMs: 8000,
   embeddingBatchBoundMs: 120000,
   embeddingV2PreflipBoundMs: 3000,
@@ -171,6 +170,8 @@ export interface LlmConfig {
    * "v1" unless EMBEDDING_ACTIVE_VERSION=v2; changes only through deploy config.
    */
   embeddingActiveVersion: EmbeddingVersion;
+  /** Null on a self-hosted server (ALY-377 AC-14). */
+  aiBudget: AiBudgetConfig | null;
 }
 
 export interface LoadLlmConfigOptions {
@@ -293,11 +294,35 @@ function num(
   return n;
 }
 
-function capMode(env: NodeJS.ProcessEnv): "log" | "enforce" {
-  const v = optional(env, "EMBEDDINGS_TENANT_CAP_MODE");
-  if (v === undefined) return DEFAULT_GATEWAY_LIMITS.embeddingTenantCapMode;
-  if (v === "log" || v === "enforce") return v;
-  throw new LlmConfigError('EMBEDDINGS_TENANT_CAP_MODE must be "log" or "enforce"');
+/**
+ * AI_BUDGET_MODE: "count" (default) only counts, "enforce" also refuses. A self-hosted server has no budget. The numbers have
+ * no default: they are set on the server.
+ */
+function parseAiBudget(env: NodeJS.ProcessEnv): AiBudgetConfig | null {
+  const mode = optional(env, "AI_BUDGET_MODE") ?? "count";
+  if (mode !== "count" && mode !== "enforce") throw new LlmConfigError('AI_BUDGET_MODE must be "count" or "enforce"');
+  if (parseDeploymentMode(env.ALLYE_DEPLOYMENT) === "self_hosted") return null;
+  const limits = {
+    free: budgetLimit(env, "AI_BUDGET_DAILY_FREE"),
+    freeNew: budgetLimit(env, "AI_BUDGET_DAILY_FREE_NEW"),
+    freeTotal: budgetLimit(env, "AI_BUDGET_DAILY_FREE_TOTAL"),
+    perPerson: budgetLimit(env, "AI_BUDGET_DAILY_PER_PERSON"),
+  };
+  const missing = Object.values(limits).filter((limit) => limit === undefined).length;
+  if (missing > 0 && (mode === "enforce" || missing < 4)) {
+    throw new LlmConfigError("AI_BUDGET_DAILY_FREE, AI_BUDGET_DAILY_FREE_NEW, AI_BUDGET_DAILY_FREE_TOTAL and AI_BUDGET_DAILY_PER_PERSON are required together");
+  }
+  // Same reading as SmartMemoryService: everything except "false" turns it on
+  const rerank = env["RERANK_ENABLED"];
+  if (mode === "enforce" && rerank !== undefined && rerank.toLowerCase() !== "false") {
+    throw new LlmConfigError("AI_BUDGET_MODE=enforce needs RERANK_ENABLED=false, because its use is not counted");
+  }
+  return { mode, limits: missing > 0 ? null : (limits as AiBudgetLimits) };
+}
+
+function budgetLimit(env: NodeJS.ProcessEnv, name: string): number | undefined {
+  const limit = num(env, name, -1, { min: 0, max: 1_000_000_000_000, int: true });
+  return limit < 0 ? undefined : limit;
 }
 
 function parseLimits(env: NodeJS.ProcessEnv): LlmGatewayLimits {
@@ -324,14 +349,6 @@ function parseLimits(env: NodeJS.ProcessEnv): LlmGatewayLimits {
     maxQueue: num(env, "LLM_LIMITER_MAX_QUEUE", d.maxQueue, { min: 0, max: 10_000, int: true }),
     retryAfterMs: num(env, "LLM_LIMITER_RETRY_AFTER_MS", d.retryAfterMs, { min: 1, max: 60_000, int: true }),
     tenantMaxShare: num(env, "LLM_TENANT_MAX_SHARE", d.tenantMaxShare, { min: 0, max: 1, minExclusive: true }),
-    dailySpendCapUsd: num(env, "LLM_TENANT_DAILY_SPEND_CAP_USD", d.dailySpendCapUsd, { min: 0, max: 1_000_000 }),
-    embeddingTenantDailyTokenCap: num(
-      env,
-      "EMBEDDINGS_TENANT_DAILY_TOKEN_CAP",
-      d.embeddingTenantDailyTokenCap,
-      { min: 0, max: 1_000_000_000_000, int: true },
-    ),
-    embeddingTenantCapMode: capMode(env),
     embeddingBoundMs,
     embeddingBatchBoundMs: num(env, "EMBEDDING_BATCH_BOUND_MS", d.embeddingBatchBoundMs, {
       min: 1,
@@ -498,6 +515,7 @@ export function loadLlmConfig(
   const chatProvider = flag(env, "LLM_CHAT_PROVIDER");
   const embeddingProvider = flag(env, "EMBEDDING_PROVIDER");
   const limits = parseLimits(env);
+  const aiBudget = parseAiBudget(env);
   // `direct` never touches the attestation record or its variables (AC-17).
   const embeddingGateway =
     embeddingProvider === "openrouter" ? parseEmbeddingGateway(env, opts) : null;
@@ -513,6 +531,7 @@ export function loadLlmConfig(
       embeddingGateway,
       embeddingV2,
       embeddingActiveVersion,
+      aiBudget,
     };
   }
   const apiKey = required(env, "OPENROUTER_API_KEY");
@@ -532,6 +551,7 @@ export function loadLlmConfig(
     embeddingGateway,
     embeddingV2,
     embeddingActiveVersion,
+    aiBudget,
     openrouter: {
       apiKey,
       baseUrl: OPENROUTER_BASE_URL,
