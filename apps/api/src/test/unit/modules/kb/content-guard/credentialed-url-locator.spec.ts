@@ -16,8 +16,8 @@
  * hold `?`, `#`, quotes, a backtick and `<` (the window): a password starting with a digit or `/` reads as a port and never does,
  * a later `/` (a path) closes the window, at most 256 characters, ending at `@` and a letter or digit of
  * any script, `[` or `%`. A quote that closes the text around the URL ends it, and so does raw
- * whitespace (RFC 3986 percent-encodes it); `%20` and `%22` are ordinary password characters. The known limits are pinned below
- * ("known D-05 limits"). The rendered passes of `scanSecrets` (Markdown escapes, character references;
+ * whitespace (RFC 3986 percent-encodes it); `%20` and `%22` are ordinary password characters. The boundaries are pinned below
+ * ("URL boundaries, pinned"). The rendered passes of `scanSecrets` (Markdown escapes, character references;
  * the ALY-54.6 hand-off) are located by `locateCredentialedUrlsAsRendered`, mapped back to exact raw
  * spans; escaped forms are tested here inline, never in the shared table (P and the raw locator never
  * see them).
@@ -25,8 +25,8 @@
  * Fixture fields: `credentialed` is the TS guard verdict (raw or joiner-stripped, as `scanSecrets`).
  * `sqlConservative: true` (absent elsewhere) marks the shapes where the D-23 SQL predicate P is a
  * deliberate superset of the TS guard: TS says false and the locator finds nothing, while the SQL test
- * of ALY-62.4 asserts P = true. `sqlMisses: true` (absent elsewhere) marks the AC-12 shapes (D-05) the
- * guard rejects and the immutable P of 202610141300 does not match: TS says true, P false. On every
+ * of ALY-62.4 asserts P = true. `tsOnly: true` (absent elsewhere) marks the cases covered by the TS guard
+ * (AC-12, D-05), not by the immutable P of 202610141300: TS says true, P false. On every
  * other case TS, locator and P agree.
  */
 import * as fs from "fs";
@@ -46,7 +46,7 @@ interface FixtureCase {
   text: string;
   credentialed: boolean;
   sqlConservative?: boolean;
-  sqlMisses?: boolean;
+  tsOnly?: boolean;
 }
 
 const FIXTURE = path.resolve(__dirname, "../../../../fixtures/secrets/credentialed-url-cases.json");
@@ -201,9 +201,9 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
     for (const c of CASES.filter((x) => x.sqlConservative !== true)) expect(c.sqlConservative ?? false).toBe(false);
   });
 
-  it("sqlMisses cases (AC-12): the TS guard rejects them and the locator finds them, while P does not match", () => {
-    const misses = CASES.filter((c) => c.sqlMisses === true);
-    expect(misses.map((c) => c.id).sort()).toEqual([
+  it("cases covered by the TS guard (tsOnly, AC-12): the guard rejects them and the locator finds them", () => {
+    const tsOnly = CASES.filter((c) => c.tsOnly === true);
+    expect(tsOnly.map((c) => c.id).sort()).toEqual([
       "backtick-in-password",
       "digit-before-separator",
       "double-quote-in-password",
@@ -216,17 +216,18 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
       "query-and-fragment-in-password",
       "query-starts-password",
       "query-terminator-in-password",
+      "quote-in-password-inside-outer-quote",
       "quote-starts-password",
       "quoted-url-with-quote-in-password",
       "single-quote-in-password",
     ]);
-    for (const c of misses) {
+    for (const c of tsOnly) {
       expect(c.credentialed).toBe(true);
       expect(c.sqlConservative ?? false).toBe(false);
       expect(scanSecrets(c.text)).toEqual({ rule: "secret.credentialed_url" });
       expect(allSpans(c.text).length).toBeGreaterThan(0);
     }
-    for (const c of CASES.filter((x) => x.sqlMisses !== true)) expect(c.sqlMisses ?? false).toBe(false);
+    for (const c of CASES.filter((x) => x.tsOnly !== true)) expect(c.tsOnly ?? false).toBe(false);
   });
 
   it("the markers match P read from the migration (a local JS mirror of the CI-only SQL check of ALY-62.4)", () => {
@@ -236,7 +237,7 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
     const mismatches: string[] = [];
     for (const c of CASES) {
       const hit = p.test(c.text) || p.test(c.text.replace(JOINERS, ""));
-      const expected = c.sqlConservative ? true : c.sqlMisses ? false : c.credentialed;
+      const expected = c.sqlConservative ? true : c.tsOnly ? false : c.credentialed;
       if (hit !== expected) mismatches.push(`${c.id}: P=${hit}, expected ${expected}`);
     }
     expect(mismatches).toEqual([]);
@@ -313,13 +314,13 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
       expect(hasCredentialedUrl("https://user:pw@")).toBe(true);
     });
 
-    describe("known D-05 limits, pinned", () => {
+    describe("URL boundaries, pinned", () => {
       it.each([
         // an empty port before a query reads exactly like a password starting with ? (D-05 lets it start with ? or #)
         ["an empty port before a query holding an @", "https://host.example:?x=a@b.example"],
         // `PORT` is no port (a letter follows the colon), so `PORT?user=a` reads as a password holding ?
         ["a placeholder port before a query holding an email", "http://localhost:PORT?user=a@b.example"],
-      ])("accepted false positive (fail-closed): %s", (_name, text) => {
+      ])("read as a password: %s", (_name, text) => {
         expect(scanSecrets(text)).toEqual({ rule: "secret.credentialed_url" });
       });
 
@@ -328,10 +329,10 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
         ["a password starting with a digit, then a ?", "https://u:1p?w@h.example"],
         // a / right after the colon is an empty port: `host:/api?e=a@b`
         ["a password starting with /, then a ?", "https://u:/p?w@h.example"],
-        // a / later in the password closes the window (the price of `HOST:PORT/api?e=a@b`)
+        // a / later in the password reads as a path and closes the window: `HOST:PORT/api?e=a@b`
         ["a / then a # in the password", "https://u:p/w#x@h.example"],
         ["a / then a ? in the password", "https://u:p/w?x@h.example"],
-      ])("accepted miss: %s", (_name, text) => {
+      ])("not read as a password: %s", (_name, text) => {
         expect(scanSecrets(text)).toBeNull();
         expect(allSpans(text)).toEqual([]);
       });
@@ -340,14 +341,14 @@ describe("credentialed-URL locator (AC-10, D-23)", () => {
         expect(scanSecrets("see https://example.com:8080 and mail a@b.example")).toBeNull();
         expect(scanSecrets("see https://example.com/a:b and mail a@b.example")).toBeNull();
         expect(scanSecrets("see https://example.com and mail a@b.example")).toBeNull();
-        // false positives of the first AC-12 rule (raw spaces in a password), gone with the amendment
+        // a raw space ends the URL
         expect(scanSecrets("see https://example.com:abc and mail a@b.example")).toBeNull();
         expect(scanSecrets("Open http://localhost:PORT and log in with admin@example.com")).toBeNull();
       });
     });
 
     it("the AC-12 positives are rejected without echoing the value", () => {
-      for (const c of CASES.filter((x) => x.sqlMisses === true)) {
+      for (const c of CASES.filter((x) => x.tsOnly === true)) {
         const verdict = scanSecrets(c.text);
         expect(verdict).toEqual({ rule: "secret.credentialed_url" });
         expect(JSON.stringify(verdict)).not.toContain(c.text.slice(c.text.indexOf("://") + 3, c.text.indexOf("@")));

@@ -217,18 +217,25 @@ function isLetterOrDigit(text: string, at: number): boolean {
   return code < 0x80 ? isAlnum(code) : HOST_LETTER.test(String.fromCodePoint(code));
 }
 
+/** Whether the code point that ends just before `end` is a letter or digit of any script. */
+function endsWithLetterOrDigit(text: string, end: number): boolean {
+  const low = text.charCodeAt(end - 1);
+  return isLetterOrDigit(text, low >= 0xdc00 && low <= 0xdfff ? end - 2 : end - 1);
+}
+
 /** A quote, punctuation of a list or an object, then the quote that opens the next string: `","`, `":"`, `"},{"`. */
 const BETWEEN_STRINGS = /["'`][\\,;:=|(){}[\]]{1,8}["'`]/y;
 
 /**
  * Whether the delimiter at `at`, inside a password, closes the text around the URL instead: a quote
  * between two strings, the quote written right before the scheme (`opener`) unless a letter, a digit or
- * `@` follows it, that same quote right after the colon (`"https://host:"`), or the start of an HTML
- * comment. Bounded work.
+ * `@` follows it, that same quote right after the colon (`"https://host:"`), a quote right after the
+ * colon around a shell variable (`user:"$PASS"@host`), or the start of an HTML comment. Bounded work.
  */
 function closesUrl(text: string, at: number, opener: number, startsPassword: boolean): boolean {
   const code = text.charCodeAt(at);
   if (code === 60) return text.startsWith("<!--", at);
+  if (startsPassword && text.charCodeAt(at + 1) === 36) return true;
   BETWEEN_STRINGS.lastIndex = at;
   if (BETWEEN_STRINGS.test(text)) return true;
   return code === opener && (startsPassword || (text.charCodeAt(at + 1) !== 64 && !isLetterOrDigit(text, at + 1)));
@@ -238,11 +245,14 @@ const ADDRESS_HOST = /[A-Za-z0-9_.-]{1,253}/y;
 
 /**
  * Whether the `@` at `at` belongs to an address enclosed on its own after a URL (`<me@host.example>`,
- * `"me@host.example"`): `delimiter`, the last one before the `@`, does not open the URL itself, and its
- * counterpart comes right after the host. Bounded work.
+ * `"me@host.example"`): the delimiter at `delimiterAt`, the last one before the `@`, does not open the
+ * URL itself, its counterpart comes right after the host, and a quote does not follow a letter or a
+ * digit (`p"w` is one password). Bounded work.
  */
-function isEnclosedAddress(text: string, at: number, delimiter: number, opener: number): boolean {
-  if (delimiter < 0 || delimiter === opener) return false;
+function isEnclosedAddress(text: string, at: number, delimiterAt: number, opener: number): boolean {
+  if (delimiterAt < 0) return false;
+  const delimiter = text.charCodeAt(delimiterAt);
+  if (delimiter === opener || (delimiter !== 60 && endsWithLetterOrDigit(text, delimiterAt))) return false;
   ADDRESS_HOST.lastIndex = at + 1;
   return ADDRESS_HOST.test(text) && text.charCodeAt(ADDRESS_HOST.lastIndex) === (delimiter === 60 ? 62 : delimiter);
 }
@@ -283,11 +293,11 @@ function scanCredentialedUrls(text: string, limit: number): KbTextSpan[] {
   let windowOk = false; // the D-05 characters may come (decided by the first password character, closed by "/")
   let windowed = false; // the password holds one of them (D-05 window and host rules)
   let opener = -1; // the character right before the latest scheme (NaN at the start of the text)
-  let delimiter = -1; // the last delimiter the password holds
+  let delimiterAt = -1; // index of the last delimiter the password holds
   let floor = 0; // end of the previous span: a span never reaches back into it
   for (let i = 0; i < text.length; i += 1) {
     const c = text.charCodeAt(i);
-    if (c === 58 && text.charCodeAt(i + 1) === 47 && text.charCodeAt(i + 2) === 47 && opensScheme(text.charCodeAt(i - 1), afterScheme >= 0 && colon >= 0 && delimiter < 0)) {
+    if (c === 58 && text.charCodeAt(i + 1) === 47 && text.charCodeAt(i + 2) === 47 && opensScheme(text.charCodeAt(i - 1), afterScheme >= 0 && colon >= 0 && delimiterAt < 0)) {
       // the runs walked back over are disjoint (each ends at its own "://"): linear in total
       let schemeStart = i;
       while (schemeStart > floor && isSchemeChar(text.charCodeAt(schemeStart - 1))) schemeStart -= 1;
@@ -298,7 +308,7 @@ function scanCredentialedUrls(text: string, limit: number): KbTextSpan[] {
       digitsOnly = false;
       windowOk = false;
       windowed = false;
-      delimiter = -1;
+      delimiterAt = -1;
       i += 2;
       continue;
     }
@@ -308,7 +318,7 @@ function scanCredentialedUrls(text: string, limit: number): KbTextSpan[] {
       else if (c === 47) windowOk = false;
       if (windowOk && isWindowChar(c) && i - colon <= PASSWORD_WINDOW && !(isDelimiter(c) && closesUrl(text, i, opener, i === colon + 1))) {
         windowed = true;
-        if (isDelimiter(c)) delimiter = c;
+        if (isDelimiter(c)) delimiterAt = i;
         digitsOnly = false;
         continue;
       }
@@ -326,7 +336,7 @@ function scanCredentialedUrls(text: string, limit: number): KbTextSpan[] {
       colon = i;
       digitsOnly = true;
     } else if (c === 64) {
-      const passwordEnds = !windowed || (i - colon - 1 <= PASSWORD_WINDOW && isHostStart(text, i + 1) && !isEnclosedAddress(text, i, delimiter, opener));
+      const passwordEnds = !windowed || (i - colon - 1 <= PASSWORD_WINDOW && isHostStart(text, i + 1) && !isEnclosedAddress(text, i, delimiterAt, opener));
       if (colon >= 0 && i > colon + 1 && passwordEnds) {
         let end = i + 1;
         while (end < text.length && !isUrlTerminator(text.charCodeAt(end))) end += 1;
