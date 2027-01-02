@@ -389,6 +389,13 @@ describe("AC-05 (ALY-273.1): appShellKey finds the one AppShell chunk of the man
     expect(() => appShellKey(manifest)).toThrow(/AppShell/);
   });
 
+  it("ignores a chunk named AppShell whose src is another module", () => {
+    const manifest = withoutSrc();
+    manifest["src/other/AppShell.tsx"] = { file: "assets/AppShell-other.js", name: "AppShell", src: "src/other/AppShell.tsx" };
+    manifest["index.html"] = { ...manifest["index.html"], dynamicImports: ["_AppShell-abc.js", "src/other/AppShell.tsx"] };
+    expect(appShellKey(manifest)).toBe("_AppShell-abc.js");
+  });
+
   it("throws when two chunks without a src are named AppShell", () => {
     const manifest = withoutSrc();
     manifest["_AppShell-def.js"] = { ...manifest["_AppShell-abc.js"], file: "assets/AppShell-dup.js" };

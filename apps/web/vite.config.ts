@@ -69,6 +69,8 @@ export default defineConfig(({ mode }) => ({
     // scripts/check-bundle.mjs assertNoLiveDemo() enforces its absence from dist/.
     // dist/.vite/manifest.json: scripts/check-bundle.mjs measures the initial JS from it (D-09)
     manifest: true,
+    // The licence and copyright comments of the bundled packages stay in the shipped files; Vite 8 drops them by default.
+    rolldownOptions: { output: { comments: { legal: true } } },
   },
   server: {
     // This computer only.
