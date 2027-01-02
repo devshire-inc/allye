@@ -51,6 +51,13 @@ it('gives only the scopes that both the token and the grant have', async () => {
   expect(api.headers.at(-1)).toMatchObject({ authorization: 'Bearer a', 'x-allye-grant-id': 'grant-1' });
 });
 
+it('records an answer that is not a grant', async () => {
+  const count = (): number => unavailableCounts().get('transport_grant grant_response_invalid') ?? 0;
+  const before = count();
+  await expect(confirm({ body: { data: { ...GRANT, scopes: 'mcp:tools' } } })).rejects.toMatchObject({ status: 503 });
+  expect(count()).toBe(before + 1);
+});
+
 it('reads the time zone of the end', async () => {
   const at = (milliseconds: number): string => new Date(Date.now() + milliseconds + 7_200_000).toISOString().replace('Z', '+02:00');
   await expect(confirm({ body: { data: { ...GRANT, expires_at: at(60_000) } } })).resolves.toEqual(['mcp:tools']);

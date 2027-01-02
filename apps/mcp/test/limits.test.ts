@@ -3,7 +3,7 @@ import { AllyeApi } from '../src/api/client.ts';
 import type { RequestContext, Tool } from '../src/server.ts';
 import { TOOLS } from '../src/tools/index.ts';
 
-// A limit of a text counts characters as Python does: an emoji is one, although JavaScript counts two units.
+// A limit of a text counts characters: an emoji is one, although JavaScript counts two units.
 
 const caller = { kind: 'token', token: 'invented-token' } as const;
 const context: RequestContext = {

@@ -15,7 +15,6 @@ A project management product for people and coding agents: projects, specs, task
 | `apps/mobile` | Placeholder, not configured yet. |
 | [`apps/api`](apps/api/README.md) | The API: NestJS, Prisma, PostgreSQL. |
 | [`apps/mcp`](apps/mcp/README.md) | The MCP server that connects coding agents to Allye: TypeScript, over HTTP or stdio. |
-| [`apps/mcp-py`](apps/mcp-py/README.md) | The former Python MCP server, to be deleted. |
 | `.github/workflows` | The checks of a pull request, the deploys and the desktop build. |
 
 ## Requirements
@@ -23,7 +22,7 @@ A project management product for people and coding agents: projects, specs, task
 - **Node** in the version of [`.node-version`](.node-version) and **Bun** in the version of `packageManager` in
   [`package.json`](package.json). With [mise](https://mise.jdx.dev), `mise install` in this folder gets both. Bun installs the
   packages and starts the scripts, Node runs the programs. npm, pnpm and yarn do not work here.
-- PostgreSQL with pgvector for the API, and **Python 3.10 or later** for `apps/mcp-py`.
+- PostgreSQL with pgvector for the API.
 
 ## Commands
 

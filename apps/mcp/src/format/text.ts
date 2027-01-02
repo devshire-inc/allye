@@ -4,7 +4,7 @@ import type { ToolResult } from '../server.ts';
 /** A refusal that the tool explains itself: the client shows it as an error. */
 export const errorResult = (text: string): ToolResult => ({ text, isError: true });
 
-/** `value` as Python shows a text, such as `'a\nb'` on one line. The recorded answers quote people's input this way. */
+/** `value` quoted in one line, such as `'a\nb'` on one line. The recorded answers quote people's input this way. */
 export function quoted(value: string): string {
   const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
   const named: Readonly<Record<string, string>> = { '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t', [quote]: `\\${quote}` };
@@ -18,7 +18,7 @@ export function quoted(value: string): string {
   return `${quote}${inner.join('')}${quote}`;
 }
 
-/** The first `count` characters. An emoji is one character, as in the Python server. */
+/** The first `count` characters. An emoji is one character. */
 export const firstCharacters = (text: string, count: number): string => [...text].slice(0, count).join('');
 
 /**

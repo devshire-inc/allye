@@ -19,7 +19,7 @@ import { meaningOf } from './support/schema.ts';
 import { httpSettings } from './support/settings.ts';
 import { KEY_SET, makeToken, type TokenChanges } from './support/sign-in.ts';
 
-/** The contract that the Python server recorded. It decides what is right. */
+/** The recorded contract. It decides what is right. */
 const load = (name: string) => JSON.parse(readFileSync(new URL(`../contract/${name}.json`, import.meta.url), 'utf8'));
 
 interface Upstream {
@@ -262,7 +262,7 @@ describe('HTTP exchanges', () => {
   }
 });
 
-it('calls the same routes of the API as the Python server', () => {
+it('calls the same routes of the API as the recorded calls', () => {
   const recorded = [...calls.calls, ...calls.messages].flatMap(({ api: made }) => made.map(({ request }) => request));
   const matches = (route: string, { method, path }: ApiCall): boolean => {
     const [routeMethod, template = ''] = route.split(' ');

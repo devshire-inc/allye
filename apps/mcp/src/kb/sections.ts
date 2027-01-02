@@ -8,7 +8,7 @@ export const OUTLINE_BUDGET = 8_000;
 
 const HEADING = /^ {0,3}#{1,6}(?:[ \t]|(?=\n?$))/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
-// As in the Python server, more than `\n` ends a line.
+// More than `\n` ends a line.
 // eslint-disable-next-line no-control-regex -- these are line ends
 const LINE = /[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]*(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029])|.+$/g;
 

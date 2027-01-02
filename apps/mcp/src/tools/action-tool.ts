@@ -81,7 +81,7 @@ const FALSE = new Set(['0', 'false', 'f', 'no', 'n', 'off']);
 
 /**
  * `value` with numbers and booleans read from texts, where the schema wants no text: agents often send
- * `"20"` or `"true"`, and the Python server accepted them. Anything unclear stays as it is and is refused.
+ * `"20"` or `"true"`, and that is accepted. Anything unclear stays as it is and is refused.
  */
 function lenient(value: unknown, schema: JsonSchema): unknown {
   const options = (Array.isArray(schema.anyOf) ? schema.anyOf : [schema]) as JsonSchema[];

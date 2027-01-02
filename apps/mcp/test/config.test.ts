@@ -25,7 +25,7 @@ describe('settings', () => {
     });
   });
 
-  it('reads the HTTP mode from the names of the Python server', () => {
+  it('reads the HTTP mode from the names that the deploy sets', () => {
     const settings = loadSettings({ ...HTTP, ALLYE_HTTP_PORT: '8080', ALLYE_HTTP_TIMEOUT: '2.5', ALLYE_LOG_LEVEL: 'debug' });
     expect(settings).toMatchObject({ timeoutMs: 2500, logLevel: 'DEBUG', stdio: undefined });
     expect(settings.http).toEqual({
