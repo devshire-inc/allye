@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   HttpException,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
@@ -31,6 +32,8 @@ import { hookCredentialInvalid, hookRouteForbidden } from "../../hook-credential
 import type { HookRefusal } from "../../hook-credentials/hook-credential-auth.service.js";
 import { carriesHookBearer, hookUser } from "./hook-credential.guard.js";
 import { hasVerifiedSecondFactor, isSudoRoute, stepUpRefusal } from "../step-up.js";
+import { ReadOnlyCheck } from "../read-only-check.js";
+import { isRefusedWhenReadOnly } from "../read-only-routes.js";
 import { freshReauthRefusal, isFreshReauthRoute } from "../fresh-reauth.js";
 import { LoggerService } from "../../../common/logging/logger.service.js";
 import { apiError } from "../../../common/http/api-error.js";
@@ -41,6 +44,7 @@ import {
   getTeamHeaderMode,
   getTeamHeaderScope,
 } from "../../../config/environments.js";
+import { readBillingSettings } from "../../../config/billing.js";
 import { createLegacyUseLogThrottle, evaluateLegacyAccess, PAT_LEGACY_DENIED_MESSAGE } from "../../pat/pat-legacy.js";
 import { resolvePatRule, routeKeyFor } from "../../pat/pat-route-scopes.js";
 import { scopeCovers } from "../../pat/pat-scopes.js";
@@ -132,15 +136,31 @@ export class AuthGuard implements CanActivate {
     private readonly prisma: PrismaService,
     private readonly supabaseService: SupabaseService,
     private readonly reflector: Reflector,
+    // never silently absent: where no module provides it, the guard makes its own from the same settings
+    @Optional() private readonly readOnly: ReadOnlyCheck = new ReadOnlyCheck(prisma, readBillingSettings()),
   ) {}
 
-  /** Authenticate, then step-up for @RequireSudo routes (ALY-192 BR-01, D-01): one exit. */
+  /** Authenticate, refuse a write to a read-only organization, then step-up for @RequireSudo routes (ALY-192 BR-01, D-01): one exit. */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest();
     await this.authenticate(context, req);
+    await this.refuseReadOnly(context, req);
     await this.enforceStepUp(context, req);
     this.enforceFreshReauth(context, req);
     return true;
+  }
+
+  /**
+   * ALY-380 D-54: one place for sessions, access tokens, agents and devices. After the caller is known and outside authenticate()'s catch:
+   * the refusal stays a 403, and a state that cannot be read is a 503.
+   */
+  private async refuseReadOnly(
+    context: ExecutionContext,
+    req: { method?: string; body?: unknown; requestId?: string; user?: { tenantId?: string | null } },
+  ): Promise<void> {
+    if (!this.readOnly.isOn || !isRefusedWhenReadOnly(registeredRouteFor(context), req.method ?? "", req.body)) return;
+    if (!req.user?.tenantId) throw new UnauthorizedException("User not associated with any tenant");
+    await this.readOnly.assertWritable(req.user.tenantId, undefined, req.requestId);
   }
 
   /**

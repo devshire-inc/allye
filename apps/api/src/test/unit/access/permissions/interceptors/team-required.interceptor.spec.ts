@@ -81,6 +81,14 @@ describe('TeamRequiredInterceptor', () => {
       });
     });
 
+    it.each(['/api/billing/checkout', '/api/billing/change/preview', '/api/billing/free'])('lets POST %s pass without a team: billing is of the organization (ALY-380)', async (path) => {
+      const context = createMockContext({ user: { teamIds: ['team-1', 'team-2'] }, method: 'POST', path });
+      expect(await lastValueFrom(interceptor.intercept(context, createMockCallHandler()))).toEqual({ data: 'ok' });
+      const other = createMockContext({ user: { teamIds: ['team-1', 'team-2'] }, method: 'POST', path: path.replace('billing', 'billings') });
+      prisma.team.findMany.mockResolvedValue([]);
+      await expect(lastValueFrom(interceptor.intercept(other, createMockCallHandler()))).rejects.toMatchObject({ status: 422 });
+    });
+
     it('should skip when teamId is already resolved', (done) => {
       const context = createMockContext({
         user: { teamId: 'team-1', teamIds: ['team-1', 'team-2'] },

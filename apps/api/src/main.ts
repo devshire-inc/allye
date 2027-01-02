@@ -17,7 +17,9 @@ import { OAuthInteractionsService } from "./modules/oauth/oauth-interactions.ser
 import { mountAuthorizeTokenLimits, mountDcrLimits } from "./modules/oauth/oauth-dcr-limits.middleware.js";
 import { createCorsOptions } from "./config/cors.js";
 import { applyRequestDefaults } from "./config/request-defaults.js";
-import { applyIngestBodyLimit, applyJsonBodyLimit } from "./config/body-parser.js";
+import { BILLING_SETTINGS } from "./config/billing.js";
+import { createBillingOffMiddleware } from "./modules/billing/billing-off.middleware.js";
+import { applyIngestBodyLimit, applyJsonBodyLimit, applyStatementBodyLimit } from "./config/body-parser.js";
 import { applyTrustProxy } from "./config/trust-proxy.js";
 import { createEdgeProxyMiddleware, edgeProxyStartupWarning } from "./config/edge-proxy.js";
 import { LoggerService } from "./common/logging/logger.service.js";
@@ -63,9 +65,12 @@ async function bootstrap() {
   mountAuthorizeTokenLimits(app.getHttpAdapter().getInstance());
   await app.get(OAuthProviderService).mount(app.getHttpAdapter().getInstance());
   applyRequestDefaults(app);
+  // ALY-380 BR-09: without billing its routes answer 404 before anything reads the body or looks at the caller.
+  app.use(createBillingOffMiddleware(app.get(BILLING_SETTINGS)));
   // Specs carry large markdown (API-F2-13): raise the JSON limit (OAuth above parses its own bodies).
   // ALY-201 BR-15: the ingest route keeps a 16 KB limit, answered before the global parser and every guard.
   applyIngestBodyLimit(app);
+  applyStatementBodyLimit(app);
   applyJsonBodyLimit(app, env.JSON_BODY_LIMIT);
   // DTO validation errors answer 400 { code: "VALIDATION_FAILED", message, details.fields }.
   app.useGlobalPipes(createValidationPipe());

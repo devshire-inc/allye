@@ -6,6 +6,6 @@ import { PlanUsageRepository } from "./plan-usage.repository.js";
 @Global()
 @Module({
   providers: [PlanLimitsService, PlanUsageRepository, { provide: DEPLOYMENT_MODE, useFactory: readDeploymentMode }],
-  exports: [PlanLimitsService, DEPLOYMENT_MODE],
+  exports: [PlanLimitsService, PlanUsageRepository, DEPLOYMENT_MODE],
 })
 export class PlanLimitsModule {}

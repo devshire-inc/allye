@@ -230,6 +230,12 @@ model Note {
     expect(tenantWhere("AiUsageDaily", { userId: "u", tenantIds: ["t1", "t2"] })).toEqual({ scope: { in: ["t1", "t2"] } });
   });
 
+  it("ALY-380: the entitlement goes with the organization, and its signed statement is a secret", () => {
+    const entry = getInventory().find((e) => e.model === "OrganizationEntitlement");
+    expect([entry?.table, entry?.class, entry?.scope]).toEqual(["organization_entitlements", "delete", "tenant"]);
+    expect(entry?.secretColumns).toEqual(["statement"]);
+  });
+
   it("keeps the registry well formed", () => {
     const inventory = getInventory();
     const models = inventory.map((e) => e.model);

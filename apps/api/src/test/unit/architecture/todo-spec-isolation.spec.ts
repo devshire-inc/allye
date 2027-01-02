@@ -64,6 +64,7 @@ describe('todos are invisible to spec, project, epic and activity resources (BR-
         'main.ts',
         join('access', 'permissions', 'mcp-delegation-routes.ts'),
         join('access', 'permissions', 'team-header-route-classes.ts'),
+        join('access', 'permissions', 'read-only-routes.ts'),
         join('access', 'pat', 'pat-route-scopes.ts'),
         join('modules', 'account', 'account.repository.ts'),
         join('modules', 'account', 'data-inventory.ts'),

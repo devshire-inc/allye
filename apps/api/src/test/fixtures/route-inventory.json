@@ -894,6 +894,23 @@
     "coverageId": null
   },
   {
+    "key": "GET /api/billing",
+    "controller": "BillingController",
+    "handler": "read",
+    "guards": [
+      "AuthGuard",
+      "BillingSessionGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [],
+    "sudo": false,
+    "permissionOptOut": "every active member may see why the organization is read-only; BillingService shows the subscription only to people who manage it",
+    "skillDistributionToken": false,
+    "disposition": "service-level",
+    "reason": "service-level: BillingSessionGuard takes web sessions only; BillingService.read uses only the organization of the session and adds the subscription only for organization:manage",
+    "coverageId": null
+  },
+  {
     "key": "GET /api/comments",
     "controller": "CommentsController",
     "handler": "list",
@@ -3927,6 +3944,114 @@
     "coverageId": null
   },
   {
+    "key": "POST /api/billing/change",
+    "controller": "BillingController",
+    "handler": "change",
+    "guards": [
+      "AuthGuard",
+      "BillingSessionGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/billing/change/preview",
+    "controller": "BillingController",
+    "handler": "preview",
+    "guards": [
+      "AuthGuard",
+      "BillingSessionGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/billing/checkout",
+    "controller": "BillingController",
+    "handler": "checkout",
+    "guards": [
+      "AuthGuard",
+      "BillingSessionGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/billing/free",
+    "controller": "BillingController",
+    "handler": "moveToFree",
+    "guards": [
+      "AuthGuard",
+      "BillingSessionGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/billing/portal",
+    "controller": "BillingController",
+    "handler": "portal",
+    "guards": [
+      "AuthGuard",
+      "BillingSessionGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": true,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/billing/refresh",
+    "controller": "BillingController",
+    "handler": "refresh",
+    "guards": [
+      "AuthGuard",
+      "BillingSessionGuard",
+      "PermissionsGuard"
+    ],
+    "permissions": [
+      "any:organization:manage"
+    ],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": null,
+    "reason": null,
+    "coverageId": null
+  },
+  {
     "key": "POST /api/comments",
     "controller": "CommentsController",
     "handler": "create",
@@ -4060,6 +4185,18 @@
     "skillDistributionToken": false,
     "disposition": "owner-scoped",
     "reason": "owner-scoped-no-fixture: vector search runs with tenantId and userId from req.user passed to the embeddings repository query",
+    "coverageId": null
+  },
+  {
+    "key": "POST /api/entitlements",
+    "controller": "EntitlementController",
+    "handler": "receive",
+    "guards": [],
+    "permissions": [],
+    "sudo": false,
+    "skillDistributionToken": false,
+    "disposition": "public",
+    "reason": "public: takes a statement signed by the billing service; verifyEntitlementStatement checks signature, addresses and time, and EntitlementService.apply writes only the organization it names; refused ones are counted per address by RefusedStatementLimiter",
     "coverageId": null
   },
   {

@@ -31,6 +31,8 @@ const failures = {
     message: 'Your password was changed, but we could not end every open session. Sign in with the new password and change it again.',
     retryable: true,
   },
+  // No `retryable`: a client must never send a change of seats again by itself (ALY-380).
+  BILLING_UNAVAILABLE: { status: 503, message: 'The billing service did not answer. Try again in some minutes.' },
   EMBEDDING_UNAVAILABLE: { status: 503, message: 'Embedding generation is temporarily unavailable', retryable: true },
 } as const;
 
@@ -221,6 +223,13 @@ export function mfaCheckUnavailable(cause: unknown, requestId?: string): AuthBou
 export function authUnavailable(cause: unknown, requestId?: string): AuthBoundaryError {
   logRefreshUnavailable('auth_guard.unavailable', 'auth-guard', cause, requestId);
   const error = new AuthBoundaryError('AUTH_UNAVAILABLE');
+  Reflect.set(error, ALREADY_LOGGED, true);
+  return error;
+}
+
+/** 503 BILLING_UNAVAILABLE (ALY-380). Who throws it has already written its own line, with the reason. */
+export function billingUnavailable(): AuthBoundaryError {
+  const error = new AuthBoundaryError('BILLING_UNAVAILABLE');
   Reflect.set(error, ALREADY_LOGGED, true);
   return error;
 }

@@ -1,5 +1,14 @@
 import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { PermissionsService } from '../../../../access/permissions/permissions.service.js';
+import type { MailService } from '../../../../common/mail/mail.service.js';
+import { LoggerService } from '../../../../common/logging/logger.service.js';
+import { PlanUsageRepository } from '../../../../common/plan-limits/plan-usage.repository.js';
+import { BillingClient } from '../../../../modules/billing/billing-client.js';
+import { BillingService } from '../../../../modules/billing/billing.service.js';
+import { EntitlementRepository } from '../../../../modules/billing/entitlement.repository.js';
+import { EntitlementService } from '../../../../modules/billing/entitlement.service.js';
+import { fakeBillingService } from '../../../support/fake-billing-service.js';
 import { DatabaseModule } from '../../../../database/database.module.js';
 import { PrismaService } from '../../../../database/prisma.service.js';
 import { AccountCleanupService } from '../../../../modules/account/account-cleanup.service.js';
@@ -32,6 +41,8 @@ describeDb('DELETE /api/account end to end (ALY-245.5)', () => {
   let tracker: HookSeedTracker;
   let deleteAuthUser: jest.Mock;
   let removeTenantObjects: jest.Mock;
+  const service = fakeBillingService();
+  let withBilling: (settings: typeof service.settings | null) => AccountController;
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({ imports: [DatabaseModule] }).compile();
@@ -48,10 +59,17 @@ describeDb('DELETE /api/account end to end (ALY-245.5)', () => {
       { removeTenantObjects } as unknown as StorageService,
       async () => undefined,
     );
-    controller = new AccountController(
-      new AccountService(prisma, repository, new AccountDeletionService(repository, new TenantPurgeService()), cleanup),
-      new AccountExportService(prisma, repository, { removeTenantObjects } as unknown as StorageService),
-    );
+    withBilling = (settings) => {
+      const entitlements = new EntitlementService(new EntitlementRepository(prisma), new PlanUsageRepository(), settings, { send: async () => ({ ok: true }) } as unknown as MailService);
+      const billing = new BillingService(entitlements, new BillingClient(settings), new PermissionsService(prisma));
+      return new AccountController(
+        new AccountService(prisma, repository, new AccountDeletionService(repository, new TenantPurgeService(), entitlements), cleanup, billing),
+        new AccountExportService(prisma, repository, { removeTenantObjects } as unknown as StorageService),
+      );
+    };
+    controller = withBilling(null);
+    service.reset();
+    service.start();
   });
 
   afterEach(async () => {
@@ -106,6 +124,61 @@ describeDb('DELETE /api/account end to end (ALY-245.5)', () => {
     expect(refusal).toBeInstanceOf(IdentityRefusedException);
     expect(refusal.reason).toBe('user_inactive');
     await expect(controller.deleteAccount({ confirmEmail: email }, { user: { userId } })).rejects.toMatchObject({ status: 404 });
+  });
+
+  describe('ALY-380 AC-14, BR-08: an organization that pays', () => {
+    const codeOf = (run: Promise<unknown>) => run.then(() => 'done', (error) => [error.getStatus(), error.getResponse().code]);
+    const created: string[] = [];
+    let org: string;
+    let remove: (controller: AccountController) => Promise<unknown>;
+
+    beforeAll(async () => {
+      for (const [name, type] of [['Free', 'free'], ['Paid', 'paid']] as const) {
+        if (!(await prisma.plan.findUnique({ where: { name } }))) created.push((await prisma.plan.create({ data: { name, type } })).id);
+      }
+    });
+    beforeEach(async () => {
+      for (const level of ['logInfo', 'logWarn', 'logError'] as const) jest.spyOn(LoggerService, level).mockImplementation(() => undefined);
+      const { userId, tenantId, email } = await seedUserTenantMembership(prisma, tracker);
+      org = tenantId;
+      remove = (current) => codeOf(current.deleteAccount({ confirmEmail: email }, { user: { userId } }));
+    });
+    afterAll(async () => {
+      jest.restoreAllMocks();
+      await prisma.tenant.deleteMany({ where: { plan_id: { in: created } } });
+      await prisma.plan.deleteMany({ where: { id: { in: created } } });
+    });
+    const answer = (changes: Record<string, unknown>) => service.on('entitlement', { body: { statement: service.statement(org, changes) } });
+
+    it('is refused while the subscription renews, by the newest statement, and works after it was cancelled', async () => {
+      await prisma.organizationEntitlement.create({ data: { tenant_id: org, checkout_asked_at: new Date(Date.now() - 23 * 3_600_000) } });
+      answer({ revision: 1 });
+      expect(await remove(withBilling(service.settings))).toEqual([409, 'ACCOUNT_DELETE_ACTIVE_SUBSCRIPTION']);
+      answer({ revision: 2, cancelsAt: '2030-01-01T00:00:00.000Z' });
+      expect(await remove(withBilling(service.settings))).toBe('done');
+      expect(service.received).toHaveLength(2);
+    });
+
+    it('answers 503 and deletes nothing when the newest state cannot be read', async () => {
+      await prisma.organizationEntitlement.create({ data: { tenant_id: org, plan: 'none', live: false, revision: 1, generation: 1, statement: 's', checked_at: new Date() } });
+      for (const failure of ['no answer', { status: 429, body: { code: 'BILLING_TOO_MANY_CHANGES' } }] as const) {
+        service.on('entitlement', failure);
+        expect(await remove(withBilling(service.settings))).toEqual([503, 'BILLING_UNAVAILABLE']);
+      }
+      expect(deleteAuthUser).not.toHaveBeenCalled();
+    });
+
+    it('asks nothing without a statement or a payment page of the last 24 hours', async () => {
+      await prisma.organizationEntitlement.create({ data: { tenant_id: org, checkout_asked_at: new Date(Date.now() - 25 * 3_600_000) } });
+      expect(await remove(withBilling(service.settings))).toBe('done');
+      expect(service.received).toEqual([]);
+    });
+
+    it('asks nothing and blocks nothing with billing off on this server', async () => {
+      await prisma.organizationEntitlement.create({ data: { tenant_id: org, plan: 'team', live: true, seats: 1, revision: 1, generation: 1, statement: 's', checked_at: new Date() } });
+      expect(await remove(withBilling(null))).toBe('done');
+      expect(service.received).toEqual([]);
+    });
   });
 
   it('a Supabase Auth failure after the commit answers auth_cleanup_pending and the data stays deleted', async () => {

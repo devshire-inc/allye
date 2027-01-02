@@ -17,6 +17,8 @@ export interface PlanLimitCheck {
   increment?: number;
   /** "mb": current/increment are bytes, the limit is in MB (storage_mb). */
   unit?: "mb";
+  /** The limit is the number of paid seats, not one of the plan. */
+  seats?: boolean;
 }
 
 type NotOverCheck = Omit<PlanLimitCheck, "increment">;
@@ -65,6 +67,14 @@ function describe(feature: PlanFeatureName, limit: number, current: number, requ
   return `Your plan allows at most ${limit} ${limit === 1 ? text.one : text.many}. You already have ${current}.${asked} ${text.next} or upgrade your plan.`;
 }
 
+/** The same for an organization that pays for seats: there a seat can be added. */
+function describeSeats(seats: number, people: number, requested?: number): string {
+  const free = Math.max(0, seats - people);
+  const asked = requested === undefined ? "" : ` You asked for ${requested} more and ${free} ${free === 1 ? "fits" : "fit"}.`;
+  const used = people === 1 ? "1 active or invited person uses" : `${people} active or invited people use`;
+  return `Your organization has ${seats} ${seats === 1 ? "seat" : "seats"}, and ${used} ${seats === 1 ? "it" : "them"}.${asked} Remove a member or add a seat.`;
+}
+
 /** SQLSTATE 55P03 (the wait for a lock was too long) or Prisma P2028 (the transaction ran out of time). */
 function isBusy(error: unknown): boolean {
   const e = error as { code?: unknown; meta?: { code?: unknown } | null; message?: unknown } | null;
@@ -103,11 +113,12 @@ export class PlanLimitsService {
    * The exact check (ALY-342 BR-12). Call it inside the transaction that creates, after the caller's other locks and right
    * before the insert: it locks, then reads the limit and the count on that same transaction. The transaction must be READ
    * COMMITTED (the lock throws otherwise) and must do nothing outside the database after this
-   * call (NFR-02). An unlimited feature takes no lock.
+   * call (NFR-02). An unlimited feature takes no lock, except people in the cloud: paid seats and the plan are two reads, and only
+   * under the lock, which a statement takes too, do they belong together.
    */
   async assertRoom(tx: PlanDb, request: PlanRoomRequest): Promise<void> {
     const { tenantId, feature, userId } = request;
-    if ((await this.resolveLimit(tenantId, feature, tx)) === null) return;
+    if (!this.sellsSeats(feature) && (await this.resolveLimit(tenantId, feature, tx)) === null) return;
     await this.usage.lock(tx, tenantId, feature, feature === PLAN_FEATURES.MAX_PATS ? userId : undefined);
     await this.assertRoomNow(tx, request);
   }
@@ -118,11 +129,11 @@ export class PlanLimitsService {
   }
 
   private async assertRoomNow(db: PlanDb, { tenantId, feature, increment, userId }: PlanRoomRequest): Promise<void> {
-    const limit = await this.resolveLimit(tenantId, feature, db);
+    const { limit, seats } = await this.findLimit(tenantId, feature, db);
     if (limit === null) return;
     const current = await this.usage.count(db, feature, tenantId, userId);
     const unit = feature === PLAN_FEATURES.STORAGE_MB ? "mb" : undefined;
-    this.assertWithinResolvedLimit({ tenantId, feature, current, increment, unit }, limit);
+    this.assertWithinResolvedLimit({ tenantId, feature, current, increment, unit, seats }, limit);
   }
 
   /** The plan the organization is on now. */
@@ -138,6 +149,7 @@ export class PlanLimitsService {
   async readUsage(tenantId: string, userId: string): Promise<PlanUsageLine[]> {
     const features = Object.values(PLAN_FEATURES);
     const rows = await this.usage.findLimits(this.prisma, tenantId);
+    const seats = this.sellsSeats(PLAN_FEATURES.MAX_MEMBERS) ? await this.usage.findSeats(this.prisma, tenantId) : null;
     const people = await this.usage.countPeople(this.prisma, tenantId);
     // one after the other: one screen must not take ten connections of the pool
     const counts: number[] = [];
@@ -145,20 +157,33 @@ export class PlanLimitsService {
     return features.map((feature, i) => {
       const row = rows.find((r) => r.feature_name === feature) ?? null;
       const used = feature === PLAN_FEATURES.STORAGE_MB ? Math.ceil(counts[i] / BYTES_PER_MB) : counts[i];
+      if (seats !== null && feature === PLAN_FEATURES.MAX_MEMBERS) return { feature, used, limit: seats };
       return { feature, used, limit: this.applies(feature) ? limitOf(feature, row, people) : null };
     });
   }
 
   /**
-   * Limit of a feature for the tenant: the plan feature row (times the people when it is per person), else the built-in
+   * Limit of a feature for the tenant: for people the paid seats, if it pays; else the plan feature row (times the people when it is per person), else the built-in
    * default. `null` = unlimited (NULL limit_value, or an own server); a disabled feature is 0. DB errors propagate
    * (fail closed).
    */
   async resolveLimit(tenantId: string, feature: PlanFeatureName, db: PlanDb = this.prisma): Promise<number | null> {
-    if (!this.applies(feature)) return null;
+    return (await this.findLimit(tenantId, feature, db)).limit;
+  }
+
+  private async findLimit(tenantId: string, feature: PlanFeatureName, db: PlanDb): Promise<{ limit: number | null; seats: boolean }> {
+    if (!this.applies(feature)) return { limit: null, seats: false };
+    // before the plan: the plan that people pay for has no limit of its own for people
+    const seats = this.sellsSeats(feature) ? await this.usage.findSeats(db, tenantId) : null;
+    if (seats !== null) return { limit: seats, seats: true };
     const row = await this.usage.findLimit(db, tenantId, feature);
     const people = row?.is_per_member ? await this.usage.countPeople(db, tenantId) : 1;
-    return limitOf(feature, row, people);
+    return { limit: limitOf(feature, row, people), seats: false };
+  }
+
+  /** People are paid by the seat, and only in the cloud (ALY-380 BR-09). */
+  private sellsSeats(feature: PlanFeatureName): boolean {
+    return feature === PLAN_FEATURES.MAX_MEMBERS && this.deployment === "cloud";
   }
 
   /** On an own server only the limits for people and teams apply, whatever the plan (BR-11, D-14). */
@@ -178,10 +203,10 @@ export class PlanLimitsService {
 
   /** Refuses only when usage is already over the limit (resend invite, BR-06). */
   async assertNotOver({ tenantId, feature }: Pick<PlanRoomRequest, "tenantId" | "feature">): Promise<void> {
-    const limit = await this.resolveLimit(tenantId, feature);
+    const { limit, seats } = await this.findLimit(tenantId, feature, this.prisma);
     if (limit === null) return;
     const current = await this.usage.count(this.prisma, feature, tenantId);
-    if (current > limit) this.refuse({ tenantId, feature, current }, limit);
+    if (current > limit) this.refuse({ tenantId, feature, current, seats }, limit);
   }
 
   private refuse(check: NotOverCheck, limit: number, requested?: number): never {
@@ -192,7 +217,8 @@ export class PlanLimitsService {
       tenant: { id: check.tenantId },
       data: numbers,
     });
-    throw apiError("PLAN_LIMIT_REACHED", describe(check.feature, limit, current, requested), numbers);
+    const message = check.seats ? describeSeats(limit, current, requested) : describe(check.feature, limit, current, requested);
+    throw apiError("PLAN_LIMIT_REACHED", message, numbers);
   }
 }
 
