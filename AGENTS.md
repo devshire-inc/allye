@@ -9,7 +9,7 @@ holds every part of it:
 | `apps/desktop` | Electron shell around the web app | this file |
 | `apps/mobile` | Placeholder, not configured | |
 | `apps/api` | NestJS API with Prisma and PostgreSQL | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
-| `apps/mcp` | MCP server in TypeScript (staging); tools in `src/tools` | [apps/mcp/README.md](apps/mcp/README.md) |
+| `apps/mcp` | MCP server in TypeScript; tools in `src/tools` | [apps/mcp/README.md](apps/mcp/README.md) |
 | `apps/mcp-py` | Former MCP server in Python, to be deleted | [apps/mcp-py/README.md](apps/mcp-py/README.md) |
 
 The TypeScript apps are one **Bun** workspace with one lockfile, `bun.lock`; `apps/mcp-py` uses Python and is installed from its
